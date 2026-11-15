@@ -45,6 +45,74 @@ Consequences:
 - `tests/movement/packer/test_l1_accumulation.py` only parametrizes F32 and
   BF16. Adding `u.FP16` there is the regression test for this case.
 
+## Unpacker context counter reset is lost when the unpacker is idle: silicon
+
+**Status: hardware behavior, reproduced in a direct kernel** (p150a, 2026-11-15,
+`blackhole-py-old/tests/probes/probe_unpack_contexts.py` plus scratch variants).
+It contradicts the documented behavior, and nothing in LLK uses this path.
+
+Each unpacker keeps a configuration-context counter per thread. `UNPACR` with
+`AutoIncContextID` reads its context from that counter, and the counter steps
+after each such `UNPACR`. It wraps at `2^THCON_SEC[n]_REG2_Context_count`, and
+`CfgContextOffset` is added on top without being stored in the counter. The ISA
+manual (`BackendConfiguration.md`, "Special cases") and LLK's register
+description (`llk_lib/hal/cfg/thread.h`) both say a `SETC16` that writes
+`UNPACK_MISC_CFG_CfgContextCntReset_0/1` as 1 clears the counter immediately.
+
+On hardware, that write only takes effect if an unpacker instruction issues
+within a few cycles of it. The instruction can come before or after the write
+and can go to either unpacker; `UNPACR_NOP`, the increment form of `UNPACR`, and
+data `UNPACR`s all count. Otherwise the reset is silently dropped, and the
+counter keeps its old value across kernels.
+
+- These do not help: a `STALLWAIT` on the unpackers, 8 `TTNOP`s, or holding the
+  bit at 1 while ordinary `UNPACR`s run.
+- Changing clock gating does not help either: `TDMA_CLK_GATE_EN = 0`, maximum
+  TDMA hysteresis, or `CG_CTRL_EN = 0`.
+- Writing the bit through the alias index (`SETC16` index 41 + 128, which skips
+  the side effect) and then issuing an `UNPACR_NOP` does not reset. So this is a
+  one-shot write side effect that can be missed. It is not a level that a later
+  instruction samples.
+- The pattern looks like a clock-enable problem, like the soft-reset bit 10 note
+  in `SoftReset.md`, but neither documented clock-gating control changes it.
+
+**Previously observed reset workaround** (5/5 original runs from idle, unpackers A and B;
+not reliable at arbitrary instruction addresses in the independent stress test below):
+
+```
+SETC16 UNPACK_MISC_CFG, offsets | CfgContextCntReset   // bit 4 (A) and/or bit 12 (B)
+UNPACR_NOP <unpacker>, mode 2                          // "delay" mode: no Src or overlay side effects
+SETC16 UNPACK_MISC_CFG, offsets                        // clear the bit, keep both offsets
+```
+
+This `SETC16` writes the whole 16-bit word, so it also rewrites both
+`CfgContextOffset` fields. Mode 2 is listed as "no known usage" in
+`UNPACR_NOP.md`, but it behaves as a plain unpacker-side delay. Modes 0 and 1
+also make the reset land, but mode 1 clears a Src bank.
+
+**Independent follow-up:** [reproduction and assembly audit](unpack-context-reset-repro.md)
+uses a new direct-to-Dst probe with reset-independent counter seeding on two
+p150a cards. Idle resets failed in all 640 alignment-stress observations.
+The three-instruction workaround above missed 13 of 640 resets; all misses
+crossed a 16-byte instruction-address boundary between reset and wake-up.
+Adding a mode-2 `UNPACR_NOP` before as well as after the reset passed 640/640
+observations, but is not established as universally reliable. Emitted and
+uploaded kernel bytes were checked; no ttk lowering is involved.
+
+Related findings from the same probe:
+
+- `SETC16` with `CfgContextCntInc` = 1 never increments the counter, although
+  LLK's description says it should. Increment with `UNPACR` `CfgContextCntInc`
+  = 1, or with `AutoIncContextID`.
+- Unpacker B on context 2-7 hangs the core; only `tt-smi -r` recovers it. This
+  includes `offset + id` reaching 2 and B counter mode with `Context_count` > 1.
+  B's configuration slots for contexts 2-7 are still writable. Unpacker A
+  supports contexts 0-7. The ISA functional model already marks B contexts
+  2-7 as undefined behavior; those hangs are not a new silicon erratum.
+
+You can avoid the counter entirely. `UNPACR` `CfgContextId` selects a context
+directly, and `ctx = (CfgContextOffset + CfgContextId) mod 8`.
+
 ## Other claims corrected in this pass
 
 | Old claim | Where it came from | What direct kernels show |
