@@ -103,7 +103,18 @@ Related findings from the same probe:
 
 - `SETC16` with `CfgContextCntInc` = 1 never increments the counter, although
   LLK's description says it should. Increment with `UNPACR` `CfgContextCntInc`
-  = 1, or with `AutoIncContextID`.
+  = 1, or with `AutoIncContextID`. This matches the ISA manual: "Special cases"
+  in `BackendConfiguration.md` lists only the reset bit as a write side effect,
+  and the increment is its own instruction (`UNPACR_IncrementContextCounter.md`).
+  Re-checked on 2026-11-15 on both p150a cards, with unpackers A and B, 3 runs
+  each ([probe](evidence/unpack-setc16-inc/probe_setc16_inc.py),
+  [device 0](evidence/unpack-setc16-inc/setc16-inc-device0.log),
+  [device 1](evidence/unpack-setc16-inc/setc16-inc-device1.log)). The control,
+  one `UNPACR` `CfgContextCntInc` = 1, moved the counter by 1 every time.
+  `SETC16` never moved it, including the cases that put an `UNPACR_NOP` mode 2
+  around the write (the workaround that makes the reset bit land), that left
+  the bit set through the unpack, and that pulsed it three times. So this is
+  not the lost-write problem that affects the reset.
 - Unpacker B on context 2-7 hangs the core; only `tt-smi -r` recovers it. This
   includes `offset + id` reaching 2 and B counter mode with `Context_count` > 1.
   B's configuration slots for contexts 2-7 are still writable. Unpacker A
