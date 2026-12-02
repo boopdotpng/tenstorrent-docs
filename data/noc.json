@@ -1,0 +1,5779 @@
+{
+ "id": "noc",
+ "title": "NoC & DRAM",
+ "blurb": "NIU command issue, NoC latency, routing, arbitration and bandwidth; DRAM latency, bank service, refresh, GDDR6 timing.",
+ "sections": [
+  {
+   "id": "issue",
+   "title": "Command issue cost (RISC → NIU command buffer)",
+   "lede": "BRISC, 256 commands, slope per command. The rate is RISC-loop bound and independent of op and size until injection limits.",
+   "columns": [
+    {
+     "key": "loop",
+     "label": "Issue loop"
+    },
+    {
+     "key": "op",
+     "label": "Command"
+    },
+    {
+     "key": "c",
+     "label": "Per command",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "loop": "ready poll + clock read + CMD_CTRL store",
+     "op": "posted 64 B / 2 KiB to L1; 64 B / 2 KiB DRAM read",
+     "c": 41.1,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "loop": "same",
+     "op": "non-posted 2 KiB DRAM write",
+     "c": 48.7,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "loop": "+ rewrite address and coordinate",
+     "op": "any",
+     "c": 48.1,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "loop": "fence on each side",
+     "op": "any",
+     "c": 49.1,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "loop": "fence on each side + rewrite",
+     "op": "any",
+     "c": 59.1,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "loop": "unfenced, poll ready right after the strobe",
+     "op": "any",
+     "c": 74.0,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "ready loop then reports 32 cycles busy"
+    },
+    {
+     "loop": "fenced, poll ready right after the strobe",
+     "op": "any",
+     "c": 68.1,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "ready loop then reports 22 cycles busy"
+    },
+    {
+     "loop": "2 or 4 command buffers, one NoC, round-robin",
+     "op": "any",
+     "c": "41.0 / 49.05",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "unfenced / fenced; same as 1 buffer"
+    },
+    {
+     "loop": "k_events stream: ready poll + strobe + log",
+     "op": "any, ≤ 2 KiB",
+     "c": 29,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "loop": "same",
+     "op": "posted / np write, 4 KiB",
+     "c": 48,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ],
+     "_note": "injection-bound"
+    },
+    {
+     "loop": "same",
+     "op": "posted / np write, 8–16 KiB",
+     "c": 58,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ],
+     "_note": "injection-bound; reads stay at 29"
+    },
+    {
+     "loop": "k_traffic DRAM stream (bank rotation, tid tag)",
+     "op": "read / write, ≤ 4 KiB",
+     "c": "75 / 76",
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    }
+   ],
+   "notes": [
+    "Measured busy times in the poll-after-send rows are the poll loop's own length, not NIU occupancy; see command-buffer acceptance."
+   ],
+   "sources": {
+    "issue": {
+     "probe": [
+      "probes/k_issue.c"
+     ],
+     "driver": "probes/issue.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-issue-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "events-stream": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "stream-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "dstream": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "dstream-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "cmd-accept",
+   "title": "Command-buffer acceptance after a strobe",
+   "lede": "One status load at a fixed instruction distance after the CMD_CTRL store, 21 repetitions per distance (card 0).",
+   "columns": [
+    {
+     "key": "probe",
+     "label": "Load of CMD_CTRL status"
+    },
+    {
+     "key": "brisc",
+     "label": "BRISC read busy",
+     "unit": "/21"
+    },
+    {
+     "key": "ncrisc",
+     "label": "NCRISC write busy",
+     "unit": "/21"
+    }
+   ],
+   "rows": [
+    {
+     "probe": "1st–4th instruction after the strobe",
+     "brisc": 21,
+     "ncrisc": 21,
+     "_ev": "meas",
+     "_src": [
+      "accept"
+     ]
+    },
+    {
+     "probe": "5th–25th instruction after the strobe",
+     "brisc": 0,
+     "ncrisc": 0,
+     "_ev": "meas",
+     "_src": [
+      "accept"
+     ]
+    },
+    {
+     "probe": "fence, then load (any distance)",
+     "brisc": 0,
+     "ncrisc": 0,
+     "_ev": "meas",
+     "_src": [
+      "accept"
+     ]
+    },
+    {
+     "probe": "acceptance interval",
+     "brisc": "5 cyc",
+     "ncrisc": "5 cyc",
+     "_ev": "derived",
+     "_src": [
+      "accept",
+      "fit"
+     ],
+     "_note": "first ready sample at distance 5; simulator constant 5"
+    }
+   ],
+   "sources": {
+    "accept": {
+     "driver": "probes/cmd_accept.py",
+     "results": [
+      "results/sync/2026-11-19-cmd-accept-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "device code: one TTRV noc.read/noc.write image (noc_burst.source) patched after the CMD_CTRL strobe"
+    },
+    "fit": {
+     "driver": "probes/fit_noc.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "fitted constants: blackhole-py@0b33893:ttrv/cycle_noc.py (P dict and inline constants; simulator since removed)"
+    }
+   }
+  },
+  {
+   "id": "counters",
+   "title": "NIU counter latency: sent counters",
+   "lede": "Strobe (after fence) to counter change, polled on the issuing tile. Same for NoC0/NoC1 and all four targets.",
+   "columns": [
+    {
+     "key": "ctr",
+     "label": "Counter"
+    },
+    {
+     "key": "s64",
+     "label": "64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s256",
+     "label": "256 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s1k",
+     "label": "1 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s4k",
+     "label": "4 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s16k",
+     "label": "16 KiB",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "ctr": "posted write data sent",
+     "s64": 20,
+     "s256": 20,
+     "s1k": 39,
+     "s4k": 89,
+     "s16k": 279,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "ctr": "non-posted write sent",
+     "s64": 20,
+     "s256": 20,
+     "s1k": 39,
+     "s4k": 89,
+     "s16k": 279,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "ctr": "read request sent",
+     "s64": 20,
+     "s256": 20,
+     "s1k": 20,
+     "s4k": 20,
+     "s16k": 20,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "ctr": "slope above 256 B",
+     "s64": "",
+     "s256": "",
+     "s1k": "≈ 1 / 64 B flit",
+     "s4k": "",
+     "s16k": "",
+     "_ev": "derived",
+     "_src": [
+      "events-single"
+     ],
+     "_note": "(279 − 20) / 252 flits"
+    }
+   ],
+   "notes": [
+    "Timing resolution is one bounded NIU poll, about 5–10 cycles."
+   ],
+   "sources": {
+    "events-single": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "single-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "l1-rtt",
+   "title": "L1 ↔ L1 round trips (ack, read response)",
+   "lede": "Request and response together travel the whole unidirectional ring of every dimension that differs, so distance within the ring does not matter. NoC0 and NoC1 give identical values.",
+   "columns": [
+    {
+     "key": "dims",
+     "label": "Coordinates differing"
+    },
+    {
+     "key": "ring",
+     "label": "Ring hops"
+    },
+    {
+     "key": "op",
+     "label": "Counter"
+    },
+    {
+     "key": "s64",
+     "label": "64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s256",
+     "label": "256 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s1k",
+     "label": "1 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s4k",
+     "label": "4 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s16k",
+     "label": "16 KiB",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "dims": "y only (1,2)→(1,11)",
+     "ring": 12,
+     "op": "np write ack",
+     "s64": 159,
+     "s256": 159,
+     "s1k": 169,
+     "s4k": 219,
+     "s16k": 409,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "dims": "y only (1,2)→(1,11)",
+     "ring": 12,
+     "op": "read response",
+     "s64": 159,
+     "s256": 159,
+     "s1k": 169,
+     "s4k": 219,
+     "s16k": 409,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "dims": "x only (1,2)→(2,2) or (15,2)",
+     "ring": 17,
+     "op": "np write ack",
+     "s64": 199,
+     "s256": 199,
+     "s1k": 219,
+     "s4k": 259,
+     "s16k": 459,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "dims": "x only (1,2)→(2,2) or (15,2)",
+     "ring": 17,
+     "op": "read response",
+     "s64": 199,
+     "s256": 209,
+     "s1k": 219,
+     "s4k": 269,
+     "s16k": 459,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "dims": "both (1,2)→(4,5)",
+     "ring": 29,
+     "op": "np write ack",
+     "s64": 309,
+     "s256": 309,
+     "s1k": 319,
+     "s4k": 369,
+     "s16k": 564,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "dims": "both (1,2)→(4,5)",
+     "ring": 29,
+     "op": "read response",
+     "s64": 309,
+     "s256": 309,
+     "s1k": 329,
+     "s4k": 369,
+     "s16k": 569,
+     "_ev": "meas",
+     "_src": [
+      "events-single"
+     ]
+    },
+    {
+     "dims": "model",
+     "ring": "",
+     "op": "64 B",
+     "s64": "49 + 9 × ring hops",
+     "s256": "",
+     "s1k": "",
+     "s4k": "",
+     "s16k": "+ ≈ 1 / extra flit",
+     "_ev": "derived",
+     "_src": [
+      "events-single"
+     ]
+    }
+   ],
+   "sources": {
+    "events-single": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "single-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "oneway-hops",
+   "title": "One-way latency vs hops (inline 4 B write)",
+   "lede": "Card 0 rows are raw receiver-minus-sender clock differences between tiles on the same clock level; card 1 ping rows average NoC0 A→B and NoC1 B→A, which cancels the clock offset.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "Path"
+    },
+    {
+     "key": "noc",
+     "label": "NoC"
+    },
+    {
+     "key": "hops",
+     "label": "Hops"
+    },
+    {
+     "key": "lat",
+     "label": "Latency",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "path": "(1,2)→(1,3)",
+     "noc": 0,
+     "hops": 1,
+     "lat": 41,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(2,2)",
+     "noc": 0,
+     "hops": 1,
+     "lat": 41,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,4)",
+     "noc": 0,
+     "hops": 2,
+     "lat": 50,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,5)",
+     "noc": 0,
+     "hops": 3,
+     "lat": 59,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,11)",
+     "noc": 1,
+     "hops": 3,
+     "lat": 59,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(15,2)",
+     "noc": 1,
+     "hops": 3,
+     "lat": 59,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,8)",
+     "noc": 0,
+     "hops": 6,
+     "lat": 86,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,8)",
+     "noc": 1,
+     "hops": 6,
+     "lat": 86,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,11)",
+     "noc": 0,
+     "hops": 9,
+     "lat": 113,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "(1,2)→(2,2)",
+     "noc": 1,
+     "hops": 16,
+     "lat": 177,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "path": "fit",
+     "noc": "0, 1",
+     "hops": "h",
+     "lat": "32 + 9 h",
+     "_ev": "derived",
+     "_src": [
+      "oneway"
+     ],
+     "_note": "9 cycles per router hop"
+    },
+    {
+     "path": "(1,2)→(2,2), offset-corrected ping",
+     "noc": "0/1",
+     "hops": 1,
+     "lat": 53,
+     "_ev": "meas",
+     "_src": [
+      "ping-clock"
+     ],
+     "_note": "card 1; includes receiver poll"
+    },
+    {
+     "path": "(1,2)→(4,5)",
+     "noc": "0/1",
+     "hops": 6,
+     "lat": 98,
+     "_ev": "meas",
+     "_src": [
+      "ping-clock"
+     ]
+    },
+    {
+     "path": "(1,2)→(1,11)",
+     "noc": "0/1",
+     "hops": 9,
+     "lat": 125.25,
+     "_ev": "meas",
+     "_src": [
+      "ping-clock"
+     ]
+    },
+    {
+     "path": "(1,2)→(7,6)",
+     "noc": "0/1",
+     "hops": 10,
+     "lat": 133.5,
+     "_ev": "meas",
+     "_src": [
+      "ping-clock"
+     ]
+    },
+    {
+     "path": "(1,2)→(13,9)",
+     "noc": "0/1",
+     "hops": 19,
+     "lat": 214.75,
+     "_ev": "meas",
+     "_src": [
+      "ping-clock"
+     ]
+    },
+    {
+     "path": "ping fit",
+     "noc": "0/1",
+     "hops": "h",
+     "lat": "44 + 9 h",
+     "_ev": "derived",
+     "_src": [
+      "ping-clock"
+     ],
+     "_note": "same 9/hop slope; ping adds ~12 of probe overhead"
+    }
+   ],
+   "notes": [
+    "Hops count router-to-router links on the 17 × 12 torus: NoC0 +x then +y, NoC1 −y then −x.",
+    "Tile wall clocks are offset by column (0 / −148 / −288 / −420 / −552 cycles); cross-tile timestamps need the per-tile offset."
+   ],
+   "sources": {
+    "oneway": {
+     "results": [
+      "results/noc/2026-11-18-noc-oneway-inline-card0.jsonl.gz",
+      "results/noc/2026-11-18-noc-oneway-size-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-18",
+     "doc": "driver not preserved (records carry no probe tag); raw sender-to-receiver clock difference, valid only where both tiles share a clock level"
+    },
+    "ping-clock": {
+     "probe": [
+      "probes/k_ping.c"
+     ],
+     "driver": "probes/ping.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-ping-card1.jsonl.gz"
+     ],
+     "cases": "clock-*, clockmap",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "oneway-size",
+   "title": "One-way write latency vs size",
+   "lede": "Card 0, source (1,2), median of ~44 samples; time until the last word lands in receiver L1.",
+   "columns": [
+    {
+     "key": "dst",
+     "label": "Destination"
+    },
+    {
+     "key": "noc",
+     "label": "NoC"
+    },
+    {
+     "key": "hops",
+     "label": "Hops"
+    },
+    {
+     "key": "inl",
+     "label": "Inline 4 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s64",
+     "label": "64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s256",
+     "label": "256 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s1k",
+     "label": "1 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s4k",
+     "label": "4 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s16k",
+     "label": "16 KiB",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "dst": "(2,2)",
+     "noc": 0,
+     "hops": 1,
+     "inl": 41,
+     "s64": 47,
+     "s256": 50,
+     "s1k": 63,
+     "s4k": 115,
+     "s16k": 324,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "dst": "(2,2)",
+     "noc": 1,
+     "hops": 16,
+     "inl": 177,
+     "s64": 183,
+     "s256": 185,
+     "s1k": 199.5,
+     "s4k": 250,
+     "s16k": 459,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "dst": "(1,11)",
+     "noc": 1,
+     "hops": 3,
+     "inl": 59,
+     "s64": 65,
+     "s256": 67,
+     "s1k": 81,
+     "s4k": 133,
+     "s16k": 342,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "dst": "(1,11)",
+     "noc": 0,
+     "hops": 9,
+     "inl": 113,
+     "s64": 119,
+     "s256": 121.5,
+     "s1k": 135,
+     "s4k": 187,
+     "s16k": 396,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "dst": "(15,2)",
+     "noc": 1,
+     "hops": 3,
+     "inl": 59,
+     "s64": 65,
+     "s256": 67.5,
+     "s1k": 81,
+     "s4k": 133,
+     "s16k": 341.5,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "dst": "(15,2)",
+     "noc": 0,
+     "hops": 14,
+     "inl": "—",
+     "s64": 164.5,
+     "s256": 166.5,
+     "s1k": 181.5,
+     "s4k": 232,
+     "s16k": 441,
+     "_ev": "meas",
+     "_src": [
+      "oneway"
+     ]
+    },
+    {
+     "dst": "increment over inline",
+     "noc": "",
+     "hops": "",
+     "inl": 0,
+     "s64": 6,
+     "s256": "≈ 9",
+     "s1k": "≈ 22",
+     "s4k": "≈ 74",
+     "s16k": "≈ 283",
+     "_ev": "derived",
+     "_src": [
+      "oneway"
+     ],
+     "_note": "≈ 1.1 cyc per 64 B flit"
+    }
+   ],
+   "sources": {
+    "oneway": {
+     "results": [
+      "results/noc/2026-11-18-noc-oneway-inline-card0.jsonl.gz",
+      "results/noc/2026-11-18-noc-oneway-size-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-18",
+     "doc": "driver not preserved (records carry no probe tag); raw sender-to-receiver clock difference, valid only where both tiles share a clock level"
+    }
+   }
+  },
+  {
+   "id": "dram-lat",
+   "title": "L1 ↔ DRAM round trip (single request, idle)",
+   "lede": "Source (1,2), 24 endpoints (banks 0/3/4/7 × 3 ports × 2 NoCs); identical on card 1 and card 0. Every worker→DRAM path differs in x and y, so it always spans the full 29-hop ring.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "s64",
+     "label": "64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s256",
+     "label": "256 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s1k",
+     "label": "1 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s2k",
+     "label": "2 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s4k",
+     "label": "4 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s16k",
+     "label": "16 KiB",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "read response",
+     "s64": 429,
+     "s256": 439,
+     "s1k": "459–469",
+     "s2k": "479–489",
+     "s4k": 529,
+     "s16k": 789,
+     "_ev": "meas",
+     "_src": [
+      "dlat",
+      "dlat0"
+     ]
+    },
+    {
+     "op": "non-posted write ack",
+     "s64": 319,
+     "s256": 329,
+     "s1k": 339,
+     "s2k": 359,
+     "s4k": 389,
+     "s16k": 609,
+     "_ev": "meas",
+     "_src": [
+      "dlat",
+      "dlat0"
+     ]
+    },
+    {
+     "op": "read − tile 29-hop round trip",
+     "s64": 120,
+     "s256": 130,
+     "s1k": "130–140",
+     "s2k": "",
+     "s4k": 160,
+     "s16k": 220,
+     "_ev": "derived",
+     "_src": [
+      "dlat",
+      "events-single"
+     ],
+     "_note": "then ≈ 1.4 cyc per extra flit"
+    },
+    {
+     "op": "write ack − tile 29-hop round trip",
+     "s64": 10,
+     "s256": 20,
+     "s1k": 20,
+     "s2k": "",
+     "s4k": 20,
+     "s16k": 45,
+     "_ev": "derived",
+     "_src": [
+      "dlat",
+      "events-single"
+     ],
+     "_note": "controller acks writes early"
+    }
+   ],
+   "notes": [
+    "Endpoint and NoC do not change latency; the min–max over endpoints is shown where it is not a single value.",
+    "Isolated reads that land in a refresh window add up to ~150 cycles (see DRAM refresh)."
+   ],
+   "sources": {
+    "dlat": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "dlat-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "dlat0": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-19-noc-calibration-card0.jsonl.gz"
+     ],
+     "cases": "dlat-*",
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "events-single": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "single-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "host",
+   "title": "L1 ↔ host memory over PCIe",
+   "lede": "Pinned host buffer at PCIe endpoint (19,24), median of 30 single commands from (1,2).",
+   "columns": [
+    {
+     "key": "card",
+     "label": "Card"
+    },
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "s16",
+     "label": "16 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s64",
+     "label": "64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s2k",
+     "label": "2 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s4k",
+     "label": "4 KiB",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "card": "1 (gen3 x1 link)",
+     "op": "non-posted write ack",
+     "s16": 399,
+     "s64": 399,
+     "s2k": 1809,
+     "s4k": 5059,
+     "_ev": "meas",
+     "_src": [
+      "host1"
+     ]
+    },
+    {
+     "card": "1 (gen3 x1 link)",
+     "op": "read response",
+     "s16": 2049,
+     "s64": 2049,
+     "s2k": 2159,
+     "s4k": 2259,
+     "_ev": "meas",
+     "_src": [
+      "host1"
+     ]
+    },
+    {
+     "card": "0",
+     "op": "non-posted write ack",
+     "s16": 359,
+     "s64": 359,
+     "s2k": 399,
+     "s4k": 449,
+     "_ev": "meas",
+     "_src": [
+      "host0"
+     ]
+    },
+    {
+     "card": "0",
+     "op": "read response",
+     "s16": 824,
+     "s64": 829,
+     "s2k": 889,
+     "s4k": 939,
+     "_ev": "meas",
+     "_src": [
+      "host0"
+     ]
+    }
+   ],
+   "notes": [
+    "Card 1's PCIe link is degraded (gen3 x1), so its large-transfer numbers are link-bound and card specific.",
+    "The simulator labelled card 0's link Gen5 x16; not verified from link registers here."
+   ],
+   "sources": {
+    "host1": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "host-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "host0": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-19-noc-calibration-card0.jsonl.gz"
+     ],
+     "cases": "host-*",
+     "card": 0,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "atomics",
+   "title": "Atomic increment: round trip and visibility",
+   "lede": "Control word 0x2091 (static VC 1); sender polls ATOMIC_RESP; receiver polls the word, corrected by the measured clock offset.",
+   "columns": [
+    {
+     "key": "peer",
+     "label": "Target from (1,2)"
+    },
+    {
+     "key": "noc",
+     "label": "NoC"
+    },
+    {
+     "key": "rtt",
+     "label": "Non-posted RTT",
+     "unit": "cyc"
+    },
+    {
+     "key": "rd",
+     "label": "Read RTT 64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "vnp",
+     "label": "Visible, non-posted",
+     "unit": "cyc"
+    },
+    {
+     "key": "vp",
+     "label": "Visible, posted",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "peer": "(2,2)",
+     "noc": 0,
+     "rtt": 211,
+     "rd": 199,
+     "vnp": 48,
+     "vp": 49,
+     "_ev": "meas",
+     "_src": [
+      "ping-atomic",
+      "events-single"
+     ]
+    },
+    {
+     "peer": "(2,2)",
+     "noc": 1,
+     "rtt": 211,
+     "rd": 199,
+     "vnp": 183,
+     "vp": 185,
+     "_ev": "meas",
+     "_src": [
+      "ping-atomic",
+      "events-single"
+     ]
+    },
+    {
+     "peer": "(4,5)",
+     "noc": 0,
+     "rtt": 321,
+     "rd": 309,
+     "vnp": 95.5,
+     "vp": 94,
+     "_ev": "meas",
+     "_src": [
+      "ping-atomic",
+      "events-single"
+     ]
+    },
+    {
+     "peer": "(4,5)",
+     "noc": 1,
+     "rtt": 321,
+     "rd": 309,
+     "vnp": 247,
+     "vp": 247.5,
+     "_ev": "meas",
+     "_src": [
+      "ping-atomic",
+      "events-single"
+     ]
+    },
+    {
+     "peer": "(1,11)",
+     "noc": 0,
+     "rtt": 161,
+     "rd": 159,
+     "vnp": 121.75,
+     "vp": 121.25,
+     "_ev": "meas",
+     "_src": [
+      "ping-atomic",
+      "events-single"
+     ]
+    },
+    {
+     "peer": "(1,11)",
+     "noc": 1,
+     "rtt": 161,
+     "rd": 159,
+     "vnp": 67.75,
+     "vp": 66.75,
+     "_ev": "meas",
+     "_src": [
+      "ping-atomic",
+      "events-single"
+     ]
+    }
+   ],
+   "notes": [
+    "Non-posted atomic RTT = 64 B read RTT + 12 when x differs, + 2 for the y-only target.",
+    "Visibility at the target is about the inline-write one-way time for that NoC's path, posted or not."
+   ],
+   "sources": {
+    "ping-atomic": {
+     "probe": [
+      "probes/k_ping.c"
+     ],
+     "driver": "probes/ping.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-ping-card1.jsonl.gz"
+     ],
+     "cases": "atomic_np-*, atomic_posted-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "events-single": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "single-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "multicast",
+   "title": "Multicast",
+   "lede": "Only dispatch-level multicast (program images and GO) has been timed.",
+   "columns": [
+    {
+     "key": "what",
+     "label": "Case"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    },
+    {
+     "key": "unit",
+     "label": "Unit"
+    }
+   ],
+   "rows": [
+    {
+     "what": "dispatch period, 88 cores, no code",
+     "v": 1835,
+     "unit": "cyc",
+     "_ev": "meas",
+     "_src": [
+      "launch"
+     ]
+    },
+    {
+     "what": "dispatch period, 88 cores, 5 roles × 1 KiB images multicast",
+     "v": 2205,
+     "unit": "cyc",
+     "_ev": "meas",
+     "_src": [
+      "launch"
+     ]
+    },
+    {
+     "what": "dispatch period, 88 cores, 5 roles × 4 KiB",
+     "v": 3109,
+     "unit": "cyc",
+     "_ev": "meas",
+     "_src": [
+      "launch"
+     ]
+    },
+    {
+     "what": "dispatch period, 138 cores, 5 roles × 4 KiB",
+     "v": 3301,
+     "unit": "cyc",
+     "_ev": "meas",
+     "_src": [
+      "launch"
+     ]
+    },
+    {
+     "what": "simulator multicast: inject delay, then per hop",
+     "v": "31 + 9 / hop",
+     "unit": "cyc",
+     "_ev": "hyp",
+     "_src": [
+      "fit"
+     ],
+     "_note": "assumed, not fitted to multicast data"
+    },
+    {
+     "what": "primitive multicast latency vs destination rectangle size, multicast + unicast mixing",
+     "v": "not measured",
+     "unit": "",
+     "_ev": "open"
+    }
+   ],
+   "sources": {
+    "launch": {
+     "driver": "probes/launch.py",
+     "results": [
+      "results/launch/2026-11-18-fw3-launch-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fit": {
+     "driver": "probes/fit_noc.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "fitted constants: blackhole-py@0b33893:ttrv/cycle_noc.py (P dict and inline constants; simulator since removed)"
+    }
+   }
+  },
+  {
+   "id": "arbitration",
+   "title": "Router arbitration: concurrent shares of one link",
+   "lede": "Posted L1→L1 writes (8 KiB packets unless stated), each source's NCRISC samples its posted-sent counter; rates over the window where all flows run.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "noc",
+     "label": "NoC"
+    },
+    {
+     "key": "flows",
+     "label": "Flow rates, upstream → last joiner",
+     "unit": "B/c"
+    },
+    {
+     "key": "total",
+     "label": "Total",
+     "unit": "B/c"
+    },
+    {
+     "key": "rule",
+     "label": "Round-robin-per-port prediction"
+    }
+   ],
+   "rows": [
+    {
+     "case": "chain of 2 joining one row",
+     "noc": 0,
+     "flows": "31.72 / 31.70",
+     "total": 63.4,
+     "rule": "½ / ½",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "chain of 3",
+     "noc": 0,
+     "flows": "15.88 / 15.88 / 31.70",
+     "total": 63.5,
+     "rule": "¼ / ¼ / ½",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "chain of 4",
+     "noc": 0,
+     "flows": "7.91 / 7.97 / 15.89 / 31.71",
+     "total": 63.5,
+     "rule": "⅛ / ⅛ / ¼ / ½",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "chain of 4 (mirrored)",
+     "noc": 1,
+     "flows": "7.85 / 7.93 / 15.76 / 31.66",
+     "total": 63.2,
+     "rule": "⅛ / ⅛ / ¼ / ½",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "3-way merge: turning, straight, local",
+     "noc": 0,
+     "flows": "21.15 / 21.12 / 21.19",
+     "total": 63.5,
+     "rule": "⅓ each",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "16 KiB packets vs 4 KiB packets",
+     "noc": 0,
+     "flows": "50.39 / 12.54",
+     "total": 62.9,
+     "rule": "4 : 1 (equal packet turns)",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "512 B source upstream of three 8 KiB sources",
+     "noc": 0,
+     "flows": "0.55 / 8.85 / 17.88 / 35.63",
+     "total": 62.9,
+     "rule": "0.53 / 8.55 / 17.1 / 34.2",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    }
+   ],
+   "notes": [
+    "Each router output alternates whole packets among input ports that have one waiting (local injection or a neighbour); work-conserving.",
+    "A flow's share is the product of ½ (or ⅓) factors along its path, weighted by packet size, so the last source to join gets the most.",
+    "Small-packet traffic merging with large-packet traffic is nearly starved."
+   ],
+   "sources": {
+    "arb": {
+     "probe": [
+      "probes/k_traffic.c",
+      "probes/k_observe.c"
+     ],
+     "driver": "probes/arb.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-arb-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "link-bw",
+   "title": "Link and injection bandwidth",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "bw",
+     "label": "Rate",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "case": "L1→L1 8 KiB read flow, no shared link (6 pairs)",
+     "bw": "61.0–62.0",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "case": "two flows sharing a link (6 pairs), each",
+     "bw": "31.4–31.6",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "case": "sum of flows through one contested link",
+     "bw": "62.9–63.5",
+     "_ev": "meas",
+     "_src": [
+      "arb"
+     ]
+    },
+    {
+     "case": "one tile, posted 16 KiB writes back to back",
+     "bw": 63.6,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "case": "one tile, non-posted 16 KiB writes",
+     "bw": 63.0,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "case": "one tile, 16 KiB reads",
+     "bw": 62.6,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "case": "one RISC, posted 16 KiB on NoC0 + NoC1",
+     "bw": 125.7,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "simulator link occupancy per packet",
+     "bw": "size / 63",
+     "_ev": "derived",
+     "_src": [
+      "fit"
+     ],
+     "_note": "ceil(size / 63) cycles"
+    }
+   ],
+   "sources": {
+    "routes": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/routes.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-routes-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "arb": {
+     "probe": [
+      "probes/k_traffic.c",
+      "probes/k_observe.c"
+     ],
+     "driver": "probes/arb.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-arb-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "events-stream": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "stream-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "cmdbuf": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "cmdbuf-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fit": {
+     "driver": "probes/fit_noc.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "fitted constants: blackhole-py@0b33893:ttrv/cycle_noc.py (P dict and inline constants; simulator since removed)"
+    }
+   }
+  },
+  {
+   "id": "stream-size",
+   "title": "Single-tile stream rate vs packet size",
+   "lede": "64 commands from (1,2) to (2,2), one command buffer, first strobe to final counter; NoC0 and NoC1 equal. Below 2 KiB the 29-cycle issue loop is the limit.",
+   "columns": [
+    {
+     "key": "size",
+     "label": "Size",
+     "unit": "B"
+    },
+    {
+     "key": "pw",
+     "label": "Posted write",
+     "unit": "B/c"
+    },
+    {
+     "key": "nw",
+     "label": "Non-posted write (to ack)",
+     "unit": "B/c"
+    },
+    {
+     "key": "rd",
+     "label": "Read",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "size": 16,
+     "pw": 0.5,
+     "nw": 0.5,
+     "rd": 0.5,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 64,
+     "pw": 2.2,
+     "nw": 2.0,
+     "rd": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 256,
+     "pw": 8.8,
+     "nw": 8.0,
+     "rd": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 512,
+     "pw": 17.6,
+     "nw": 16.1,
+     "rd": 16.0,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 1024,
+     "pw": 34.8,
+     "nw": 32.0,
+     "rd": 32.0,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 2048,
+     "pw": 61.2,
+     "nw": 56.5,
+     "rd": 55.1,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 4096,
+     "pw": 62.5,
+     "nw": 60.1,
+     "rd": 59.2,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 8192,
+     "pw": 63.2,
+     "nw": 61.9,
+     "rd": 61.4,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    },
+    {
+     "size": 16384,
+     "pw": 63.6,
+     "nw": 62.9,
+     "rd": 62.6,
+     "_ev": "meas",
+     "_src": [
+      "events-stream"
+     ]
+    }
+   ],
+   "sources": {
+    "events-stream": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/events.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz"
+     ],
+     "cases": "stream-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "cmdbuf",
+   "title": "Command buffers, NoCs and RISCs",
+   "lede": "Extra command buffers on one RISC split the same RISC-bound command rate; a second NoC adds injection bandwidth only for large packets; a second RISC doubles the command rate.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Streams (64 commands each)"
+    },
+    {
+     "key": "per",
+     "label": "Per stream",
+     "unit": "B/c"
+    },
+    {
+     "key": "tot",
+     "label": "Total",
+     "unit": "B/c"
+    },
+    {
+     "key": "iss",
+     "label": "Issue interval per stream",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "posted 64 B, 1 buffer",
+     "per": 1.1,
+     "tot": 1.1,
+     "iss": 54,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "posted 64 B, 2 buffers, same NoC",
+     "per": 0.6,
+     "tot": 1.1,
+     "iss": 109,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "posted 64 B, 4 buffers",
+     "per": 0.3,
+     "tot": 1.2,
+     "iss": 201,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "posted 64 B, NoC0 + NoC1, one RISC",
+     "per": 0.6,
+     "tot": 1.1,
+     "iss": 109,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "posted 16 KiB, 1 buffer",
+     "per": 62.7,
+     "tot": 62.7,
+     "iss": 262,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "posted 16 KiB, 2 buffers, same NoC",
+     "per": "31.7 / 31.5",
+     "tot": 62.8,
+     "iss": 524,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "posted 16 KiB, NoC0 + NoC1, one RISC",
+     "per": "63.2 / 63.1",
+     "tot": 125.7,
+     "iss": 257,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "DRAM read 2 KiB, 1 buffer",
+     "per": 24.5,
+     "tot": 24.5,
+     "iss": 75,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "DRAM read 2 KiB, 2 buffers or 2 NoCs, one RISC",
+     "per": 12.8,
+     "tot": 25.4,
+     "iss": 151,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "DRAM read 2 KiB, BRISC NoC0 + NCRISC NoC1",
+     "per": "24.5 / 24.4",
+     "tot": 48.8,
+     "iss": 75,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "DRAM np write 2 KiB, 1 / 2 buffers",
+     "per": "24.7 / 12.8",
+     "tot": "24.7 / 25.4",
+     "iss": "76 / 153",
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "read NoC0 + write NoC1, one RISC",
+     "per": "12.1 / 12.3",
+     "tot": 24.3,
+     "iss": 160,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "read NoC0 (BRISC) + write NoC1 (NCRISC)",
+     "per": "24.0 / 24.8",
+     "tot": 47.9,
+     "iss": 76,
+     "_ev": "meas",
+     "_src": [
+      "cmdbuf"
+     ]
+    },
+    {
+     "case": "DRAM 4 KiB read stream while the other RISC hammers the same L1",
+     "per": "51.9 (none) / 51.97 (loads) / 51.94 (stores)",
+     "tot": "",
+     "iss": "",
+     "_ev": "meas",
+     "_src": [
+      "l1"
+     ],
+     "_note": "NCRISC sees ~5.7 cyc/load, ~3 cyc/store"
+    }
+   ],
+   "sources": {
+    "cmdbuf": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "cmdbuf-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "l1": {
+     "probe": [
+      "probes/k_traffic.c",
+      "probes/k_l1load.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "l1-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "buffering",
+   "title": "Packet buffering in routers",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Quantity"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "q": "router input buffer (simulator)",
+     "v": "512 B",
+     "_ev": "hyp",
+     "_src": [
+      "fit"
+     ],
+     "_note": "a longer packet holds upstream links until its tail fits; not separately measured"
+    },
+    {
+     "q": "per-port buffer depth, VC count per port",
+     "v": "not measured; changing the simulator buffer did not close card 0 stream errors",
+     "_ev": "open"
+    }
+   ],
+   "sources": {
+    "fit": {
+     "driver": "probes/fit_noc.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "fitted constants: blackhole-py@0b33893:ttrv/cycle_noc.py (P dict and inline constants; simulator since removed)"
+    }
+   }
+  },
+  {
+   "id": "routes",
+   "title": "Routes, torus and dateline",
+   "lede": "Coordinates are translated NoC coordinates; DRAM endpoints are x = 17, 18 (physical columns 0 and 9), y = 12–23.",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Property"
+    },
+    {
+     "key": "noc0",
+     "label": "NoC0"
+    },
+    {
+     "key": "noc1",
+     "label": "NoC1"
+    }
+   ],
+   "rows": [
+    {
+     "q": "topology",
+     "noc0": "unidirectional torus, x ring 17, y ring 12",
+     "noc1": "same, opposite direction",
+     "_ev": "doc",
+     "_src": [
+      "isa-noc"
+     ]
+    },
+    {
+     "q": "dimension order (12 flow pairs, each chosen so the alternative predicts the opposite)",
+     "noc0": "x first (+x), then +y: 6/6 match",
+     "noc1": "y first (−y), then −x: 6/6 match",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "q": "DRAM reads, 4 cores in their endpoints' rows, 4 banks in x = 0 column",
+     "noc0": "186.7 B/c total",
+     "noc1": "186.7 B/c total",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "q": "same 4 banks, all 4 cores in row 2",
+     "noc0": "185.8 B/c (46.4–46.5 each)",
+     "noc1": "78.4 B/c (31.1 / 15.7 / 15.8 / 15.7)",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ],
+     "_note": "NoC1 responses climb the DRAM column and share its vertical links"
+    },
+    {
+     "q": "8 cores, one x = 0 endpoint each, endpoint 4 rows below",
+     "noc0": "108.4 B/c",
+     "noc1": "121.5 B/c",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "q": "bank 0 via two of its ports, 2 cores",
+     "noc0": "47.1 B/c",
+     "noc1": "46.9 B/c",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "q": "two banks, two cores",
+     "noc0": "93.4 B/c",
+     "noc1": "93.2 B/c",
+     "_ev": "meas",
+     "_src": [
+      "routes"
+     ]
+    },
+    {
+     "q": "88 BRISC atomics to one word: arrival order",
+     "noc0": "depends on whether the request path crosses the wrap (dateline)",
+     "noc1": "",
+     "_ev": "meas",
+     "_src": [
+      "atomic-order"
+     ]
+    },
+    {
+     "q": "simulator with separate dateline VCs vs hardware tickets",
+     "noc0": "mean rank error 23.1 → 7.3 places",
+     "noc1": "",
+     "_ev": "derived",
+     "_src": [
+      "atomic-order",
+      "fit"
+     ]
+    }
+   ],
+   "notes": [
+    "DRAM endpoint for bank b, port p: (17 + b // 4, 12 + 3 × (b % 4) + p); physical rows from tt-umd blackhole_140_arch.yaml.",
+    "Reads should use NoC0 and writes NoC1 so the data's vertical leg is spread over worker columns, not the DRAM column."
+   ],
+   "sources": {
+    "routes": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/routes.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-routes-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "atomic-order": {
+     "driver": "probes/arrival_order.py",
+     "results": [
+      "results/noc/2026-11-19-atomic-order-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "fit": {
+     "driver": "probes/fit_noc.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "fitted constants: blackhole-py@0b33893:ttrv/cycle_noc.py (P dict and inline constants; simulator since removed)"
+    },
+    "isa-noc": {
+     "doc": "tt-isa-documentation BlackholeA0/NoC (one-way torus, dimension-order routing); ring sizes as modelled in probes/routes.py"
+    }
+   }
+  },
+  {
+   "id": "dram-core",
+   "title": "One core, one DRAM stream: rate vs outstanding cap",
+   "lede": "BRISC on (1,2), 256 pages interleaved over 8 banks through port 0, NoC0 (NoC1 within 2%). The cap waits on the tid outstanding counter (and, for writes, the not-yet-sent counter).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "size",
+     "label": "Page",
+     "unit": "B"
+    },
+    {
+     "key": "c1",
+     "label": "cap 1",
+     "unit": "B/c"
+    },
+    {
+     "key": "c2",
+     "label": "cap 2",
+     "unit": "B/c"
+    },
+    {
+     "key": "c4",
+     "label": "cap 4",
+     "unit": "B/c"
+    },
+    {
+     "key": "c8",
+     "label": "cap 8",
+     "unit": "B/c"
+    },
+    {
+     "key": "c16",
+     "label": "cap 16",
+     "unit": "B/c"
+    },
+    {
+     "key": "c0",
+     "label": "uncapped",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "op": "read",
+     "size": 1024,
+     "c1": 2.1,
+     "c2": 4.2,
+     "c4": 8.1,
+     "c8": 11.3,
+     "c16": 11.3,
+     "c0": 13.0,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 2048,
+     "c1": 4.1,
+     "c2": 7.9,
+     "c4": 15.7,
+     "c8": 22.6,
+     "c16": 22.5,
+     "c0": 26.0,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 4096,
+     "c1": 7.5,
+     "c2": 14.6,
+     "c4": 28.6,
+     "c8": 45.0,
+     "c16": 45.0,
+     "c0": 51.9,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 8192,
+     "c1": 13.1,
+     "c2": 23.8,
+     "c4": 46.7,
+     "c8": 62.5,
+     "c16": 62.5,
+     "c0": 62.5,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "np write",
+     "size": 1024,
+     "c1": 2.8,
+     "c2": 5.4,
+     "c4": 10.0,
+     "c8": 10.0,
+     "c16": 10.0,
+     "c0": 12.9,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "np write",
+     "size": 2048,
+     "c1": 5.3,
+     "c2": 10.3,
+     "c4": 20.0,
+     "c8": 20.0,
+     "c16": 20.0,
+     "c0": 25.8,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "np write",
+     "size": 4096,
+     "c1": 9.7,
+     "c2": 18.8,
+     "c4": 36.9,
+     "c8": 40.0,
+     "c16": 40.0,
+     "c0": 51.5,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    },
+    {
+     "op": "np write",
+     "size": 8192,
+     "c1": 16.5,
+     "c2": 32.2,
+     "c4": 59.1,
+     "c8": 59.1,
+     "c16": 59.1,
+     "c0": 59.1,
+     "_ev": "meas",
+     "_src": [
+      "dstream"
+     ]
+    }
+   ],
+   "notes": [
+    "Rate ≈ min(outstanding × size / latency, size / issue interval, ~60).",
+    "Ports 1 and 2 give the same 2 KiB rates (26.0 read, 25.8 write)."
+   ],
+   "sources": {
+    "dstream": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "dstream-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "dram-many",
+   "title": "Many cores streaming DRAM (llama decode layout)",
+   "lede": "First k of llama's 88 cores (x 1–7, 10–13, y 2–9), 1 MiB each, 2 KiB pages over 8 banks, port = index % 3, synchronized start.",
+   "columns": [
+    {
+     "key": "k",
+     "label": "Cores"
+    },
+    {
+     "key": "rd0",
+     "label": "Reads NoC0",
+     "unit": "B/c"
+    },
+    {
+     "key": "rd1",
+     "label": "Reads NoC1",
+     "unit": "B/c"
+    },
+    {
+     "key": "split",
+     "label": "Reads split NoC0/1",
+     "unit": "B/c"
+    },
+    {
+     "key": "rw",
+     "label": "Reads NoC0 + writes NoC1 (8:1), total / reads",
+     "unit": "B/c"
+    },
+    {
+     "key": "wr1",
+     "label": "Writes NoC1",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "k": 1,
+     "rd0": 28.4,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 2,
+     "rd0": 56.6,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 3,
+     "rd0": 84.8,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 6,
+     "rd0": 168.0,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 12,
+     "rd0": 282.9,
+     "rd1": 80.1,
+     "split": 157.5,
+     "rw": "227.3 / 202.0",
+     "wr1": 257.1,
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 24,
+     "rd0": 313.5,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 44,
+     "rd0": 337.8,
+     "rd1": 141.3,
+     "split": 256.7,
+     "rw": "296.9 / 263.9",
+     "wr1": 320.5,
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 66,
+     "rd0": 340.0,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": 88,
+     "rd0": 349.0,
+     "rd1": 162.9,
+     "split": 274.3,
+     "rw": "314.1 / 279.2",
+     "wr1": 332.9,
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": "88, 4 KiB pages",
+     "rd0": 351.5,
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": "",
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    },
+    {
+     "k": "88, init writes 4 KiB, cap 128",
+     "rd0": "",
+     "rd1": "",
+     "split": "",
+     "rw": "",
+     "wr1": 342.5,
+     "_ev": "meas",
+     "_src": [
+      "dload"
+     ]
+    }
+   ],
+   "notes": [
+    "Unfair: at 88 NoC0 readers the per-core span runs from 61.5k to 264.3k cycles (4.3×).",
+    "NoC1 reads collapse from link contention in the DRAM columns (see routes), not hop count.",
+    "The NoC0 ceiling (~350) is the 8 banks at ~44 B/c each under this load."
+   ],
+   "sources": {
+    "dload": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "dload-*, dinit-llama88",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "dram-startup",
+   "title": "DRAM first read vs streaming (no cold-start penalty)",
+   "lede": "BRISC NoC0 reads, bank-local, port core_id % 3; times from issue of the first read, including ~60 cycles of issue. Arrival is the block's last L1 word, polled with a fence each iteration.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "cores",
+     "label": "Cores"
+    },
+    {
+     "key": "first",
+     "label": "First block (min / med / max)",
+     "unit": "cyc"
+    },
+    {
+     "key": "next",
+     "label": "Per later block, per core",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "lone 64 B read, after 0–20k idle cycles",
+     "cores": 1,
+     "first": "373 / 484–494 / 645",
+     "next": "—",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "lone 4 KiB read, after 0–20k idle cycles",
+     "cores": 1,
+     "first": "477 / 581–598 / 750",
+     "next": "—",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "4 KiB stream, 8 in flight, after 0–3M idle cycles",
+     "cores": 1,
+     "first": "654–655 (median)",
+     "next": 113,
+     "_note": "issue-bound: 36 B/c",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "4 KiB stream, 1 in flight, after 0–3M idle cycles",
+     "cores": 1,
+     "first": "582–593 (median)",
+     "next": 610,
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "all cores start at once, 4 in flight (trial 0)",
+     "cores": 88,
+     "first": "534 / 1150 / 4137",
+     "next": 824,
+     "_note": "370.5 B/c aggregate",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "same, 8 in flight",
+     "cores": 88,
+     "first": "702 / 1193 / 4791",
+     "next": 525,
+     "_note": "325.6 B/c; unfair, last core 70.8k vs median 53.2k",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "all cores start at once, 4 in flight (trial 0)",
+     "cores": 138,
+     "first": "531 / 1733 / 6847",
+     "next": 1186,
+     "_note": "368.0 B/c aggregate",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "case": "same, 8 in flight",
+     "cores": 138,
+     "first": "706 / 1628 / 12828",
+     "next": 641,
+     "_note": "351.8 B/c",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    }
+   ],
+   "notes": [
+    "Idle time before a read (0 to 3M cycles) does not change its latency: DRAM has no wake-up cost.",
+    "At a full-grid start the slow first blocks are queueing at saturated banks, not DRAM startup; the median core's first block costs ~1.4 steady block intervals.",
+    "Polling an L1 word a NoC read fills without a fence reads the L0 data cache and sees the old value for up to ~3,000 cycles.",
+    "Only trial 0 of the grid cases is a simultaneous start; later trials drift apart, so their aggregate B/c is not meaningful."
+   ],
+   "sources": {
+    "prefetch": {
+     "probe": [
+      "probes/k_dram_prefetch.c"
+     ],
+     "driver": "probes/dram_prefetch.py",
+     "results": [
+      "results/dram/2026-11-30-dram-prefetch-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-30",
+     "cases": "lat, single, grid"
+    }
+   }
+  },
+  {
+   "id": "tail-prefetch",
+   "title": "Launch chain: prefetching the next kernel's first blocks",
+   "lede": "16 back-to-back launches on 88 cores, each streaming N x 4 KiB through a 4-slot ring; NCRISC spins C cycles per block as compute, then 1500 cycles of drain. With prefetch, BRISC reads the next launch's first P blocks into persistent L1 after issuing its own last read.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "Blocks per core"
+    },
+    {
+     "key": "c",
+     "label": "Compute per block",
+     "unit": "cyc"
+    },
+    {
+     "key": "p0",
+     "label": "No prefetch, per launch",
+     "unit": "cyc"
+    },
+    {
+     "key": "p1",
+     "label": "P=1",
+     "unit": "%"
+    },
+    {
+     "key": "p2",
+     "label": "P=2",
+     "unit": "%"
+    },
+    {
+     "key": "p4",
+     "label": "P=4",
+     "unit": "%"
+    },
+    {
+     "key": "spread",
+     "label": "Finish spread across cores, no prefetch",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "n": 48,
+     "c": 300,
+     "p0": 50382,
+     "p1": "—",
+     "p2": "—",
+     "p4": -0.4,
+     "spread": 22404,
+     "_note": "DRAM-bound",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "n": 160,
+     "c": 300,
+     "p0": 160641,
+     "p1": "—",
+     "p2": "—",
+     "p4": 0.1,
+     "spread": 75501,
+     "_note": "DRAM-bound",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "n": 48,
+     "c": 800,
+     "p0": 57553,
+     "p1": -1.1,
+     "p2": -3.4,
+     "p4": -8.7,
+     "spread": 13504,
+     "_note": "compute about equal to the core's DRAM share",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "n": 48,
+     "c": 1500,
+     "p0": 81020,
+     "p1": -2.1,
+     "p2": -4.2,
+     "p4": -4.4,
+     "spread": 3350,
+     "_note": "compute-bound",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    },
+    {
+     "n": 160,
+     "c": 1500,
+     "p0": 255652,
+     "p1": "—",
+     "p2": "—",
+     "p4": -1.4,
+     "spread": 3602,
+     "_note": "compute-bound",
+     "_ev": "meas",
+     "_src": [
+      "prefetch"
+     ]
+    }
+   ],
+   "notes": [
+    "Percent columns are the change in time per launch against no prefetch (derived from the same run).",
+    "Barrier plus GO, seen by the last core to finish, is 864–1153 cycles per launch in every case.",
+    "In the DRAM-bound cases the finish spread between cores (22k–76k) dwarfs launch overhead and first-read latency.",
+    "Compute is a NCRISC spin, not math or pack; a deeper ring than 4 may shrink the C = 800 gain."
+   ],
+   "sources": {
+    "prefetch": {
+     "probe": [
+      "probes/k_dram_prefetch.c"
+     ],
+     "driver": "probes/dram_prefetch.py",
+     "results": [
+      "results/dram/2026-11-30-dram-prefetch-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-30",
+     "cases": "chain, depth"
+    }
+   }
+  },
+  {
+   "id": "bank-rate",
+   "title": "DRAM bank service rate",
+   "lede": "Fixed-endpoint streams on bank 0 placed so no NoC link limits (card 1). Bank rate = bytes / (last done − first issue).",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case (bank 0, readers in row 11)"
+    },
+    {
+     "key": "bw",
+     "label": "Bank rate",
+     "unit": "B/c"
+    },
+    {
+     "key": "per",
+     "label": "Per stream",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "case": "1 read stream, 8 KiB",
+     "bw": 47.2,
+     "per": 47.2,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "1 write stream (NCRISC, NoC1), 8 KiB",
+     "bw": 47.4,
+     "per": 47.4,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "1 / 2 / 3 / 4 read streams, separate 8 MiB windows",
+     "bw": "46.98 / 46.43 / 45.24 / 45.51",
+     "per": "",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "2 / 4 streams interleaved in one window",
+     "bw": "47.23 / 47.32",
+     "per": "",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "3 readers through 3 ports",
+     "bw": 40.94,
+     "per": "13.65 each",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ],
+     "_note": "ports add nothing; the bank is the unit"
+    },
+    {
+     "case": "read + write, both unthrottled, 8 KiB",
+     "bw": 43.86,
+     "per": "22.55 R / 21.31 W",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ],
+     "_note": "−8% read/write turnaround"
+    },
+    {
+     "case": "read + write, writer cap 1, 8 KiB",
+     "bw": 44.57,
+     "per": "30.36 R / 14.21 W",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "read + write, unthrottled, 2 KiB",
+     "bw": 43.33,
+     "per": "24.79 R / 18.53 W",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "4 readers in a row, 8 KiB, shares",
+     "bw": 45.46,
+     "per": "11.37 / 11.38 / 14.01 / 18.44",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ],
+     "_note": "set by where request streams merge"
+    },
+    {
+     "case": "4 writers in a row, 8 KiB, shares",
+     "bw": 47.04,
+     "per": "23.63 / 15.70 / 11.77 / 11.76",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "4 readers, page 256 / 512 / 1K / 2K / 4K / 8K / 16K",
+     "bw": "11.8 / 23.8 / 34.6 / 43.8 / 44.5 / 45.5 / 47.2",
+     "per": "",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ],
+     "_note": "small pages issue-bound per core"
+    },
+    {
+     "case": "4 writers, page 256 / 1K / 2K / 8K",
+     "bw": "12.3 / 40.9 / 46.8 / 47.0",
+     "per": "",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "model",
+     "bw": "47.3",
+     "per": "",
+     "_ev": "derived",
+     "_src": [
+      "bank"
+     ],
+     "_note": "per bank, reads or writes; time per request ≈ max(~18, size / 47.4)"
+    },
+    {
+     "case": "GDDR6 pin rate per controller at 1.35 GHz AICLK",
+     "bw": "47.6",
+     "per": "",
+     "_ev": "derived",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "64.3 GB/s ÷ 1.35 GHz"
+    }
+   ],
+   "sources": {
+    "bank": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/bank.py",
+     "results": [
+      "results/dram/2026-11-18-fw3-bank-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "gddr-fw": {
+     "driver": "probes/gddr6_decode_timing_table.py",
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "MRISC firmware 2.16 tt_blackhole_gddr_init.bin (table at 0x3434, pool 0x36a4) and 2.17 from bundle p150a-19.17.1; live MRISC L1 0x10400 read on both cards with tt-exalens (controllers 0, 1, 3)"
+    }
+   }
+  },
+  {
+   "id": "bank-addr",
+   "title": "Bank queueing: request floor and address conflicts",
+   "lede": "Concurrent streams whose addresses agree in bits 0–16 collide inside the bank (probably GDDR6 internal bank vs row); 128 KiB-multiple separation is the full conflict case.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "cpr",
+     "label": "Cycles per request",
+     "unit": "cyc"
+    },
+    {
+     "key": "bw",
+     "label": "Bank rate",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "case": "12 readers, 256 B, starts 2 MiB-aligned",
+     "cpr": 33.6,
+     "bw": 7.63,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 readers, 256 B, starts offset by odd × 256 B",
+     "cpr": 18.2,
+     "bw": 14.04,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "512 B aligned / staggered",
+     "cpr": "33.4 / 19.9",
+     "bw": "15.31 / 25.68",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "1 KiB aligned / staggered",
+     "cpr": "38.2 / 23.4",
+     "bw": "26.84 / 43.74",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "2 KiB aligned / staggered",
+     "cpr": "53.7 / 44.9",
+     "bw": "38.11 / 45.64",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^8 B apart",
+     "cpr": 17.19,
+     "bw": 14.89,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^10 B apart",
+     "cpr": 17.36,
+     "bw": 14.75,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^12 B apart",
+     "cpr": 17.32,
+     "bw": 14.78,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^13 B apart",
+     "cpr": 17.67,
+     "bw": 14.49,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^14 B apart",
+     "cpr": 18.89,
+     "bw": 13.55,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^15 B apart",
+     "cpr": 18.44,
+     "bw": 13.88,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^16 B apart",
+     "cpr": 24.02,
+     "bw": 10.66,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^17 B apart",
+     "cpr": 33.37,
+     "bw": 7.67,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^19 B apart",
+     "cpr": 33.27,
+     "bw": 7.69,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "12 × 256 B streams, starts 2^21 B apart",
+     "cpr": 33.5,
+     "bw": 7.64,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "4 × 2 KiB streams, address stride 4 / 8 / 16 KiB",
+     "cpr": "",
+     "bw": "46.19 / 46.97 / 46.93",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "4 × 2 KiB streams, stride 64 KiB",
+     "cpr": "",
+     "bw": 40.42,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ],
+     "_note": "−14%"
+    },
+    {
+     "case": "4 × 2 KiB streams, stride 0x51000",
+     "cpr": "",
+     "bw": 46.96,
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    },
+    {
+     "case": "request floor",
+     "cpr": "≈ 17–18",
+     "bw": "",
+     "_ev": "derived",
+     "_src": [
+      "bank"
+     ],
+     "_note": "small reads are request-bound below ~850 B"
+    }
+   ],
+   "notes": [
+    "Exact address-bit map (including any XOR hash) is not determined."
+   ],
+   "sources": {
+    "bank": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/bank.py",
+     "results": [
+      "results/dram/2026-11-18-fw3-bank-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "fanin-credits",
+   "title": "Bank fan-in and read credits per endpoint",
+   "lede": "Card 0, TTRV kernels, per-worker entry-to-return cycles (median over repetitions).",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "n",
+     "label": "Workers"
+    },
+    {
+     "key": "med",
+     "label": "Median",
+     "unit": "cyc"
+    },
+    {
+     "key": "max",
+     "label": "Slowest",
+     "unit": "cyc"
+    },
+    {
+     "key": "agg",
+     "label": "Aggregate",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 1,
+     "med": 9334,
+     "max": 9334,
+     "agg": 3.5,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 2,
+     "med": 9858,
+     "max": 9868,
+     "agg": 6.6,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 4,
+     "med": 9647,
+     "max": 9708,
+     "agg": 13.5,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 8,
+     "med": 9786,
+     "max": 9904,
+     "agg": 26.5,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 16,
+     "med": 11355.5,
+     "max": 11616,
+     "agg": 45.1,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 44,
+     "med": 31012.5,
+     "max": 31798,
+     "agg": 45.3,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "16 × 2 KiB reads each, all on bank 0, one at a time, port core.id % 3",
+     "n": 88,
+     "med": 60162.5,
+     "max": 61976,
+     "agg": 46.5,
+     "_ev": "meas",
+     "_src": [
+      "fanin"
+     ]
+    },
+    {
+     "case": "every BRISC reads the same 64 B DRAM address once",
+     "n": 1,
+     "med": 526,
+     "max": 526,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "every BRISC reads the same 64 B DRAM address once",
+     "n": 10,
+     "med": 526.5,
+     "max": 527,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "every BRISC reads the same 64 B DRAM address once",
+     "n": 20,
+     "med": 549,
+     "max": 644,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "every BRISC reads the same 64 B DRAM address once",
+     "n": 40,
+     "med": 677,
+     "max": 902,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "every BRISC reads the same 64 B DRAM address once",
+     "n": 88,
+     "med": 1100,
+     "max": 1611,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "same address, 2 KiB",
+     "n": 1,
+     "med": 582,
+     "max": 582,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "same address, 2 KiB",
+     "n": 10,
+     "med": 726.5,
+     "max": 774,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "same address, 2 KiB",
+     "n": 40,
+     "med": 1450.5,
+     "max": 2127,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "same address, 2 KiB",
+     "n": 88,
+     "med": 2718.5,
+     "max": 4406,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "burst"
+     ]
+    },
+    {
+     "case": "64 B, distinct 32 KiB-strided addresses, one bank",
+     "n": 88,
+     "med": 1216.5,
+     "max": 1812,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "distinct"
+     ]
+    },
+    {
+     "case": "64 B, distinct addresses over 8 banks",
+     "n": 88,
+     "med": 550,
+     "max": 669,
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "distinct"
+     ]
+    },
+    {
+     "case": "2 KiB, one bank / 8 banks",
+     "n": 88,
+     "med": "2476.5 / 797.5",
+     "max": "4155 / 1085",
+     "agg": "",
+     "_ev": "meas",
+     "_src": [
+      "distinct"
+     ]
+    },
+    {
+     "case": "read credits per NoC and endpoint",
+     "n": "",
+     "med": "8",
+     "max": "",
+     "agg": "",
+     "_ev": "derived",
+     "_src": [
+      "burst",
+      "fit"
+     ],
+     "_note": "completions arrive in groups of 8; groups ~118 cyc apart at 64 B, ~136 at 512 B (48 workers)"
+    }
+   ],
+   "sources": {
+    "fanin": {
+     "driver": "probes/stream.py",
+     "results": [
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz"
+     ],
+     "cases": "bank0-N",
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "burst": {
+     "driver": "probes/noc_burst.py",
+     "results": [
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-holdout-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "device code: TTRV source generated by noc_burst.source(), kept in each record"
+    },
+    "distinct": {
+     "driver": "probes/noc_burst.py",
+     "results": [
+      "results/dram/2026-11-19-burst-samebank-distinct-card0.jsonl.gz",
+      "results/dram/2026-11-19-burst-eightbank-distinct-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "fit": {
+     "driver": "probes/fit_noc.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/dram/2026-11-19-bank-fanin-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "fitted constants: blackhole-py@0b33893:ttrv/cycle_noc.py (P dict and inline constants; simulator since removed)"
+    }
+   }
+  },
+  {
+   "id": "refresh",
+   "title": "DRAM refresh stalls",
+   "lede": "Isolated single reads; streams hide refresh behind other banks' queued work. Bank offsets: circular mean of slow-read fire times (requester clock, offset-corrected) at period 2497.5, four runs.",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Quantity"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    },
+    {
+     "key": "unit",
+     "label": "Unit"
+    }
+   ],
+   "rows": [
+    {
+     "q": "refresh period (all banks)",
+     "v": 2497.5,
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "dseq",
+      "bank-phase"
+     ],
+     "_note": "1850 ns; phase concentration 0.994–1.000 over ~300 slow reads per bank"
+    },
+    {
+     "q": "tREFI from controller table",
+     "v": "3700 tCK = 1.84",
+     "unit": "µs",
+     "_ev": "derived",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "window that blocks reads",
+     "v": "~120–150",
+     "unit": "cyc",
+     "_ev": "meas",
+     "_src": [
+      "dseq"
+     ],
+     "_note": "+140–150 at window start, tapering to ~+50 at its end"
+    },
+    {
+     "q": "writes delayed",
+     "v": "0 of 3800",
+     "unit": "",
+     "_ev": "meas",
+     "_src": [
+      "dseq"
+     ],
+     "_note": "acked before reaching DRAM"
+    },
+    {
+     "q": "P(slow) for reads at random phase (8-bank dseq)",
+     "v": "4.3–5.1",
+     "unit": "%",
+     "_ev": "meas",
+     "_src": [
+      "dseq"
+     ],
+     "_note": "earlier run 4.4–7.1"
+    },
+    {
+     "q": "64 B reads every 471 cyc on one bank",
+     "v": 19.9,
+     "unit": "% slow",
+     "_ev": "meas",
+     "_src": [
+      "dseq"
+     ],
+     "_note": "aliasing: 5.3 × 471 ≈ 2497.5"
+    },
+    {
+     "q": "deep 2 KiB stream, response gaps > 200 cyc",
+     "v": "22 in 280.7k",
+     "unit": "cyc",
+     "_ev": "meas",
+     "_src": [
+      "dseq"
+     ],
+     "_note": "earlier run 16 in 270.7k"
+    },
+    {
+     "q": "refresh offset, bank 1 vs bank 0",
+     "v": "944–946",
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    },
+    {
+     "q": "refresh offset, bank 2 vs bank 0",
+     "v": 2271,
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    },
+    {
+     "q": "refresh offset, bank 3 vs bank 0",
+     "v": "666–667",
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    },
+    {
+     "q": "refresh offset, bank 4 vs bank 0",
+     "v": "493–495",
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    },
+    {
+     "q": "refresh offset, bank 5 vs bank 0",
+     "v": "302–303",
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    },
+    {
+     "q": "refresh offset, bank 6 vs bank 0",
+     "v": "708–710",
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    },
+    {
+     "q": "refresh offset, bank 7 vs bank 0",
+     "v": "101–104",
+     "unit": "cyc",
+     "_ev": "derived",
+     "_src": [
+      "bank-phase"
+     ]
+    }
+   ],
+   "notes": [
+    "Offsets are stable across runs while the absolute phase is not; banks share one timer and never refresh together.",
+    "Lab notes list offsets 942 / 2267 / 659 / 485 / 291 / 694 / 87 (2–17 cyc lower, different reduction)."
+   ],
+   "sources": {
+    "dseq": {
+     "probe": [
+      "probes/k_dseq.c",
+      "probes/k_events.c",
+      "probes/k_observe.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz",
+      "results/dram/2026-11-18-dram-outliers-card1.jsonl.gz"
+     ],
+     "cases": "dtrace-*, dseq-*, dchain-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "bank-phase": {
+     "probe": [
+      "probes/k_dseq.c"
+     ],
+     "driver": "probes/bank.py",
+     "results": [
+      "results/dram/2026-11-18-fw3-bank-card1.jsonl.gz",
+      "results/dram/2026-11-18-bank-card1.jsonl.gz"
+     ],
+     "cases": "phase-8banks-run1, -run2",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "gddr-fw": {
+     "driver": "probes/gddr6_decode_timing_table.py",
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "MRISC firmware 2.16 tt_blackhole_gddr_init.bin (table at 0x3434, pool 0x36a4) and 2.17 from bundle p150a-19.17.1; live MRISC L1 0x10400 read on both cards with tt-exalens (controllers 0, 1, 3)"
+    }
+   }
+  },
+  {
+   "id": "multipage",
+   "title": "Multi-page transfers and write bursts",
+   "lede": "Card 0, one TTRV transfer per worker (DRAM address shared unless a stride is given), entry-to-return cycles including launch stamps.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "n",
+     "label": "Workers"
+    },
+    {
+     "key": "s64",
+     "label": "64 B",
+     "unit": "cyc"
+    },
+    {
+     "key": "s2k",
+     "label": "2 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s4k",
+     "label": "4 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s8k",
+     "label": "8 KiB",
+     "unit": "cyc"
+    },
+    {
+     "key": "s16k",
+     "label": "16 KiB",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "BRISC noc.read DRAM → L1, wait",
+     "n": 1,
+     "s64": 529,
+     "s2k": 584,
+     "s4k": 613,
+     "s8k": 844,
+     "s16k": 1135,
+     "_ev": "meas",
+     "_src": [
+      "multipage"
+     ]
+    },
+    {
+     "case": "BRISC noc.write L1 → DRAM, wait",
+     "n": 1,
+     "s64": 442,
+     "s2k": 472,
+     "s4k": 513,
+     "s8k": 785,
+     "s16k": 1146,
+     "_ev": "meas",
+     "_src": [
+      "multipage"
+     ]
+    },
+    {
+     "case": "NCRISC write, 16 KiB stride, median (max)",
+     "n": 1,
+     "s64": 455,
+     "s2k": 484,
+     "s4k": "",
+     "s8k": "",
+     "s16k": 807,
+     "_ev": "meas",
+     "_src": [
+      "wburst"
+     ]
+    },
+    {
+     "case": "same",
+     "n": 16,
+     "s64": "454 (456)",
+     "s2k": "697 (841)",
+     "s4k": "",
+     "s8k": "",
+     "s16k": "1988 (2937)",
+     "_ev": "meas",
+     "_src": [
+      "wburst"
+     ]
+    },
+    {
+     "case": "same",
+     "n": 48,
+     "s64": "455 (456)",
+     "s2k": "1196 (1881)",
+     "s4k": "",
+     "s8k": "",
+     "s16k": "3339 (5189)",
+     "_ev": "meas",
+     "_src": [
+      "wburst"
+     ]
+    },
+    {
+     "case": "same",
+     "n": 96,
+     "s64": "456 (458)",
+     "s2k": "2066 (3351)",
+     "s4k": "",
+     "s8k": "",
+     "s16k": "4986 (8378)",
+     "_ev": "meas",
+     "_src": [
+      "wburst"
+     ],
+     "_note": "short acked writes pipeline"
+    },
+    {
+     "case": "BRISC write, 32 KiB stride, median (max)",
+     "n": 40,
+     "s64": "481.5 (509)",
+     "s2k": "",
+     "s4k": "",
+     "s8k": "",
+     "s16k": "",
+     "_ev": "meas",
+     "_src": [
+      "wburst"
+     ]
+    },
+    {
+     "case": "same",
+     "n": 88,
+     "s64": "515.5 (586)",
+     "s2k": "",
+     "s4k": "",
+     "s8k": "",
+     "s16k": "",
+     "_ev": "meas",
+     "_src": [
+      "wburst"
+     ],
+     "_note": "128 B 550 (660), 256 B 614 (796), 512 B 776.5 (1125)"
+    }
+   ],
+   "sources": {
+    "multipage": {
+     "driver": "probes/noc_burst.py",
+     "results": [
+      "results/noc/2026-11-19-multipage-read-card0.jsonl.gz",
+      "results/noc/2026-11-19-multipage-write-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "wburst": {
+     "driver": "probes/noc_burst.py",
+     "results": [
+      "results/noc/2026-11-19-ncrisc-state-burst-card0.jsonl.gz",
+      "results/noc/2026-11-19-small-write-holdout-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "striped",
+   "title": "Same-address bursts: default port vs striped ports",
+   "lede": "Card 0, every BRISC reads one shared DRAM address once. Striping over the bank's 3 ports cuts small-read bursts; 2 KiB barely changes.",
+   "columns": [
+    {
+     "key": "size",
+     "label": "Size",
+     "unit": "B"
+    },
+    {
+     "key": "n",
+     "label": "Workers"
+    },
+    {
+     "key": "def",
+     "label": "Default port, median (max)",
+     "unit": "cyc"
+    },
+    {
+     "key": "str",
+     "label": "Port core.id % 3, median (max)",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "size": 64,
+     "n": 88,
+     "def": "1100 (1611)",
+     "str": "679 (906)",
+     "_ev": "meas",
+     "_src": [
+      "burst",
+      "striped"
+     ]
+    },
+    {
+     "size": 64,
+     "n": 48,
+     "def": "781 (1016)",
+     "str": "551.5 (663)",
+     "_ev": "meas",
+     "_src": [
+      "burst",
+      "striped"
+     ]
+    },
+    {
+     "size": 256,
+     "n": 48,
+     "def": "822.5 (1078)",
+     "str": "627.5 (727)",
+     "_ev": "meas",
+     "_src": [
+      "burst",
+      "striped"
+     ]
+    },
+    {
+     "size": 256,
+     "n": 88,
+     "def": "",
+     "str": "748 (981)",
+     "_ev": "meas",
+     "_src": [
+      "striped"
+     ]
+    },
+    {
+     "size": 2048,
+     "n": 88,
+     "def": "2718.5 (4406)",
+     "str": "2609.5 (4407)",
+     "_ev": "meas",
+     "_src": [
+      "burst",
+      "striped"
+     ]
+    },
+    {
+     "size": 2048,
+     "n": 48,
+     "def": "",
+     "str": "1729.5 (2567)",
+     "_ev": "meas",
+     "_src": [
+      "striped"
+     ]
+    }
+   ],
+   "sources": {
+    "burst": {
+     "driver": "probes/noc_burst.py",
+     "results": [
+      "results/noc/2026-11-19-noc-burst-card0.jsonl.gz",
+      "results/noc/2026-11-19-noc-burst-holdout-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "device code: TTRV source generated by noc_burst.source(), kept in each record"
+    },
+    "striped": {
+     "driver": "probes/noc_burst.py",
+     "results": [
+      "results/noc/2026-11-19-noc-burst-striped-card0.jsonl.gz"
+     ],
+     "cases": "--ports striped",
+     "card": 0,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "stream",
+   "title": "Projection weight-stream patterns (88 BRISCs)",
+   "lede": "Card 0; each worker reads its contiguous rows of a BF16 matrix, one row (2 × 2 KiB pages) at a time, port core.id % 3. Aggregate = all bytes / slowest worker.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "rows",
+     "label": "4 KiB rows per worker"
+    },
+    {
+     "key": "med",
+     "label": "Median",
+     "unit": "cyc"
+    },
+    {
+     "key": "max",
+     "label": "Slowest",
+     "unit": "cyc"
+    },
+    {
+     "key": "agg",
+     "label": "Aggregate",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "case": "1 worker alone",
+     "rows": 4,
+     "med": 2623,
+     "max": 2623,
+     "agg": 6.2,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "1 worker alone",
+     "rows": 16,
+     "med": 10408,
+     "max": 10408,
+     "agg": 6.3,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers",
+     "rows": 1,
+     "med": 1233,
+     "max": 1677,
+     "agg": 214.9,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers",
+     "rows": 2,
+     "med": 2575.5,
+     "max": 3480,
+     "agg": 207.2,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers",
+     "rows": 4,
+     "med": 6302.5,
+     "max": 7945,
+     "agg": 181.5,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers",
+     "rows": 8,
+     "med": 10208,
+     "max": 12009,
+     "agg": 240.1,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers",
+     "rows": 16,
+     "med": 17588.5,
+     "max": 19427,
+     "agg": 296.9,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers (lm-1b)",
+     "rows": 48,
+     "med": 48352,
+     "max": 50153,
+     "agg": 345.0,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "88 workers, pages rotated from core.id % pages",
+     "rows": 4,
+     "med": 6044,
+     "max": 7774,
+     "agg": 185.5,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "same, rotated",
+     "rows": 8,
+     "med": 9942,
+     "max": 11704,
+     "agg": 246.4,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    },
+    {
+     "case": "same, rotated",
+     "rows": 48,
+     "med": 48164.5,
+     "max": 50013,
+     "agg": 345.9,
+     "_ev": "meas",
+     "_src": [
+      "stream"
+     ]
+    }
+   ],
+   "notes": [
+    "Short streams pay a start-up cost when every worker starts on the same bank pair; it is largest on rows 2–5."
+   ],
+   "sources": {
+    "stream": {
+     "driver": "probes/stream.py",
+     "results": [
+      "results/noc/2026-11-19-stream-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rows-card0.jsonl.gz",
+      "results/noc/2026-11-19-stream-rotated-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19",
+     "doc": "device code: TTRV source kept in each record"
+    }
+   }
+  },
+  {
+   "id": "gddr6-part",
+   "title": "GDDR6 part and configuration",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Property"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "q": "vendor / die",
+     "v": "Samsung C-die (raw vendor ID 0xAB91 on every controller read)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "part number",
+     "v": "K4ZAF325BC-… (inferred from Samsung naming; check package marking)",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "data rate",
+     "v": "16 Gbps (memfwcfg dram_speed 16000)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "configuration",
+     "v": "clamshell: 8 controllers × 2 devices × 16 Gb x8, two x16 channels per controller, 32 GB",
+     "_ev": "doc",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "command clock",
+     "v": "2.01 GHz (tCK ≈ 0.4975 ns), table word 37 = 2,010,000 kHz",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "pin rate",
+     "v": "64.3 GB/s per controller, 514.6 GB/s per chip",
+     "_ev": "derived",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "firmware",
+     "v": "MRISC 2.17 (bundle 19.17.1); timing table identical to 2.16",
+     "_ev": "doc",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "health when read",
+     "v": "training passed, 0 EDC errors, 44–48 °C",
+     "_ev": "doc",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "speed selection",
+     "v": "configured (memfwcfg word 1, 12000–20000), vendor detected at boot; 17/18 Gbps Samsung-only",
+     "_ev": "doc",
+     "_src": [
+      "gddr-cfg"
+     ]
+    },
+    {
+     "q": "refresh mode (per-bank vs all-bank), address map to channel / bank group / bank",
+     "v": "not determined",
+     "_ev": "open"
+    }
+   ],
+   "sources": {
+    "gddr-cfg": {
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "memfwcfg board blob (P150A, table version 8), GDDR telemetry table at MRISC L1 0x8000 (bh_arc/gddr_telemetry_table.h), raw vendor ID 0xAB91, tt-system-firmware bh_arc/gddr.c; formerly legacy/hardware/gddr6.md"
+    },
+    "gddr-fw": {
+     "driver": "probes/gddr6_decode_timing_table.py",
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "MRISC firmware 2.16 tt_blackhole_gddr_init.bin (table at 0x3434, pool 0x36a4) and 2.17 from bundle p150a-19.17.1; live MRISC L1 0x10400 read on both cards with tt-exalens (controllers 0, 1, 3)"
+    }
+   }
+  },
+  {
+   "id": "gddr6-timing",
+   "title": "GDDR6 controller timing (Samsung rows)",
+   "lede": "Values decoded from MRISC firmware and equal to the live struct at MRISC L1 0x10400 on both cards; names inferred from field width, pairing and constant-ns behaviour.",
+   "columns": [
+    {
+     "key": "w",
+     "label": "Word"
+    },
+    {
+     "key": "f",
+     "label": "Field"
+    },
+    {
+     "key": "conf",
+     "label": "Label confidence"
+    },
+    {
+     "key": "g12",
+     "label": "12 Gbps",
+     "unit": "tCK (ns)"
+    },
+    {
+     "key": "g14",
+     "label": "14 Gbps",
+     "unit": "tCK (ns)"
+    },
+    {
+     "key": "g16",
+     "label": "16 Gbps (in use)",
+     "unit": "tCK (ns)"
+    },
+    {
+     "key": "g18",
+     "label": "18 Gbps",
+     "unit": "tCK (ns)"
+    }
+   ],
+   "rows": [
+    {
+     "w": "2",
+     "f": "CL / RL (read latency)",
+     "conf": "high",
+     "g12": "22 (14.7)",
+     "g14": "26 (14.8)",
+     "g16": "33 (16.4)",
+     "g18": "33 (14.6)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "1",
+     "f": "WL (write latency)",
+     "conf": "high",
+     "g12": "8 (5.3)",
+     "g14": "8 (4.5)",
+     "g16": "8 (4.0)",
+     "g18": "8 (3.5)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "17",
+     "f": "tRCD, read",
+     "conf": "high",
+     "g12": "36 (24.0)",
+     "g14": "36 (20.5)",
+     "g16": "36 (17.9)",
+     "g18": "36 (15.9)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "16",
+     "f": "tRCD, write",
+     "conf": "high",
+     "g12": "20 (13.3)",
+     "g14": "20 (11.4)",
+     "g16": "20 (10.0)",
+     "g18": "21 (9.3)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "19",
+     "f": "tRAS",
+     "conf": "medium",
+     "g12": "46 (30.7)",
+     "g14": "54 (30.7)",
+     "g16": "64 (31.8)",
+     "g18": "70 (31.0)",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "values confirmed; field name is the uncertain part"
+    },
+    {
+     "w": "23",
+     "f": "tRC",
+     "conf": "medium",
+     "g12": "70 (46.7)",
+     "g14": "94 (53.4)",
+     "g16": "94 (46.8)",
+     "g18": "104 (46.0)",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "values confirmed; field name is the uncertain part"
+    },
+    {
+     "w": "22",
+     "f": "tWR",
+     "conf": "medium",
+     "g12": "30 (20.0)",
+     "g14": "30 (17.0)",
+     "g16": "32 (15.9)",
+     "g18": "36 (15.9)",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "values confirmed; field name is the uncertain part"
+    },
+    {
+     "w": "25",
+     "f": "tRFCab (all-bank refresh)",
+     "conf": "high",
+     "g12": "185 (123)",
+     "g14": "220 (125)",
+     "g16": "245 (122)",
+     "g18": "275 (122)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "26",
+     "f": "tRFCpb (per-bank refresh)",
+     "conf": "high",
+     "g12": "95 (63)",
+     "g14": "110 (63)",
+     "g16": "125 (62)",
+     "g18": "140 (62)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "36",
+     "f": "tREFI (refresh interval)",
+     "conf": "high",
+     "g12": "2840 (1.89 µs)",
+     "g14": "3200 (1.82 µs)",
+     "g16": "3700 (1.84 µs)",
+     "g18": "4100 (1.81 µs)",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "37",
+     "f": "memory clock, kHz",
+     "conf": "high",
+     "g12": "1,500,000",
+     "g14": "1,760,000",
+     "g16": "2,010,000",
+     "g18": "2,260,000",
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": "9, 12 or 13",
+     "f": "tCCD_S",
+     "conf": "medium",
+     "g12": "2",
+     "g14": "2",
+     "g16": "2",
+     "g18": "2",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "values confirmed; field name is the uncertain part"
+    },
+    {
+     "w": "14 / 15",
+     "f": "tWTR_L / tWTR_S",
+     "conf": "low",
+     "g12": "20 / 20",
+     "g14": "20 / 20",
+     "g16": "20 / 20 (10.0)",
+     "g18": "22 / 22",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "values confirmed; field name is the uncertain part"
+    },
+    {
+     "w": "20 / 21",
+     "f": "tRRD (two variants)",
+     "conf": "low",
+     "g12": "8 / 8",
+     "g14": "8 / 8",
+     "g16": "9 / 9 (4.5)",
+     "g18": "9 / 9",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ],
+     "_note": "values confirmed; field name is the uncertain part"
+    }
+   ],
+   "notes": [
+    "Samsung tRCD-read and tWTR keep the same tCK at 12–16 Gbps, so their ns shrink with speed.",
+    "In the tWTR slots Micron has 12 / 11 at 16 Gbps; Samsung's 20 is unconfirmed.",
+    "Decode the full table with probes/gddr6_decode_timing_table.py on either firmware binary."
+   ],
+   "sources": {
+    "gddr-fw": {
+     "driver": "probes/gddr6_decode_timing_table.py",
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "MRISC firmware 2.16 tt_blackhole_gddr_init.bin (table at 0x3434, pool 0x36a4) and 2.17 from bundle p150a-19.17.1; live MRISC L1 0x10400 read on both cards with tt-exalens (controllers 0, 1, 3)"
+    }
+   }
+  },
+  {
+   "id": "gddr6-words",
+   "title": "GDDR6 timing struct: all 52 words (Samsung)",
+   "lede": "The firmware expands the selected vendor/speed row into MRISC L1 0x10400; word n at 0x10400 + 4n. Words labelled — are unidentified.",
+   "columns": [
+    {
+     "key": "w",
+     "label": "Word"
+    },
+    {
+     "key": "addr",
+     "label": "MRISC L1"
+    },
+    {
+     "key": "name",
+     "label": "Label"
+    },
+    {
+     "key": "g12",
+     "label": "12 Gbps"
+    },
+    {
+     "key": "g14",
+     "label": "14 Gbps"
+    },
+    {
+     "key": "g16",
+     "label": "16 Gbps"
+    },
+    {
+     "key": "g18",
+     "label": "18 Gbps"
+    }
+   ],
+   "rows": [
+    {
+     "w": 0,
+     "addr": "0x10400",
+     "name": "—",
+     "g12": 0,
+     "g14": 0,
+     "g16": 0,
+     "g18": 0,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 1,
+     "addr": "0x10404",
+     "name": "WL",
+     "g12": 8,
+     "g14": 8,
+     "g16": 8,
+     "g18": 8,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 2,
+     "addr": "0x10408",
+     "name": "CL",
+     "g12": 22,
+     "g14": 26,
+     "g16": 33,
+     "g18": 33,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 3,
+     "addr": "0x1040c",
+     "name": "—",
+     "g12": 3,
+     "g14": 3,
+     "g16": 3,
+     "g18": 3,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 4,
+     "addr": "0x10410",
+     "name": "—",
+     "g12": 3,
+     "g14": 3,
+     "g16": 3,
+     "g18": 3,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 5,
+     "addr": "0x10414",
+     "name": "—",
+     "g12": 14,
+     "g14": 14,
+     "g16": 14,
+     "g18": 14,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 6,
+     "addr": "0x10418",
+     "name": "—",
+     "g12": 7,
+     "g14": 7,
+     "g16": 7,
+     "g18": 7,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 7,
+     "addr": "0x1041c",
+     "name": "—",
+     "g12": 396826,
+     "g14": 396826,
+     "g16": 411000,
+     "g18": 451000,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 8,
+     "addr": "0x10420",
+     "name": "—",
+     "g12": 15,
+     "g14": 15,
+     "g16": 15,
+     "g18": 17,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 9,
+     "addr": "0x10424",
+     "name": "tCCD_S?",
+     "g12": 2,
+     "g14": 2,
+     "g16": 2,
+     "g18": 2,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 10,
+     "addr": "0x10428",
+     "name": "—",
+     "g12": 25,
+     "g14": 25,
+     "g16": 26,
+     "g18": 31,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 11,
+     "addr": "0x1042c",
+     "name": "—",
+     "g12": 10,
+     "g14": 10,
+     "g16": 10,
+     "g18": 10,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 12,
+     "addr": "0x10430",
+     "name": "tCCD_S?",
+     "g12": 2,
+     "g14": 2,
+     "g16": 2,
+     "g18": 2,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 13,
+     "addr": "0x10434",
+     "name": "tCCD_S?",
+     "g12": 2,
+     "g14": 2,
+     "g16": 2,
+     "g18": 2,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 14,
+     "addr": "0x10438",
+     "name": "tWTR_L?",
+     "g12": 20,
+     "g14": 20,
+     "g16": 20,
+     "g18": 22,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 15,
+     "addr": "0x1043c",
+     "name": "tWTR_S?",
+     "g12": 20,
+     "g14": 20,
+     "g16": 20,
+     "g18": 22,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 16,
+     "addr": "0x10440",
+     "name": "tRCD wr",
+     "g12": 20,
+     "g14": 20,
+     "g16": 20,
+     "g18": 21,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 17,
+     "addr": "0x10444",
+     "name": "tRCD rd",
+     "g12": 36,
+     "g14": 36,
+     "g16": 36,
+     "g18": 36,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 18,
+     "addr": "0x10448",
+     "name": "—",
+     "g12": 24,
+     "g14": 29,
+     "g16": 32,
+     "g18": 36,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 19,
+     "addr": "0x1044c",
+     "name": "tRAS",
+     "g12": 46,
+     "g14": 54,
+     "g16": 64,
+     "g18": 70,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 20,
+     "addr": "0x10450",
+     "name": "tRRD?",
+     "g12": 8,
+     "g14": 8,
+     "g16": 9,
+     "g18": 9,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 21,
+     "addr": "0x10454",
+     "name": "tRRD?",
+     "g12": 8,
+     "g14": 8,
+     "g16": 9,
+     "g18": 9,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 22,
+     "addr": "0x10458",
+     "name": "tWR",
+     "g12": 30,
+     "g14": 30,
+     "g16": 32,
+     "g18": 36,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 23,
+     "addr": "0x1045c",
+     "name": "tRC",
+     "g12": 70,
+     "g14": 94,
+     "g16": 94,
+     "g18": 104,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 24,
+     "addr": "0x10460",
+     "name": "—",
+     "g12": 28,
+     "g14": 28,
+     "g16": 28,
+     "g18": 28,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 25,
+     "addr": "0x10464",
+     "name": "tRFCab",
+     "g12": 185,
+     "g14": 220,
+     "g16": 245,
+     "g18": 275,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 26,
+     "addr": "0x10468",
+     "name": "tRFCpb",
+     "g12": 95,
+     "g14": 110,
+     "g16": 125,
+     "g18": 140,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 27,
+     "addr": "0x1046c",
+     "name": "—",
+     "g12": 6,
+     "g14": 6,
+     "g16": 6,
+     "g18": 6,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 28,
+     "addr": "0x10470",
+     "name": "—",
+     "g12": 25,
+     "g14": 36,
+     "g16": 36,
+     "g18": 36,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 29,
+     "addr": "0x10474",
+     "name": "—",
+     "g12": 12,
+     "g14": 12,
+     "g16": 14,
+     "g18": 16,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 30,
+     "addr": "0x10478",
+     "name": "—",
+     "g12": 239,
+     "g14": 240,
+     "g16": 250,
+     "g18": 280,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 31,
+     "addr": "0x1047c",
+     "name": "—",
+     "g12": 16,
+     "g14": 20,
+     "g16": 22,
+     "g18": 25,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 32,
+     "addr": "0x10480",
+     "name": "—",
+     "g12": 16,
+     "g14": 20,
+     "g16": 22,
+     "g18": 25,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 33,
+     "addr": "0x10484",
+     "name": "—",
+     "g12": 18,
+     "g14": 20,
+     "g16": 22,
+     "g18": 25,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 34,
+     "addr": "0x10488",
+     "name": "—",
+     "g12": 11,
+     "g14": 12,
+     "g16": 12,
+     "g18": 14,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 35,
+     "addr": "0x1048c",
+     "name": "—",
+     "g12": 11,
+     "g14": 12,
+     "g16": 12,
+     "g18": 14,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 36,
+     "addr": "0x10490",
+     "name": "tREFI",
+     "g12": 2840,
+     "g14": 3200,
+     "g16": 3700,
+     "g18": 4100,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 37,
+     "addr": "0x10494",
+     "name": "clock kHz",
+     "g12": 1500000,
+     "g14": 1760000,
+     "g16": 2010000,
+     "g18": 2260000,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 38,
+     "addr": "0x10498",
+     "name": "—",
+     "g12": 6,
+     "g14": 7,
+     "g16": 21,
+     "g18": 25,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 39,
+     "addr": "0x1049c",
+     "name": "—",
+     "g12": 6,
+     "g14": 7,
+     "g16": 4,
+     "g18": 9,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 40,
+     "addr": "0x104a0",
+     "name": "—",
+     "g12": 750,
+     "g14": 875,
+     "g16": 1000,
+     "g18": 1120,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 41,
+     "addr": "0x104a4",
+     "name": "—",
+     "g12": 20,
+     "g14": 22,
+     "g16": 25,
+     "g18": 28,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 42,
+     "addr": "0x104a8",
+     "name": "—",
+     "g12": 12,
+     "g14": 12,
+     "g16": 12,
+     "g18": 14,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 43,
+     "addr": "0x104ac",
+     "name": "—",
+     "g12": 16,
+     "g14": 18,
+     "g16": 22,
+     "g18": 25,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 44,
+     "addr": "0x104b0",
+     "name": "—",
+     "g12": 25,
+     "g14": 25,
+     "g16": 27,
+     "g18": 31,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 45,
+     "addr": "0x104b4",
+     "name": "—",
+     "g12": 12,
+     "g14": 13,
+     "g16": 13,
+     "g18": 13,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 46,
+     "addr": "0x104b8",
+     "name": "—",
+     "g12": 8,
+     "g14": 8,
+     "g16": 8,
+     "g18": 9,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 47,
+     "addr": "0x104bc",
+     "name": "—",
+     "g12": 5,
+     "g14": 6,
+     "g16": 6,
+     "g18": 7,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 48,
+     "addr": "0x104c0",
+     "name": "—",
+     "g12": 5,
+     "g14": 6,
+     "g16": 6,
+     "g18": 7,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 49,
+     "addr": "0x104c4",
+     "name": "—",
+     "g12": 0,
+     "g14": 0,
+     "g16": 0,
+     "g18": 0,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 50,
+     "addr": "0x104c8",
+     "name": "—",
+     "g12": 2,
+     "g14": 3,
+     "g16": 3,
+     "g18": 3,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "w": 51,
+     "addr": "0x104cc",
+     "name": "—",
+     "g12": 8,
+     "g14": 10,
+     "g16": 11,
+     "g18": 13,
+     "_ev": "doc",
+     "_src": [
+      "gddr-fw"
+     ]
+    }
+   ],
+   "sources": {
+    "gddr-fw": {
+     "driver": "probes/gddr6_decode_timing_table.py",
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "MRISC firmware 2.16 tt_blackhole_gddr_init.bin (table at 0x3434, pool 0x36a4) and 2.17 from bundle p150a-19.17.1; live MRISC L1 0x10400 read on both cards with tt-exalens (controllers 0, 1, 3)"
+    }
+   }
+  },
+  {
+   "id": "gddr6-turnaround",
+   "title": "GDDR6 read/write turnaround (model from timings)",
+   "lede": "Not measured at this granularity: software phases switch direction every few µs at the finest.",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Quantity"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "q": "write → read bus idle, tWTR + RL",
+     "v": "20 + 33 = 53 tCK ≈ 26 ns (≈ 21 ns if tWTR ≈ 9)",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "read → write",
+     "v": "≈ 2–4 tCK",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "burst",
+     "v": "32 B in 2 tCK per channel",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "efficiency vs bytes per channel per direction",
+     "v": "256 B ~36%, 1 KB ~70%, 2.5 KB ~85%, 4 KB ~90%",
+     "_ev": "hyp",
+     "_src": [
+      "gddr-fw"
+     ]
+    },
+    {
+     "q": "measured one-bank read + write mix (8 KiB, ~1:1)",
+     "v": "43.86 vs 47.3 B/c alone (−8%)",
+     "_ev": "meas",
+     "_src": [
+      "bank"
+     ]
+    }
+   ],
+   "sources": {
+    "gddr-fw": {
+     "driver": "probes/gddr6_decode_timing_table.py",
+     "card": "0, 1",
+     "date": "2026-11-05",
+     "doc": "MRISC firmware 2.16 tt_blackhole_gddr_init.bin (table at 0x3434, pool 0x36a4) and 2.17 from bundle p150a-19.17.1; live MRISC L1 0x10400 read on both cards with tt-exalens (controllers 0, 1, 3)"
+    },
+    "bank": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/bank.py",
+     "results": [
+      "results/dram/2026-11-18-fw3-bank-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "chip-dram",
+   "title": "Full-chip DRAM bandwidth by traffic pattern",
+   "lede": "blackhole-py standalone NIU emitter, 2 KiB pages, batch 32, both cards, 2026-11-02/03; GB/s decimal, mixed counts read and write bytes once each.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Pattern"
+    },
+    {
+     "key": "w",
+     "label": "Workers"
+    },
+    {
+     "key": "gb",
+     "label": "Rate",
+     "unit": "GB/s"
+    }
+   ],
+   "rows": [
+    {
+     "case": "one controller, 12 workers, reads, 3 ports, NoC0",
+     "w": 12,
+     "gb": "62.8–63.3 (every bank)",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "one controller, 12 workers, writes, 3 ports, NoC1",
+     "w": 12,
+     "gb": "63.0–63.3 (every bank)",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "one controller, any single port, reads / writes",
+     "w": 12,
+     "gb": "60–63 / 54–63",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "repo default (NoC alternates per core, one port per bank): read / write / mixed",
+     "w": 117,
+     "gb": "470 / 345 / 384",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "reads all NoC0, rotate 3 ports",
+     "w": 117,
+     "gb": "490–492",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "reads all NoC0, one port per bank",
+     "w": 117,
+     "gb": "389–400",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "reads all NoC1, rotate 3 ports",
+     "w": 117,
+     "gb": 232,
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "writes all NoC1, rotate 3 ports",
+     "w": 117,
+     "gb": 475,
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "writes all NoC1, single port per bank",
+     "w": 117,
+     "gb": "~300",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "writes all NoC0, rotate 3 ports",
+     "w": 117,
+     "gb": 179,
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "writes, dynamic VC / static VC 0–3",
+     "w": 117,
+     "gb": "243 / 473–476",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "posted vs non-posted writes",
+     "w": 117,
+     "gb": "474.6 / 474.7",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "mixed 50/50, R NoC0 / W NoC1, all 8 banks interleaved",
+     "w": 117,
+     "gb": "423–448",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "mixed 50/50, reads banks 0–3, writes banks 4–7",
+     "w": 117,
+     "gb": "495–508",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "same, wall-clock paced at margin 0.97",
+     "w": "117 / 137",
+     "gb": "510.6–511.0",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "synchronized rotation of the write-bank set, margin 0.98, f = 1/8 … 1/2",
+     "w": 117,
+     "gb": "505.5–506.1",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "writes NoC1 + 3 ports vs core count 16 / 32 / 48 / 64 / 80 / 96 / 117",
+     "w": "",
+     "gb": "153 / 287 / 397 / 452 / 473 / 482 / 473",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "reads NoC0 + 3 ports vs core count 16 / 32 / 48 / 64 / 80 / 96 / 117",
+     "w": "",
+     "gb": "177 / 291 / 386 / 452 / 461 / 483 / 491",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    },
+    {
+     "case": "4 KiB pages: reads / writes; 8 KiB writes",
+     "w": 117,
+     "gb": "496 / 438; 402",
+     "_ev": "doc",
+     "_src": [
+      "old-patterns"
+     ]
+    }
+   ],
+   "notes": [
+    "Each controller sustains ~99% of the 64.3 GB/s pin rate in either direction; chip losses come from routing, ports and read/write mixing.",
+    "Interleaved mixed traffic degrades smoothly with write fraction f: 467 / 457 / 445 / 435 / 423 GB/s at f = 1/32 … 1/2.",
+    "Unsynchronized time-phasing or bank rotation does not beat interleaving; only wall-clock-synchronized phases do."
+   ],
+   "sources": {
+    "old-patterns": {
+     "card": "0, 1",
+     "date": "2026-11-03",
+     "doc": "blackhole-py@718843a^:tests/movement/dram_patterns (exp1_ports.py, exp3.py, syncrot.py, run140sr.py; results/*.json); standalone NIU emitter, 2 KiB pages, batch 32, median of 3 launches; formerly legacy/measurements/dram-traffic-patterns.md; raw not in uarch/results"
+    }
+   }
+  },
+  {
+   "id": "chip-dram-scaling",
+   "title": "Full-chip DRAM bandwidth vs workers, default endpoints",
+   "lede": "blackhole-py bench_dram_bandwidth.py, card 1, 512 KiB per worker, 2 KiB pages, batch 32; NoCs split per core, repo's one-port-per-bank endpoint table.",
+   "columns": [
+    {
+     "key": "w",
+     "label": "Workers"
+    },
+    {
+     "key": "br",
+     "label": "BRISC read",
+     "unit": "GB/s"
+    },
+    {
+     "key": "nr",
+     "label": "NCRISC read",
+     "unit": "GB/s"
+    },
+    {
+     "key": "bothr",
+     "label": "Both read",
+     "unit": "GB/s"
+    },
+    {
+     "key": "bw",
+     "label": "BRISC write",
+     "unit": "GB/s"
+    },
+    {
+     "key": "nw",
+     "label": "NCRISC write",
+     "unit": "GB/s"
+    },
+    {
+     "key": "bothw",
+     "label": "Both write",
+     "unit": "GB/s"
+    }
+   ],
+   "rows": [
+    {
+     "w": 8,
+     "br": 196.2,
+     "nr": 193.4,
+     "bothr": 216.4,
+     "bw": 192.2,
+     "nw": 192.2,
+     "bothw": 179.9,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": 16,
+     "br": 342.1,
+     "nr": 344.0,
+     "bothr": 371.6,
+     "bw": 294.9,
+     "nw": 292.8,
+     "bothw": 278.1,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": 32,
+     "br": 427.0,
+     "nr": 432.9,
+     "bothr": 471.1,
+     "bw": 327.3,
+     "nw": 327.7,
+     "bothw": 343.0,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": 64,
+     "br": 443.2,
+     "nr": 445.5,
+     "bothr": 482.3,
+     "bw": 325.2,
+     "nw": 323.7,
+     "bothw": 345.4,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": 110,
+     "br": 449.7,
+     "nr": 446.8,
+     "bothr": 481.8,
+     "bw": 329.9,
+     "nw": 328.7,
+     "bothw": 340.9,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": 117,
+     "br": 457.0,
+     "nr": 456.3,
+     "bothr": 480.9,
+     "bw": 327.9,
+     "nw": 331.3,
+     "bothw": 343.0,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": "117, 16 KiB pages, batch 16",
+     "br": "",
+     "nr": "",
+     "bothr": "",
+     "bw": "",
+     "nw": 267.4,
+     "bothw": 280.2,
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": "117, rotated start bank, read+write",
+     "br": "",
+     "nr": "",
+     "bothr": "",
+     "bw": "",
+     "nw": "",
+     "bothw": "377.8 total",
+     "_ev": "doc",
+     "_src": [
+      "old-bw"
+     ]
+    },
+    {
+     "w": "117, all-worker write check, original / preferred endpoint, 2 KiB",
+     "br": "",
+     "nr": "",
+     "bothr": "",
+     "bw": "",
+     "nw": "",
+     "bothw": "316.9 / 347.8",
+     "_ev": "doc",
+     "_src": [
+      "old-out"
+     ]
+    },
+    {
+     "w": "16, same",
+     "br": "",
+     "nr": "",
+     "bothr": "",
+     "bw": "",
+     "nw": "",
+     "bothw": "280.5 / 280.8",
+     "_ev": "doc",
+     "_src": [
+      "old-out"
+     ]
+    }
+   ],
+   "notes": [
+    "Batch size (8 / 32 / 128) does not change the write plateau (330–331 NCRISC, 343 both)."
+   ],
+   "sources": {
+    "old-bw": {
+     "card": 1,
+     "date": "2026-09-16",
+     "doc": "blackhole-py@718843a^:tests/movement/bench_dram_bandwidth.py, dram_bandwidth_scaling.json; median of 5 launches, earliest start to latest end; formerly legacy/measurements/dram-bandwidth.md; raw not in uarch/results"
+    },
+    "old-out": {
+     "card": 1,
+     "date": "2026-09-16",
+     "doc": "blackhole-py@718843a^:tests/movement/test_noc_output.py; 16-page rings, batch 8, median of 3; formerly legacy/measurements/noc-output-and-drisc-dma.md; raw not in uarch/results"
+    }
+   }
+  },
+  {
+   "id": "drisc-dma",
+   "title": "DRISC GDDR ↔ DRISC L1 DMA",
+   "lede": "Bank-local DMA streams 0/1 via each bank's NoC1-preferred DRISC; times include scalar issue loops and polling. probes/model.py NOC_COST read_2k_depth1 / write_2k_depth1 (HINT) are 7309 / 32 and 3998 / 32.",
+   "columns": [
+    {
+     "key": "t",
+     "label": "Transfer / queue depth"
+    },
+    {
+     "key": "bytes",
+     "label": "Bytes per direction",
+     "unit": "B"
+    },
+    {
+     "key": "rd",
+     "label": "Read",
+     "unit": "cyc"
+    },
+    {
+     "key": "wr",
+     "label": "Write",
+     "unit": "cyc"
+    },
+    {
+     "key": "rdpp",
+     "label": "Read per transfer",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "t": "2 KiB / 1",
+     "bytes": 65536,
+     "rd": 7309,
+     "wr": 3998,
+     "rdpp": 228.4,
+     "_ev": "doc",
+     "_src": [
+      "old-dma"
+     ]
+    },
+    {
+     "t": "2 KiB / 4",
+     "bytes": 262144,
+     "rd": 11628.5,
+     "wr": 7937,
+     "rdpp": 90.8,
+     "_ev": "doc",
+     "_src": [
+      "old-dma"
+     ]
+    },
+    {
+     "t": "16 KiB / 4",
+     "bytes": 2097152,
+     "rd": 50187.5,
+     "wr": 46400,
+     "rdpp": 392.1,
+     "_ev": "doc",
+     "_src": [
+      "old-dma"
+     ]
+    }
+   ],
+   "notes": [
+    "AXI burst 255 gives no clear benefit over 16 for the 16 KiB case."
+   ],
+   "sources": {
+    "old-dma": {
+     "card": 1,
+     "date": "2026-09-16",
+     "doc": "blackhole-py@718843a^:tests/movement/test_drisc_dma.py, drisc_dma_results.json; medians over 8 banks, DMA streams 0/1, AXI burst 16/255; formerly legacy/measurements/noc-output-and-drisc-dma.md; raw not in uarch/results"
+    }
+   }
+  }
+ ]
+}

@@ -1,2 +1,4 @@
 __pycache__/
 *.py[cod]
+site/_build/
+uarch/site/_build/

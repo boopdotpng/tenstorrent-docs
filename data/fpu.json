@@ -1,0 +1,1883 @@
+{
+ "id": "fpu",
+ "title": "FPU (matrix unit)",
+ "blurb": "Matrix unit issue rates, fidelity phases, Dst interlocks, MOP/REPLAY delivery, Src handoff and per-tile overhead.",
+ "sections": [
+  {
+   "id": "issue",
+   "title": "Independent issue rate",
+   "lede": "16 ops per loop iteration over 8 distinct 8x16 Dst blocks (no Dst RAW), pushed directly by TRISC1. Cycles per instruction (per fidelity phase for multiplies).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Instruction"
+    },
+    {
+     "key": "form",
+     "label": "Form"
+    },
+    {
+     "key": "c",
+     "label": "Issue interval",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "MVMUL",
+     "form": "LoFi, 8 blocks rotating",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "ELWMUL",
+     "form": "LoFi",
+     "c": 1.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "ELWADD",
+     "form": "Dst = A + B",
+     "c": 1.0,
+     "_instr": [
+      "ELWADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "ELWADD",
+     "form": "Dst += A + B",
+     "c": 1.0,
+     "_instr": [
+      "ELWADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "ELWSUB",
+     "form": "",
+     "c": 1.0,
+     "_instr": [
+      "ELWSUB"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "GAPOOL",
+     "form": "",
+     "c": 1.0,
+     "_instr": [
+      "GAPOOL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "GMPOOL",
+     "form": "",
+     "c": 1.0,
+     "_instr": [
+      "GMPOOL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "MOVA2D",
+     "form": "8-row (instr_mod 2)",
+     "c": 1.5,
+     "_instr": [
+      "MOVA2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ],
+     "_note": "bf16, fp8 into fp32 Dst, fp8 into fp16 Dst all 1.5"
+    },
+    {
+     "op": "MOVA2D",
+     "form": "1-row",
+     "c": 1.0,
+     "_instr": [
+      "MOVA2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "MOVB2D",
+     "form": "4-row",
+     "c": 1.0,
+     "_instr": [
+      "MOVB2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "MOVB2D",
+     "form": "broadcast 8",
+     "c": 1.0,
+     "_instr": [
+      "MOVB2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "MOVD2A",
+     "form": "4-row",
+     "c": 1.0,
+     "_instr": [
+      "MOVD2A"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ],
+     "_note": "timing only, no value check"
+    },
+    {
+     "op": "MOVD2B",
+     "form": "4-row",
+     "c": 1.0,
+     "_instr": [
+      "MOVD2B"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ],
+     "_note": "timing only, no value check"
+    },
+    {
+     "op": "MOVB2A",
+     "form": "4-row, no arithmetic in stream",
+     "c": 1.0,
+     "_instr": [
+      "MOVB2A"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "ZEROACC",
+     "form": "face / all / half / row",
+     "c": 1.0,
+     "_instr": [
+      "ZEROACC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "ZEROSRC",
+     "form": "matrix-unit banks, A+B",
+     "c": 1.0,
+     "_instr": [
+      "ZEROSRC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "SETRWC",
+     "form": "",
+     "c": 1.0,
+     "_instr": [
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "SETRWC",
+     "form": "bank flip, CLR_DVALID off",
+     "c": 1.0,
+     "_instr": [
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "INCRWC",
+     "form": "Dst +2",
+     "c": 1.0,
+     "_instr": [
+      "INCRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    },
+    {
+     "op": "NOP",
+     "form": "Tensix NOP",
+     "c": 1.0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "tput"
+     ]
+    }
+   ],
+   "notes": [
+    "Only MOVA2D 8-row is slower than 1/cyc; the 1-row form issues at 1/cyc.",
+    "MOVB2A within 3 cycles after an arithmetic op is UB per the ISA docs; not measured."
+   ],
+   "sources": {
+    "tput": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "tput-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "formats",
+   "title": "Data format and operand-value effects",
+   "lede": "Same independent-issue loop with different Src/Dst formats and operand data.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Instruction"
+    },
+    {
+     "key": "src",
+     "label": "Src"
+    },
+    {
+     "key": "dst",
+     "label": "Dst"
+    },
+    {
+     "key": "c",
+     "label": "Issue interval",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "MVMUL LoFi",
+     "src": "bf16",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MVMUL LoFi",
+     "src": "bfp8",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MVMUL LoFi",
+     "src": "bfp4",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MVMUL LoFi",
+     "src": "fp8 e4m3 (FP16-style Src)",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MVMUL LoFi",
+     "src": "fp8 e4m3 (FP16-style Src)",
+     "dst": "fp16",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "ELWMUL LoFi",
+     "src": "fp8 e4m3",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "ELWADD",
+     "src": "bf16",
+     "dst": "bf16 (16-bit Dst, Fp32_enabled=0)",
+     "c": 1.0,
+     "_instr": [
+      "ELWADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MOVA2D 8-row",
+     "src": "fp8",
+     "dst": "fp32",
+     "c": 1.5,
+     "_instr": [
+      "MOVA2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_note": "value MISMATCH vs model: moved FP16 appears treated as TF32"
+    },
+    {
+     "op": "MOVA2D 8-row",
+     "src": "fp8",
+     "dst": "fp16",
+     "c": 1.5,
+     "_instr": [
+      "MOVA2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MVMUL LoFi",
+     "src": "bf16 all zero",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "MVMUL LoFi",
+     "src": "bf16 pseudo-random",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "ELWMUL LoFi",
+     "src": "bf16 all zero",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    },
+    {
+     "op": "ELWMUL LoFi",
+     "src": "bf16 pseudo-random",
+     "dst": "fp32",
+     "c": 1.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ]
+    }
+   ],
+   "notes": [
+    "No format or data dependence of FPU issue rate was found: no zero-skipping, no fp32-Dst penalty.",
+    "TF32, int8 and fp16 Src inputs were not measured."
+   ],
+   "sources": {
+    "fmt": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "tput-*-fp8-*, tput-*-bfp*, tput-elwadd-bf16-dst16, tput-mova2d-*, data-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "fidelity",
+   "title": "Fidelity phases (HiFi2/3/4)",
+   "lede": "Each fidelity phase is one MVMUL/ELWMUL issue. 'Outer' = phase loop outside the Dst block loop; 'inner' = all phases back to back on one block.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Instruction"
+    },
+    {
+     "key": "fid",
+     "label": "Fidelity"
+    },
+    {
+     "key": "ph",
+     "label": "Phases"
+    },
+    {
+     "key": "outer",
+     "label": "Phase outer",
+     "unit": "cyc/phase"
+    },
+    {
+     "key": "inner",
+     "label": "Phase inner",
+     "unit": "cyc/phase"
+    },
+    {
+     "key": "per",
+     "label": "Per op, outer / inner",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "MVMUL",
+     "fid": "LoFi",
+     "ph": 1,
+     "outer": 1.0,
+     "inner": "-",
+     "per": 1,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fid"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "fid": "HiFi2",
+     "ph": 2,
+     "outer": 1.0,
+     "inner": 3.5,
+     "per": "2 / 7",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fid"
+     ],
+     "_note": "per-op column derived: phases x per-phase"
+    },
+    {
+     "op": "MVMUL",
+     "fid": "HiFi3",
+     "ph": 3,
+     "outer": 1.0,
+     "inner": 4.3333,
+     "per": "3 / 13",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fid"
+     ],
+     "_note": "per-op column derived: phases x per-phase"
+    },
+    {
+     "op": "MVMUL",
+     "fid": "HiFi4",
+     "ph": 4,
+     "outer": 1.0,
+     "inner": 4.75,
+     "per": "4 / 19",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fid"
+     ],
+     "_note": "per-op column derived: phases x per-phase"
+    },
+    {
+     "op": "ELWMUL",
+     "fid": "HiFi2",
+     "ph": 2,
+     "outer": 1.0,
+     "inner": "-",
+     "per": "2 / -",
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fid"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "fid": "HiFi-n, phases inner",
+     "ph": "n",
+     "outer": "-",
+     "inner": "(6n-5)/n",
+     "per": "6n - 5",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fid"
+     ],
+     "_note": "fit: each extra phase on the same block waits the 6-cycle Dst chain"
+    }
+   ],
+   "notes": [
+    "Put the fidelity loop outside the block loop (>= 6 blocks) to get 1 cyc/phase.",
+    "Value checks confirm the expected phases ran (LoFi 16, HiFi2 16.5, HiFi3 16.625, HiFi4 16.62890625 per MVMUL with A=1+2^-5, B=1+2^-7)."
+   ],
+   "sources": {
+    "fid": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "tput-mvmul-hifi*-outer-*, dep-mvmul-hifi*-inner-*, tput-elwmul-hifi2-outer-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "dst-chain",
+   "title": "Dst RAW: accumulate into the same 8x16 block",
+   "lede": "Accumulating ops rotating over n distinct 8x16 Dst blocks; cycles per op. The interlock is per aligned 8x16 block.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Instruction"
+    },
+    {
+     "key": "n",
+     "label": "Blocks rotating"
+    },
+    {
+     "key": "c",
+     "label": "Per op",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "MVMUL",
+     "n": 1,
+     "c": 6.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "n": 2,
+     "c": 3.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "n": 3,
+     "c": 2.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "n": 4,
+     "c": 1.5,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "n": 5,
+     "c": 1.2,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "n": 6,
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "MVMUL",
+     "n": 8,
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWMUL",
+     "n": 1,
+     "c": 6.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWMUL",
+     "n": 2,
+     "c": 3.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWMUL",
+     "n": 3,
+     "c": 2.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWMUL",
+     "n": 6,
+     "c": 1.0,
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWADD (+=)",
+     "n": 1,
+     "c": 6.0,
+     "_instr": [
+      "ELWADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWADD (+=)",
+     "n": 2,
+     "c": 3.0,
+     "_instr": [
+      "ELWADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "ELWADD (+=)",
+     "n": 6,
+     "c": 1.0,
+     "_instr": [
+      "ELWADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "GAPOOL",
+     "n": 1,
+     "c": 6.0,
+     "_instr": [
+      "GAPOOL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "GMPOOL",
+     "n": 1,
+     "c": 6.0,
+     "_instr": [
+      "GMPOOL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "chain"
+     ]
+    },
+    {
+     "op": "any accumulate",
+     "n": "n",
+     "c": "max(1, 6/n)",
+     "_ev": "derived",
+     "_src": [
+      "chain"
+     ],
+     "_note": "fits every row above exactly"
+    },
+    {
+     "op": "MVMUL/ELW*/pool",
+     "n": "-",
+     "c": "lat 5",
+     "_instr": [
+      "MVMUL",
+      "ELWMUL",
+      "ELWADD",
+      "ELWSUB",
+      "GAPOOL",
+      "GMPOOL",
+      "DOTPV"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_note": "ISA result latency; hardware re-issue on the same block is 6"
+    }
+   ],
+   "notes": [
+    "Same-block accumulate-after-accumulate re-issue interval is 6 cycles; 6 or more blocks hide it.",
+    "Older estimates (legacy/timing/kernel-estimation.md: ~5 per dependent op) are superseded by the measured 6."
+   ],
+   "sources": {
+    "chain": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "dep-*-chain-n*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation BlackholeA0/WormholeB0 TensixCoprocessor MatrixUnit.md, Dst.md, MOVD2A.md, MOVD2B.md, MOVA2D.md (via legacy/timing/instruction-timing.json)"
+    }
+   }
+  },
+  {
+   "id": "moves",
+   "title": "Move-instruction hazards",
+   "lede": "Cycles per (move, consumer) pair in a steady loop of 8 pairs.",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Sequence"
+    },
+    {
+     "key": "c",
+     "label": "Per pair",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "MOVA2D 8-row -> MVMUL, same rows",
+     "c": 5.0,
+     "_instr": [
+      "MOVA2D",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mov"
+     ]
+    },
+    {
+     "pair": "MOVA2D 8-row -> MVMUL, other rows (64..127)",
+     "c": 5.0,
+     "_instr": [
+      "MOVA2D",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mov"
+     ],
+     "_note": "stall is not row-dependent"
+    },
+    {
+     "pair": "MOVA2D 8-row stream",
+     "c": 1.5,
+     "_instr": [
+      "MOVA2D"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mov"
+     ],
+     "_note": "per instruction, not pair"
+    },
+    {
+     "pair": "MOVD2A -> next non-MOVD2A/MOVB2A",
+     "c": "lat 2",
+     "_instr": [
+      "MOVD2A"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_note": "only MOVD2A/MOVB2A may follow on the next cycle"
+    },
+    {
+     "pair": "MOVD2B -> next non-MOVD2B",
+     "c": "lat 4",
+     "_instr": [
+      "MOVD2B"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_note": "next 3 cycles accept only MOVD2B"
+    },
+    {
+     "pair": "MOVA2D/MOVB2D -> consumer",
+     "c": "lat 4",
+     "_instr": [
+      "MOVA2D",
+      "MOVB2D"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_note": "MatrixUnit.md; consumer-specific auto-stall"
+    },
+    {
+     "pair": "MOVB2D -> MVMUL",
+     "c": "open",
+     "_instr": [
+      "MOVB2D"
+     ],
+     "_ev": "open"
+    }
+   ],
+   "sources": {
+    "mov": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "dep-mova2d-mvmul-*, tput-mova2d-8row-bf16-dst32",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation BlackholeA0/WormholeB0 TensixCoprocessor MatrixUnit.md, Dst.md, MOVD2A.md, MOVD2B.md, MOVA2D.md (via legacy/timing/instruction-timing.json)"
+    }
+   }
+  },
+  {
+   "id": "fpu-sfpu",
+   "title": "FPU <-> SFPU through Dst (one thread)",
+   "lede": "Cycles per (FPU op, SFPU Dst access) pair. FP32 Dst: halves are rows 0-255 / 256-511.",
+   "columns": [
+    {
+     "key": "seq",
+     "label": "Sequence"
+    },
+    {
+     "key": "c",
+     "label": "Per pair",
+     "unit": "cyc"
+    },
+    {
+     "key": "val",
+     "label": "Value seen"
+    }
+   ],
+   "rows": [
+    {
+     "seq": "MVMUL -> SFPLOAD same rows, 0-6 TTNOP gap",
+     "c": 10.5,
+     "val": "new",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ],
+     "_note": "gaps 0,1,2,3,4,6 all 10.5; same block every pair, so the 6-cycle chain is included"
+    },
+    {
+     "seq": "ELWMUL -> SFPLOAD same rows, gap 0 / 3",
+     "c": 10.5,
+     "val": "new",
+     "_instr": [
+      "ELWMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ]
+    },
+    {
+     "seq": "MOVA2D -> SFPLOAD same rows, gap 0",
+     "c": 5.5,
+     "val": "new",
+     "_instr": [
+      "MOVA2D",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ]
+    },
+    {
+     "seq": "MOVA2D -> SFPLOAD same rows, gap 3",
+     "c": 6.5,
+     "val": "new",
+     "_instr": [
+      "MOVA2D",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ]
+    },
+    {
+     "seq": "MVMUL (block 0) -> SFPLOAD other half",
+     "c": 6.0,
+     "val": "-",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ],
+     "_note": "6 = the MVMUL same-block chain, not a half conflict"
+    },
+    {
+     "seq": "SFPSTORE -> MVMUL same block",
+     "c": 10.5,
+     "val": "stale",
+     "_instr": [
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ],
+     "_note": "MVMUL does not see the store: SFPU->FPU needs a gap or wait"
+    },
+    {
+     "seq": "SFPSTORE -> MVMUL other half",
+     "c": 6.0,
+     "val": "-",
+     "_instr": [
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ]
+    },
+    {
+     "seq": "8 MVMUL then 8 SFPLOAD, same half",
+     "c": 3.5,
+     "val": "-",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ]
+    },
+    {
+     "seq": "8 MVMUL then 8 SFPLOAD, other half",
+     "c": 2.0,
+     "val": "-",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dep"
+     ]
+    },
+    {
+     "seq": "b MVMUL (rotating) then b SFPLOAD/SFPSTORE, other half, b=1..16",
+     "c": 2.0,
+     "val": "-",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl"
+     ]
+    },
+    {
+     "seq": "same, same half (rows 128..), b = 1 / 4 / 16",
+     "c": "8 / 5 / 2.75",
+     "val": "-",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl"
+     ]
+    },
+    {
+     "seq": "same half, batch b",
+     "c": "8 (b=1); (2b+12)/b",
+     "val": "-",
+     "_ev": "derived",
+     "_src": [
+      "ovl",
+      "dep"
+     ],
+     "_note": "fits b = 1, 4, 8, 16"
+    }
+   ],
+   "notes": [
+    "FPU -> SFPLOAD is interlocked in hardware (ISA asks for 3 gap instructions; not needed).",
+    "SFPU -> FPU is not interlocked on the same rows.",
+    "Placing SFPU work in the other Dst half removes the switching penalty."
+   ],
+   "sources": {
+    "dep": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "dep-*-sfpload-*, dep-sfpstore-mvmul-*, dep-mvmul8-sfpload8-*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl-il-*",
+     "card": 1,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "frontend",
+   "title": "MOP, REPLAY and loop overhead",
+   "lede": "The same expanded stream (8 x MVMUL Dst+8, then SETRWC) delivered different ways; cycles per expanded instruction.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "Delivery"
+    },
+    {
+     "key": "c",
+     "label": "Per instruction",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "path": "direct push, 8 MVMUL + SETRWC",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "REPLAY of 9",
+     "c": 1.0,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "REPLAY len 1 (8 REPLAYs + SETRWC)",
+     "c": 1.7778,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "RISC push bound"
+    },
+    {
+     "path": "REPLAY len 2",
+     "c": 1.3333,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "RISC push bound"
+    },
+    {
+     "path": "REPLAY len 4 / 8",
+     "c": 1.0,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "MOP (inner 8, EndOp SETRWC), MOP -> MOP",
+     "c": 1.0,
+     "_instr": [
+      "MOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "MOP then the same stream direct",
+     "c": 1.0556,
+     "_instr": [
+      "MOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "+1 cyc per MOP -> non-MOP transition (19/18)"
+    },
+    {
+     "path": "MOP whose loop op is REPLAY(8)",
+     "c": 1.0,
+     "_instr": [
+      "MOP",
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "MOP-of-REPLAY then direct",
+     "c": 1.0,
+     "_instr": [
+      "MOP",
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "no transition cost"
+    },
+    {
+     "path": "MOP alternating two REPLAY(8) (llama attention)",
+     "c": 1.0,
+     "_instr": [
+      "MOP",
+      "REPLAY",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "llama-o HiFi2 ELWMUL MOP (outer 2 x inner 2) x4 + SETRWC",
+     "c": 1.9412,
+     "_instr": [
+      "MOP",
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "8 cyc per MOP of 4 ELWMUL; phases on the same block"
+    },
+    {
+     "path": "loop body 1 NOP + addi/bnez",
+     "c": 3.0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "loop body 2 NOPs",
+     "c": 1.5,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "path": "loop body 4 / 8 / 16 NOPs",
+     "c": 1.0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "loop overhead hidden"
+    }
+   ],
+   "notes": [
+    "A RISC loop iteration costs at least 3 cycles; bodies of >= 4 Tensix words hide it.",
+    "MOP and REPLAY expand at 1 instruction/cycle."
+   ],
+   "sources": {
+    "issue": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "issue-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "src-banks",
+   "title": "Src bank flip and dvalid handoff (FPU side)",
+   "lede": "Cycles per MVMUL unless the row is a latency. Gives come from TRISC0 UNPACR_NOP(SetDvalid), not real unpacks.",
+   "columns": [
+    {
+     "key": "seq",
+     "label": "Sequence"
+    },
+    {
+     "key": "c",
+     "label": "Cycles",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "seq": "k=1 MVMUL then SETRWC flip (both banks valid)",
+     "c": 2.0,
+     "_instr": [
+      "MVMUL",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ]
+    },
+    {
+     "seq": "k=4 MVMUL then SETRWC flip",
+     "c": 1.25,
+     "_instr": [
+      "MVMUL",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ]
+    },
+    {
+     "seq": "flip inside every MVMUL (clear_dvalid=3)",
+     "c": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ],
+     "_note": "free"
+    },
+    {
+     "seq": "flip cost, data present",
+     "c": "1 issue slot",
+     "_ev": "derived",
+     "_src": [
+      "src"
+     ],
+     "_note": "(k+1)/k fits k=1,4"
+    },
+    {
+     "seq": "handoff stream: T1 k MVMUL + release, T0 UNPACR_NOP give, k=1",
+     "c": 6.0,
+     "_instr": [
+      "MVMUL",
+      "SETRWC",
+      "UNPACR_NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ]
+    },
+    {
+     "seq": "same, k=4",
+     "c": 1.5,
+     "_instr": [
+      "MVMUL",
+      "SETRWC",
+      "UNPACR_NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ]
+    },
+    {
+     "seq": "same, k=16",
+     "c": 1.0625,
+     "_instr": [
+      "MVMUL",
+      "SETRWC",
+      "UNPACR_NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ]
+    },
+    {
+     "seq": "handoff stream, per iteration",
+     "c": "max(6, k+1)",
+     "_ev": "derived",
+     "_src": [
+      "src"
+     ],
+     "_note": "release -> give -> MVMUL round trip floor 6 cyc"
+    },
+    {
+     "seq": "MVMUL push -> done, bank present",
+     "c": 115,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ],
+     "_note": "includes stamp/fence overhead"
+    },
+    {
+     "seq": "UNPACR_NOP give -> blocked MVMUL done",
+     "c": 123,
+     "_instr": [
+      "UNPACR_NOP",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "src"
+     ]
+    },
+    {
+     "seq": "handoff latency (give -> MVMUL done minus bank-present)",
+     "c": 8.0,
+     "_ev": "derived",
+     "_src": [
+      "src"
+     ],
+     "_note": "older c-/l0- runs: 9.5"
+    }
+   ],
+   "notes": [
+    "Unpacker-side dvalid latency (UNPACR issue -> math sees bank) is in the unpack area.",
+    "Latency rows are medians of 8 reps (warmup dropped)."
+   ],
+   "sources": {
+    "src": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "src-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "two-thread",
+   "title": "Two TRISC threads sharing the FPU",
+   "lede": "Per-thread cycles per op with TRISC1 and TRISC0 streaming concurrently.",
+   "columns": [
+    {
+     "key": "t1",
+     "label": "TRISC1 stream"
+    },
+    {
+     "key": "t0",
+     "label": "TRISC0 stream"
+    },
+    {
+     "key": "c1",
+     "label": "TRISC1",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "c0",
+     "label": "TRISC0",
+     "unit": "cyc/op"
+    }
+   ],
+   "rows": [
+    {
+     "t1": "MVMUL",
+     "t0": "MVMUL",
+     "c1": 2.0,
+     "c0": 2.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mt"
+     ],
+     "_note": "one shared FPU"
+    },
+    {
+     "t1": "MVMUL (rows 0..63)",
+     "t0": "SFPLOAD other half",
+     "c1": 1.0,
+     "c0": 1.0,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mt"
+     ]
+    },
+    {
+     "t1": "MVMUL (rows 0..63)",
+     "t0": "SFPLOAD same half",
+     "c1": 1.0,
+     "c0": 2.0,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mt"
+     ]
+    },
+    {
+     "t1": "MVMUL",
+     "t0": "SFPMAD (registers only)",
+     "c1": 1.0,
+     "c0": 1.0,
+     "_instr": [
+      "MVMUL",
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "mt"
+     ]
+    }
+   ],
+   "sources": {
+    "mt": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "mt-*",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "matmul",
+   "title": "Matmul and kernel-level throughput",
+   "lede": "Per-tile costs derived from the issue table, plus older whole-kernel measurements for context.",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Quantity"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "q": "32x32x32 tile matmul, MVMUL count",
+     "v": "16 x phases",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "tput"
+     ],
+     "_note": "one MVMUL = 8x16x16 MAC (4096 FLOP)"
+    },
+    {
+     "q": "tile matmul, LoFi / HiFi2 / HiFi4, phase outer, >= 6 blocks",
+     "v": "16 / 32 / 64 cyc",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "tput"
+     ],
+     "_note": "1 cyc per MVMUL phase"
+    },
+    {
+     "q": "per-core peak, 1 phase",
+     "v": "4096 FLOP/cyc",
+     "_ev": "derived",
+     "_src": [
+      "tput"
+     ],
+     "_note": "5.53 TFLOPS at 1.35 GHz"
+    },
+    {
+     "q": "571,851 resident-source MVMUL, 32 rotating blocks, fp16 Dst",
+     "v": "571,893 cyc",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "peak"
+     ],
+     "_note": "older harness; 607.85 TFLOPS on 110 cores"
+    },
+    {
+     "q": "rmsnorm ELWMUL: explicit vs MOP (2048 elem)",
+     "v": "1055 vs 1102 cyc",
+     "_instr": [
+      "ELWMUL",
+      "MOP"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "rms"
+     ],
+     "_note": "MOP 4.45% slower from setup/template updates per tile"
+    },
+    {
+     "q": "rmsnorm HiFi4 vs HiFi3 (2048 elem)",
+     "v": "1056.5 vs 1030.5 cyc",
+     "_instr": [
+      "ELWMUL"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "rms"
+     ],
+     "_note": "25% fewer ELWMUL, 2.46% fewer kernel cycles"
+    },
+    {
+     "q": "matmul fed by unpacker (real tiles)",
+     "v": "open",
+     "_ev": "open",
+     "_note": "isolated per-tile pipeline not measured here"
+    }
+   ],
+   "sources": {
+    "tput": {
+     "probe": [
+      "probes/k_fpu.c",
+      "probes/fpu.h"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "tput-mvmul-*, dep-mvmul-chain-n*",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "peak": {
+     "doc": "legacy/matmul/results/compute-only-peak.md (blackhole-py harness, card 1, 2026-09-16; raw not in uarch/results)"
+    },
+    "rms": {
+     "doc": "legacy/measurements/rmsnorm/elwmul-vs-mop.md, legacy/measurements/rmsnorm/hifi3-and-alignment.md (blackhole-py harness, card 1; raw not in uarch/results)"
+    }
+   }
+  },
+  {
+   "id": "gaps",
+   "title": "Not measured",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    }
+   ],
+   "rows": [
+    {
+     "item": "DOTPV, ELW* SrcB broadcast modes, MVMUL row broadcast",
+     "_instr": [
+      "DOTPV"
+     ],
+     "_ev": "open"
+    },
+    {
+     "item": "INT8 math, TF32 / fp16 Src",
+     "_ev": "open"
+    },
+    {
+     "item": "Attention MVMUL ADDR_MOD set (SrcA CR / +32, Dst CR) with its real SrcA layout",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "open"
+    },
+    {
+     "item": "MOP_CFG writes + PC_BUF_MOP_SYNC cost from the RISC",
+     "_instr": [
+      "MOP"
+     ],
+     "_ev": "open"
+    },
+    {
+     "item": "MOVB2D / MOVD2x -> arithmetic consumer stalls",
+     "_instr": [
+      "MOVB2D",
+      "MOVD2A",
+      "MOVD2B"
+     ],
+     "_ev": "open"
+    },
+    {
+     "item": "MOVA2D fp8 -> fp32 Dst conversion semantics (value mismatch)",
+     "_instr": [
+      "MOVA2D"
+     ],
+     "_ev": "open"
+    }
+   ]
+  }
+ ]
+}

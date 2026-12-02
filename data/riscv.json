@@ -1,0 +1,3022 @@
+{
+ "id": "riscv",
+ "title": "RISC-V cores",
+ "blurb": "Baby RISC (BRISC, NCRISC, TRISC0-2) instruction costs: ALU, divide, memory, MMIO, branches, fetch, Tensix push.",
+ "sections": [
+  {
+   "id": "alu",
+   "title": "Integer and scalar FP",
+   "lede": "Cycles from loop slopes (16 ops per iteration, 64/128/256 iterations), the 2-cycle addi/bnez loop share (0.125 per op) removed. All five roles identical.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operation"
+    },
+    {
+     "key": "lat",
+     "label": "Dependent chain",
+     "unit": "cyc"
+    },
+    {
+     "key": "tput",
+     "label": "Independent",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "addi / add / xor",
+     "lat": 1,
+     "tput": 1,
+     "case": "addi_dep, add_dep, xor_dep",
+     "_instr": [
+      "ADDI",
+      "ADD",
+      "XOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "mul",
+     "lat": 2,
+     "tput": 1,
+     "case": "mul_dep (2.0625), mul_ind4 (1.125)",
+     "_instr": [
+      "MUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "dependent slope 2.0625: the loop hides 1 of its 2 cycles"
+    },
+    {
+     "op": "mulhu",
+     "lat": 2,
+     "case": "mulhu_dep (2.0625)",
+     "_instr": [
+      "MULHU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "fadd.s",
+     "lat": 2,
+     "tput": 1,
+     "case": "fadd_dep, fadd_ind4",
+     "_instr": [
+      "FADD.S"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "fmul.s",
+     "lat": 2,
+     "case": "fmul_dep",
+     "_instr": [
+      "FMUL.S"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "fmadd.s",
+     "lat": 2,
+     "case": "fmadd_dep",
+     "_instr": [
+      "FMADD.S"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "rori / srli / slli / or",
+     "lat": 1,
+     "case": "bpr-*-{gap,srli,slli}",
+     "_instr": [
+      "RORI",
+      "SRLI",
+      "SLLI",
+      "OR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "bpfit"
+     ],
+     "_note": "rori costs the same as the 3-instruction shift/or rotate per instruction"
+    }
+   ],
+   "notes": [
+    "An N-cycle result needs N-1 independent instructions after it to hide; the ISA documents 8 retire-order entries, 1 retire per cycle."
+   ],
+   "sources": {
+    "bpfit": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-bpfit-card1.jsonl.gz"
+     ],
+     "cases": "bpfit group (brisc, trisc1)",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/README.md"
+    },
+    "isa-set": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/InstructionSet.md"
+    }
+   }
+  },
+  {
+   "id": "div",
+   "title": "Integer divide and remainder",
+   "lede": "Back-to-back divides, loop share removed; all roles identical.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operands"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "general: bits = significant bits of |dividend|",
+     "cyc": "min(33, 2 + 4 x ceil(bits/4)), at least 6",
+     "_instr": [
+      "DIV",
+      "DIVU",
+      "REM",
+      "REMU"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "fits every divu_mag and special case below; divisor magnitude has no effect"
+    },
+    {
+     "op": "dividend 2^k-1, k = 2, 3, 4",
+     "cyc": 6,
+     "case": "divu_mag-b2/b3/b4",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 6, 8",
+     "cyc": 10,
+     "case": "divu_mag-b6/b8",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 12",
+     "cyc": 14,
+     "case": "divu_mag-b12",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 16",
+     "cyc": 18,
+     "case": "divu_mag-b16",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 20",
+     "cyc": 22,
+     "case": "divu_mag-b20",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 24",
+     "cyc": 26,
+     "case": "divu_mag-b24",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 28",
+     "cyc": 30,
+     "case": "divu_mag-b28",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "k = 31, 32 (0xffffffff / 3)",
+     "cyc": 33,
+     "case": "divu_mag-b31/b32, divu_large, remu_large",
+     "_instr": [
+      "DIVU",
+      "REMU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "0xffffffff / divisor of 2..31 bits",
+     "cyc": 33,
+     "case": "divu_dvsr-b2..b31",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "divisor 1",
+     "cyc": 2,
+     "case": "divu_one",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "divisor 0",
+     "cyc": 2,
+     "case": "divu_zero",
+     "_instr": [
+      "DIVU"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "INT_MIN / -1 (div, rem)",
+     "cyc": 2,
+     "case": "div_intmin_m1, rem_intmin_m1",
+     "_instr": [
+      "DIV",
+      "REM"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "-1 / 3 (signed, |x| = 1)",
+     "cyc": 6,
+     "case": "div_m1_3",
+     "_instr": [
+      "DIV"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "0x80000001 / 3 (signed)",
+     "cyc": 33,
+     "case": "div_m2p31_3",
+     "_instr": [
+      "DIV"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "0x7fffffff % 3",
+     "cyc": 33,
+     "case": "rem_large",
+     "_instr": [
+      "REM"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "31 bits: 33, not 32"
+    }
+   ],
+   "notes": [
+    "The ISA doc says the divider blocks EX1, so independent instructions do not issue around a divide (not separately measured)."
+   ],
+   "sources": {
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/README.md"
+    }
+   }
+  },
+  {
+   "id": "csr",
+   "title": "CSRs and the wall-clock timer",
+   "lede": "Cost = slope minus the 0.125 loop share; tm-pair rows are direct cycle differences between two wall-clock reads (0xFFB121F0).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operation"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "slope",
+     "label": "Raw slope",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "csrr cycle / mcycle / instret / misa / mhartid / fcsr / cfg0 (0x7c0)",
+     "cyc": 4,
+     "slope": 4.125,
+     "case": "csr_cycle, csr_mcycle, csr_instret, csr_misa, csr_mhartid, csr_fcsr, csr_cfg0",
+     "_instr": [
+      "CSRRS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "csrr tt_cfg_qstatus (0xbc0), TRISC only",
+     "cyc": 4,
+     "slope": 4.125,
+     "case": "csr_qstatus",
+     "_instr": [
+      "CSRRS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "csrw / csrrwi 0x7c3",
+     "cyc": 4,
+     "slope": 4.125,
+     "case": "csrw_cfg1, csrrwi_cfg1",
+     "_instr": [
+      "CSRRW",
+      "CSRRWI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "csrr cycle with cfg0 DisCsrSync (bit 10)",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "csr_cycle-nosync",
+     "_instr": [
+      "CSRRS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "firmware does not set it"
+    },
+    {
+     "op": "2 csrr + 14 addi per iteration",
+     "cyc": "24 / iter",
+     "slope": 1.5,
+     "case": "csr_cycle_alu",
+     "_instr": [
+      "CSRRS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "= 2 x 4 + 14 + 2: ALU ops do not overlap the CSR wait"
+    },
+    {
+     "op": "two back-to-back wall-clock loads",
+     "cyc": 1,
+     "case": "tm-pair-none",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "difference of the two readings"
+    },
+    {
+     "op": "wall-clock load, dependent next load (andi + add between)",
+     "cyc": 9,
+     "case": "tm-pair-dep",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "= 7 latency + 2 ALU"
+    },
+    {
+     "op": "wall-clock loads with a fence between",
+     "cyc": 11,
+     "case": "tm-pair-fence",
+     "_instr": [
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "wall-clock loads with csrr cycle between",
+     "cyc": 10,
+     "case": "tm-pair-csr",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "mcycle rate / wall-clock rate",
+     "cyc": "1.000",
+     "case": "tm-cycle_ratio",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "mcycle delta 1152 = wall delta 1152 per 64 iterations"
+    }
+   ],
+   "notes": [
+    "The ISA doc: instructions after a CSR access wait for its retirement unless DisCsrSync is set."
+   ],
+   "sources": {
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/README.md"
+    }
+   }
+  },
+  {
+   "id": "loads",
+   "title": "Loads",
+   "lede": "Dependent pointer chases (lw a1,0(a1)) unless noted; cost = slope minus the 0.125 loop share. Firmware runs with the L0 data cache on and its periodic flush on.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operation"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "slope",
+     "label": "Raw slope",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "own local RAM, dependent lw",
+     "cyc": 2,
+     "slope": 2.0625,
+     "case": "local_load_dep",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "L1, L0 hit, flush off",
+     "cyc": 2,
+     "slope": 2.0625,
+     "case": "load_l1_hot_dep-l0on-noflush",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "L1, L0 hit, firmware default (periodic flush on)",
+     "cyc": "2.07-2.10 avg",
+     "slope": "2.135-2.166",
+     "case": "load_l1_hot_dep",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "flush makes occasional loads miss"
+    },
+    {
+     "op": "L1, L0 miss (ring of 8 lines)",
+     "cyc": 8,
+     "slope": "8.000-8.017",
+     "case": "load_l1_miss_dep, l0_ring-n5/n6/n8",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "L1, L0 disabled (cfg0 DisLowCash)",
+     "cyc": 8,
+     "slope": "8.11-8.38",
+     "case": "load_l1_hot_dep",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "c0"
+     ],
+     "_note": "older firmware variant with L0 off (c- prefix), card 0; only L0-off measurement"
+    },
+    {
+     "op": "lb / lbu / lh / lhu / lw, any aligned offset in the line",
+     "cyc": "2 (L0 hit)",
+     "slope": 3.125,
+     "case": "l1_ld-*-o*-l0on",
+     "_instr": [
+      "LB",
+      "LBU",
+      "LH",
+      "LHU",
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "lX + add chain = 3; width and offset make no difference"
+    },
+    {
+     "op": "independent lw, same line (8 rotating dests)",
+     "cyc": 1,
+     "slope": "1.125-1.144",
+     "case": "l1_ldtput-same(-l0on)",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "independent lw over 8 different lines",
+     "cyc": "1.75-1.76",
+     "slope": "1.75-1.761",
+     "case": "l1_ldtput-lines",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "1.761 BRISC/NCRISC/TRISC0, 1.75 TRISC1/TRISC2; loop hidden"
+    },
+    {
+     "op": "amoadd.w, dependent",
+     "cyc": 12,
+     "slope": 12,
+     "case": "amo_dep",
+     "_instr": [
+      "AMOADD.W"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "amoadd.w, independent",
+     "cyc": 12,
+     "slope": 12,
+     "case": "amo_tput",
+     "_instr": [
+      "AMOADD.W"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "no overlap: issue = latency"
+    },
+    {
+     "op": "L1 miss chase under NoC / unpacker traffic into the same L1",
+     "cyc": "8.00-8.18",
+     "case": "l1lat-chase-{ncrisc,trisc1}-*",
+     "_instr": [
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "l1lat"
+     ],
+     "_note": "at most +2% (+0.18 cyc) vs 8.00-8.02 idle"
+    }
+   ],
+   "notes": [
+    "Misaligned loads were not measured (no trap handler)."
+   ],
+   "sources": {
+    "c0": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-c-riscv-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-18"
+    },
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "l1lat": {
+     "probe": [
+      "probes/k_l1chase.c"
+     ],
+     "driver": "probes/riscsync.py",
+     "results": [
+      "results/sync/2026-11-18-riscsync-card1.jsonl.gz"
+     ],
+     "cases": "-k l1lat",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "l0",
+   "title": "L0 data cache",
+   "lede": "Dependent lw ring over N lines with the periodic flush off (cfg0 bit 24 set), L0 on.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Pattern"
+    },
+    {
+     "key": "cyc",
+     "label": "Per load",
+     "unit": "cyc"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "ring of 1, 2 or 4 lines (16 B stride)",
+     "cyc": 2,
+     "case": "l0_ring-n1/n2/n4-s16 (2.0625)",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "ring of 3 lines (16 B stride)",
+     "cyc": 2.5,
+     "case": "l0_ring-n3-s16 (2.562)",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "unexplained: 1 miss per 12 loads; same on card 0"
+    },
+    {
+     "op": "ring of 5, 6 or 8 lines",
+     "cyc": 8,
+     "case": "l0_ring-n5/n6/n8-s16",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "ring of 4 lines at 64 B or 1024 B stride",
+     "cyc": 2,
+     "case": "l0_ring-n4-s64, -s1024",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "fully associative: stride does not matter"
+    },
+    {
+     "op": "sw to word 4 of a cached line, then lw word 0",
+     "cyc": "3.06 per sw+lw",
+     "case": "l0_store_inval",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "the store does not evict the line (hypothesis of 8 rejected)"
+    },
+    {
+     "op": "periodic flush cost (firmware default)",
+     "cyc": "+0.07 to +0.10 per load",
+     "case": "load_l1_hot_dep vs -noflush; l1_ld-* vs -l0on",
+     "_ev": "derived",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "if each flush costs one 6-cycle miss: about 1 per 70-85 loads; the notes estimate ~0.8%"
+    },
+    {
+     "op": "geometry",
+     "cyc": "4 lines x 16 B per RISC",
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_note": "matches the ring results; not coherent with L1 writes by others"
+    },
+    {
+     "op": "fence",
+     "cyc": "flushes L0",
+     "_instr": [
+      "FENCE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ]
+    }
+   ],
+   "notes": [
+    "Flush period control is cfg0 bit 24 (DisLowCachePeriodicFlush); firmware leaves it clear.",
+    "Mechanism of the flush (access-count vs time based) is open."
+   ],
+   "sources": {
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/README.md"
+    }
+   }
+  },
+  {
+   "id": "mmio",
+   "title": "MMIO and memory-region access",
+   "lede": "Latency = mmio_lat slope (lw; andi; add chain) minus 2.125; other columns are per-op slopes less the 0.125 loop share (back-to-back loads: raw slope, loop overlaps). B = BRISC, T = TRISC0-2.",
+   "columns": [
+    {
+     "key": "target",
+     "label": "Target"
+    },
+    {
+     "key": "addr",
+     "label": "Address"
+    },
+    {
+     "key": "roles",
+     "label": "Roles"
+    },
+    {
+     "key": "lat",
+     "label": "Load latency",
+     "unit": "cyc"
+    },
+    {
+     "key": "ldtput",
+     "label": "Back-to-back load",
+     "unit": "cyc/load"
+    },
+    {
+     "key": "st",
+     "label": "Store",
+     "unit": "cyc/store"
+    },
+    {
+     "key": "rw",
+     "label": "sw+lw+addi",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "target": "wall clock",
+     "addr": "0xFFB121F0",
+     "roles": "all",
+     "lat": 7,
+     "ldtput": 1.5,
+     "st": "-",
+     "rw": "-",
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "NIU NODE_ID NoC0 / NoC1",
+     "addr": "0xFFB20148 / 0xFFB30148",
+     "roles": "all",
+     "lat": 7,
+     "ldtput": 1.5,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "NIU status counter",
+     "addr": "0xFFB20200",
+     "roles": "all",
+     "lat": 7,
+     "ldtput": 1.5,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "NoC0 cmd buffer 3 TARG_LO",
+     "addr": "0xFFB21800",
+     "roles": "all",
+     "lat": 7,
+     "ldtput": 1.5,
+     "st": 1,
+     "rw": 10,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "overlay stream 39 reg 8",
+     "addr": "0xFFB67020",
+     "roles": "all",
+     "lat": 7,
+     "ldtput": 1.5,
+     "st": 1,
+     "rw": 10,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "TDMA_CLK_GATE_EN",
+     "addr": "0xFFB11024",
+     "roles": "B, T",
+     "lat": 4,
+     "ldtput": 1,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "Tensix config word 100",
+     "addr": "0xFFEF0190",
+     "roles": "B, T",
+     "lat": 4,
+     "ldtput": 1,
+     "st": 1,
+     "rw": 7,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "Tensix GPR 63",
+     "addr": "0xFFE000FC",
+     "roles": "B, T",
+     "lat": 4,
+     "ldtput": 1,
+     "st": 1,
+     "rw": 7,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "PC_BUF CoprocessorDoneCheck (thread idle)",
+     "addr": "0xFFE80004",
+     "roles": "T",
+     "lat": 3,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ],
+     "_note": "no burst form: the ISA documents a hang for overlapping loads"
+    },
+    {
+     "target": "MOPExpanderDoneCheck",
+     "addr": "0xFFE80008",
+     "roles": "T",
+     "lat": 3,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "Tensix semaphore 0",
+     "addr": "0xFFE80020",
+     "roles": "T",
+     "lat": 3,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "PC_BUF sync, store (discarded)",
+     "addr": "0xFFE80004",
+     "roles": "T",
+     "st": 1,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "own local RAM",
+     "addr": "LOCAL",
+     "roles": "all",
+     "lat": 2,
+     "ldtput": 1,
+     "st": 1,
+     "rw": "5 (TRISC2 6)",
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "target": "own local RAM, slow alias",
+     "addr": "LOCAL_SLOW",
+     "roles": "all",
+     "lat": 8,
+     "ldtput": 4,
+     "st": 1,
+     "rw": 11,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ],
+     "_note": "RISCV.md says 9 and '1 per load elsewhere'; raw slopes give 8 and 4"
+    },
+    {
+     "target": "L1 scratch (L0 hit)",
+     "addr": "L1",
+     "roles": "all",
+     "lat": 2,
+     "ldtput": "1.02",
+     "st": 1,
+     "rw": 16,
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ],
+     "_note": "rw = store, then a load that must wait for the drain"
+    }
+   ],
+   "notes": [
+    "sw+lw+addi to the same word = latency + 3, i.e. 1 more than the plain store, load and add.",
+    "PC_BUF FIFO pops, mailboxes and the PCBuf B side block until another core acts and were not measured."
+   ],
+   "sources": {
+    "fw3-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "stores",
+   "title": "Stores and the L1 store queue",
+   "lede": "16 stores per iteration; cost per store. All roles within 0.03 cycle (BRISC/NCRISC/TRISC0 5.03 vs TRISC1/2 5.00 on strided L1).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operation"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "slope",
+     "label": "Raw slope",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "sw same word, or 4 words of one line",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "store_l1_same, store_l1_coalesced",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "sequential / reverse sw, sh, sb filling whole 16 B blocks",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "st-seq64, st-rev64, st-seqhalf, st-seqbyte",
+     "_instr": [
+      "SW",
+      "SH",
+      "SB"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "one store per 16 B block (stride 16, 64, 128)",
+     "cyc": 5,
+     "slope": "5.00-5.03",
+     "case": "st-stride16/64/128",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "loop overhead hidden under the queue"
+    },
+    {
+     "op": "stride 16 with 1 or 2 ALU ops per store",
+     "cyc": 5,
+     "slope": "5.00-5.03",
+     "case": "st-stride16-gap1/gap2",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "ALU hidden"
+    },
+    {
+     "op": "stride 16 with 4 ALU ops per store",
+     "cyc": "6 per sw + 4 addi",
+     "slope": 6.125,
+     "case": "st-stride16-gap4",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "two words of one block, alternating",
+     "cyc": 6,
+     "slope": 6,
+     "case": "st-alt8",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "2 stores per block",
+     "cyc": 5.5,
+     "slope": "5.50-5.55",
+     "case": "st-pairs16",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "local RAM, same word or sequential",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "st-local-same, st-local-seq",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "L1 strided stores interleaved with local stores",
+     "cyc": 2.5,
+     "slope": "2.50-2.52",
+     "case": "st-mixed-l1-local",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "average over both kinds: local stores hide under the L1 queue"
+    },
+    {
+     "op": "MMIO store (NIU, overlay, cfg, GPR, slow alias)",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "mmio_st-*",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    }
+   ],
+   "sources": {
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fw3-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "fence",
+   "title": "Fences and store-to-load ordering",
+   "lede": "Rows with a fence are cycles per (access + fence) group; per-pair rows are per (sw + lw).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operation"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "slope",
+     "label": "Raw slope",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "fence, nothing outstanding",
+     "cyc": 4,
+     "slope": 4.125,
+     "case": "fence",
+     "_instr": [
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "fence with DisCsrSync",
+     "cyc": 4,
+     "slope": 4.0,
+     "case": "fence-nosync",
+     "_instr": [
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "sw L1 + fence",
+     "cyc": 10.25,
+     "case": "fe-st_l1",
+     "_instr": [
+      "SW",
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "4 sequential sw L1 + fence",
+     "cyc": 13.5,
+     "case": "fe-st4seq_l1",
+     "_instr": [
+      "SW",
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "4 strided sw L1 + fence",
+     "cyc": "20.0-20.1",
+     "case": "fe-st4stride_l1",
+     "_instr": [
+      "SW",
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "sw local / NIU / Tensix cfg + fence",
+     "cyc": 9.25,
+     "case": "fe-st_local, fe-st_niu, fe-st_cfg",
+     "_instr": [
+      "SW",
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "TRISC2 local: 10.25"
+    },
+    {
+     "op": "lw L1 + fence",
+     "cyc": 12.25,
+     "case": "fe-ld_l1",
+     "_instr": [
+      "LW",
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "lw wall clock + fence",
+     "cyc": 11.25,
+     "case": "fe-ld_wall",
+     "_instr": [
+      "LW",
+      "FENCE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "op": "sw, then dependent lw with no byte overlap (other or same line)",
+     "cyc": "2.47 per pair",
+     "case": "stld-bypass, stld-sameline",
+     "_instr": [
+      "SW",
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "the load bypasses the store queue"
+    },
+    {
+     "op": "sw, then lw of the same L1 word",
+     "cyc": "15.0 per pair",
+     "case": "stld-overlap",
+     "_instr": [
+      "SW",
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "the load waits for the drain"
+    },
+    {
+     "op": "sw, then lw of the same local-RAM word",
+     "cyc": "4.06 per pair",
+     "case": "stld-overlap-local",
+     "_instr": [
+      "SW",
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "TRISC2 5.06"
+    },
+    {
+     "op": "non-overlapping sw + lw with DisLdBufByp",
+     "cyc": "19.4 per pair",
+     "case": "ldbuf_bypass_off",
+     "_instr": [
+      "SW",
+      "LW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "not used by firmware"
+    }
+   ],
+   "notes": [
+    "A fence waits for the store queue and in-flight loads; it does not guarantee a NoC write has landed (ISA doc)."
+   ],
+   "sources": {
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/README.md"
+    }
+   }
+  },
+  {
+   "id": "branch",
+   "title": "Branches, jumps, calls",
+   "lede": "Per iteration = 16 body slots + 2-cycle loop; BRISC and TRISC1 identical, fresh tile boot per case.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Form"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "iter",
+     "label": "Per iteration",
+     "unit": "cyc"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "taken branch over one instruction, predicted",
+     "cyc": 1,
+     "iter": 18,
+     "case": "br_taken_skip",
+     "_instr": [
+      "BEQ"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "taken branch to pc+4",
+     "cyc": 1,
+     "iter": 18,
+     "case": "br_taken_next",
+     "_instr": [
+      "BEQ"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "not-taken branch",
+     "cyc": 1,
+     "iter": 18,
+     "case": "br_nottaken",
+     "_instr": [
+      "BNE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "jal skip / next",
+     "cyc": 1,
+     "iter": 18,
+     "case": "jal_skip, jal_next",
+     "_instr": [
+      "JAL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "auipc + jalr (fixed target)",
+     "cyc": "1 + 1",
+     "iter": 18,
+     "case": "jalr_next, jalr_skip",
+     "_instr": [
+      "AUIPC",
+      "JALR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "1-8 taken or not-taken branches in 16 slots",
+     "cyc": 1,
+     "iter": 18,
+     "case": "bd_taken-k*, bd_nottaken-k*",
+     "_instr": [
+      "BEQ",
+      "BNE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ],
+     "_note": "no fetch bubble from taken-branch density"
+    },
+    {
+     "op": "jal to a private leaf (addi; ret)",
+     "cyc": "3 per call",
+     "iter": 50,
+     "case": "call_ret_private",
+     "_instr": [
+      "JAL",
+      "JALR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ],
+     "_note": "jal, addi, ret 1 each"
+    },
+    {
+     "op": "16 call sites to one shared leaf",
+     "cyc": "10.75 per call",
+     "iter": 174,
+     "case": "call_ret_shared",
+     "_instr": [
+      "JAL",
+      "JALR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "mispredicted ret (shared leaf)",
+     "cyc": "+7.75",
+     "case": "(174 - 50) / 16",
+     "_instr": [
+      "JALR"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "iso"
+     ],
+     "_note": "no return-address stack; costs more than the 4 of a branch mispredict"
+    },
+    {
+     "op": "one call per 16 slots",
+     "iter": 20,
+     "case": "call_ret_one",
+     "_instr": [
+      "JAL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    }
+   ],
+   "sources": {
+    "iso": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-branch-isolated-card1.jsonl.gz"
+     ],
+     "cases": "branch group, fresh tile boot per case (brisc, trisc1)",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "predictor",
+   "title": "Branch predictor",
+   "lede": "Mispredicts per iteration = (measured - perfectly predicted cycles) / 4.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Behaviour"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "mispredict penalty",
+     "val": "4 cyc",
+     "case": "empty-disbp (6 vs 2 per iteration)",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "model",
+     "val": "1 bit (last outcome) per branch PC, no global history",
+     "_ev": "hyp",
+     "_src": [
+      "iso",
+      "bpfit"
+     ],
+     "_note": "every rotate pattern and counter pattern fits it"
+    },
+    {
+     "op": "direction alternates every iteration (bp1-alt)",
+     "val": "1.0 mispredict / iter",
+     "case": "bp1-alt 22.5 vs 18.5",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "period 4 / 8 / 16 / 32 patterns, one branch",
+     "val": "0.5 / 0.25 / 0.125 / 0.0625 per iter",
+     "case": "bp1-p4, -p8, -p16, -p32",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ],
+     "_note": "= 2 mispredicts per direction change pair"
+    },
+    {
+     "op": "15 branches with the same pattern",
+     "val": "15x the single-branch count",
+     "case": "bp15-alt 85.5, -p4 55.5, -p8 40.5",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "counter-driven run length K = 2..8",
+     "val": "2.0 mispredicts per period",
+     "case": "bpk-rare-K*, bpk-often-K*",
+     "_ev": "meas",
+     "_src": [
+      "bpfit"
+     ]
+    },
+    {
+     "op": "run length K = 16, 32, 64",
+     "val": "2.25 per period",
+     "case": "bpk-*-K16/32/64",
+     "_ev": "meas",
+     "_src": [
+      "bpfit"
+     ],
+     "_note": "1 extra cycle per period over the 2-mispredict model; unexplained"
+    },
+    {
+     "op": "inner loop of L >= 2 iterations entered each time",
+     "val": "2 mispredicts (8 cyc) per entry",
+     "case": "bp_inner-L2..L16",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ],
+     "_note": "L=1 (never taken) costs none"
+    },
+    {
+     "op": "taken and not-taken branch 4-260 B apart",
+     "val": "no aliasing",
+     "case": "bpa-d1..d65 (73 cyc = 1/instr)",
+     "_ev": "meas",
+     "_src": [
+      "bpfit"
+     ]
+    },
+    {
+     "op": "indirect jalr alternating two targets",
+     "val": "+4 per jump",
+     "case": "bpk-jalr-alt 10.5 vs 6.5 avg of const12/const16",
+     "_instr": [
+      "JALR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "bpfit"
+     ]
+    },
+    {
+     "op": "DisBp (cfg0 bit 1): static not-taken",
+     "val": "+4 per taken branch",
+     "case": "br_taken_skip-disbp 86, jal_next-disbp 86, br_nottaken-disbp 22",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "DisBp, call + private ret",
+     "val": "+8 per call",
+     "case": "call_ret_private-disbp 182 vs 50",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ]
+    },
+    {
+     "op": "cfg0 BpHistSel (bits 26-27, undocumented) = 1/2/3",
+     "val": "changes timing, unmodelled",
+     "case": "bp15-*-histsel*",
+     "_ev": "meas",
+     "_src": [
+      "iso"
+     ],
+     "_note": "not used by firmware"
+    }
+   ],
+   "notes": [
+    "A launch with DisBp set leaves stale predictor state costing about +4 per loop iteration for the next kernel or two; use branch-isolated results (fresh boot per case).",
+    "Firmware never sets DisBp, so real kernels are unaffected."
+   ],
+   "sources": {
+    "bpfit": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-bpfit-card1.jsonl.gz"
+     ],
+     "cases": "bpfit group (brisc, trisc1)",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "iso": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-branch-isolated-card1.jsonl.gz"
+     ],
+     "cases": "branch group, fresh tile boot per case (brisc, trisc1)",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "fetch-steady",
+   "title": "Instruction fetch, steady state",
+   "lede": "Straight-line body of n instructions in a counted loop, 4/8/16 passes, 5 launches per point; steady = slope per pass.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Body"
+    },
+    {
+     "key": "val",
+     "label": "Per instruction",
+     "unit": "cyc"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "straight-line addi loop, n = 32-512, every role",
+     "val": "1.00",
+     "case": "icache-<role>-addi-n32..n512",
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ],
+     "_note": "old ~1.5% knee above 128 is gone with prefetch 0x11F"
+    },
+    {
+     "op": "straight-line addi loop, n = 1024",
+     "val": "1.006-1.012",
+     "case": "icache-<role>-addi-n1024",
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "op": "1024-instruction loop under NoC / unpacker L1 traffic",
+     "val": "1.006-1.008",
+     "case": "l1lat-fetch-{ncrisc,trisc1}-*",
+     "_ev": "meas",
+     "_src": [
+      "l1lat"
+     ],
+     "_note": "traffic has no effect"
+    },
+    {
+     "op": ".ttinsn SFPNOP (TRISC1) / TTNOP (TRISC0), n <= 128",
+     "val": "n per pass",
+     "case": "icache-trisc1-sfpnop-*, icache-trisc0-ttnop-*",
+     "_instr": [
+      "SFPNOP",
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ],
+     "_note": "addi/bnez hidden by fusion"
+    },
+    {
+     "op": "same, n >= 160",
+     "val": "n + 2 per pass",
+     "case": "icache-trisc1-sfpnop-n160.., icache-trisc0-ttnop-n160..",
+     "_instr": [
+      "SFPNOP",
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ],
+     "_note": "loop overhead no longer hidden"
+    },
+    {
+     "op": "prefetch control (Tensix cfg reg 208)",
+     "val": "0x11F, written at boot and after every launch",
+     "_ev": "doc",
+     "_src": [
+      "fw"
+     ],
+     "_note": "NCRISC cannot read or write it"
+    },
+    {
+     "op": "I-cache capacity / knee",
+     "val": "not seen up to 512 instructions",
+     "_ev": "open"
+    },
+    {
+     "op": "fetch with prefetch off",
+     "val": "not measured on current firmware",
+     "_ev": "open"
+    }
+   ],
+   "sources": {
+    "fw": {
+     "doc": "blackhole-py fw/hw.h (configure_csr, reset_tensix: RISC_PREFETCH_CTRL = 0x11F)"
+    },
+    "icache": {
+     "probe": [
+      "probes/k_icache.c"
+     ],
+     "driver": "probes/icache.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-icache-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "l1lat": {
+     "probe": [
+      "probes/k_l1chase.c"
+     ],
+     "driver": "probes/riscsync.py",
+     "results": [
+      "results/sync/2026-11-18-riscsync-card1.jsonl.gz"
+     ],
+     "cases": "-k l1lat",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "fetch-cold-loop",
+   "title": "Cold first pass of a loop",
+   "lede": "Extra cycles of the first pass over a steady pass (intercept of the 4/8/16-pass fit), straight-line body of n instructions; the I-cache is cold at each launch.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "n"
+    },
+    {
+     "key": "b",
+     "label": "BRISC",
+     "unit": "cyc"
+    },
+    {
+     "key": "nc",
+     "label": "NCRISC",
+     "unit": "cyc"
+    },
+    {
+     "key": "t0",
+     "label": "TRISC0",
+     "unit": "cyc"
+    },
+    {
+     "key": "t1",
+     "label": "TRISC1",
+     "unit": "cyc"
+    },
+    {
+     "key": "t2",
+     "label": "TRISC2",
+     "unit": "cyc"
+    },
+    {
+     "key": "sfp",
+     "label": "TRISC1 SFPNOP",
+     "unit": "cyc"
+    },
+    {
+     "key": "ttn",
+     "label": "TRISC0 TTNOP",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "n": 32,
+     "b": 27.6,
+     "nc": 32.0,
+     "t0": 24.0,
+     "t1": 24.0,
+     "t2": 24.0,
+     "sfp": 32.0,
+     "ttn": 22.5,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 64,
+     "b": 23.5,
+     "nc": 42.0,
+     "t0": 24.0,
+     "t1": 28.0,
+     "t2": 24.0,
+     "sfp": 36.0,
+     "ttn": 35.5,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 96,
+     "b": 31.6,
+     "nc": 38.2,
+     "t0": 26.5,
+     "t1": 29.0,
+     "t2": 29.0,
+     "sfp": 37.0,
+     "ttn": 31.1,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 120,
+     "b": 42.5,
+     "nc": 47.0,
+     "t0": 29.0,
+     "t1": 33.0,
+     "t2": 29.0,
+     "sfp": 43.8,
+     "ttn": 40.0,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 128,
+     "b": 46.6,
+     "nc": 48.0,
+     "t0": 29.0,
+     "t1": 33.0,
+     "t2": 29.0,
+     "sfp": 37.0,
+     "ttn": 40.0,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 160,
+     "b": 44.5,
+     "nc": 53.0,
+     "t0": 35.0,
+     "t1": 38.0,
+     "t2": 35.0,
+     "sfp": 40.0,
+     "ttn": 48.0,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 256,
+     "b": 53.5,
+     "nc": 66.0,
+     "t0": 44.6,
+     "t1": 48.0,
+     "t2": 45.0,
+     "sfp": 50.0,
+     "ttn": 60.0,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 480,
+     "b": 83.9,
+     "nc": 102.6,
+     "t0": 77.0,
+     "t1": 78.0,
+     "t2": 77.0,
+     "sfp": 82.0,
+     "ttn": 96.0,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 512,
+     "b": 121.4,
+     "nc": 98.9,
+     "t0": 77.0,
+     "t1": 78.0,
+     "t2": 77.0,
+     "sfp": 82.0,
+     "ttn": 96.0,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": 1024,
+     "b": 168.1,
+     "nc": 206.6,
+     "t0": 162.2,
+     "t1": 146.2,
+     "t2": 162.6,
+     "sfp": 160.0,
+     "ttn": 170.6,
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ]
+    },
+    {
+     "n": "fit",
+     "b": "-",
+     "nc": "-",
+     "t0": "≈ 24-33 + 0.1 n",
+     "t1": "≈ 24-33 + 0.1 n",
+     "t2": "≈ 24-33 + 0.1 n",
+     "_ev": "derived",
+     "_src": [
+      "icache"
+     ],
+     "_note": "TRISC fit from notes/SFPU.md; BRISC/NCRISC scatter more"
+    }
+   ],
+   "sources": {
+    "icache": {
+     "probe": [
+      "probes/k_icache.c"
+     ],
+     "driver": "probes/icache.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-icache-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "fetch-cold-line",
+   "title": "Cold straight-line fetch and line refill",
+   "lede": "One cold image of n words + ret per launch, median of 11 launches, stamp overhead removed; 'fenced' replaces every 8th addi with a fence. Card 0.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Image"
+    },
+    {
+     "key": "b",
+     "label": "BRISC",
+     "unit": "cyc"
+    },
+    {
+     "key": "nc",
+     "label": "NCRISC",
+     "unit": "cyc"
+    },
+    {
+     "key": "t0",
+     "label": "TRISC0",
+     "unit": "cyc"
+    },
+    {
+     "key": "t1",
+     "label": "TRISC1",
+     "unit": "cyc"
+    },
+    {
+     "key": "t2",
+     "label": "TRISC2",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "32 addi",
+     "b": 42,
+     "nc": 41,
+     "t0": 40,
+     "t1": 36,
+     "t2": 38,
+     "_ev": "meas",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "op": "32 fenced",
+     "b": 45,
+     "nc": 45,
+     "t0": 44,
+     "t1": 45,
+     "t2": 44,
+     "_ev": "meas",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "op": "128 addi",
+     "b": 158,
+     "nc": 161,
+     "t0": 154,
+     "t1": 155,
+     "t2": 156,
+     "_ev": "meas",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "op": "128 fenced",
+     "b": 177,
+     "nc": 177,
+     "t0": 176,
+     "t1": 180,
+     "t2": 179,
+     "_ev": "meas",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "op": "512 addi",
+     "b": 600,
+     "nc": 639,
+     "t0": 602,
+     "t1": 593,
+     "t2": 607,
+     "_ev": "meas",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "op": "512 fenced",
+     "b": 705,
+     "nc": 705,
+     "t0": 704,
+     "t1": 706,
+     "t2": 714,
+     "_ev": "meas",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "op": "16 B line refill interval, (t512 - t32) / 120 lines",
+     "b": 4.65,
+     "nc": 4.98,
+     "t0": 4.68,
+     "t1": 4.64,
+     "t2": 4.74,
+     "_ev": "derived",
+     "_src": [
+      "fetch0"
+     ],
+     "_note": "≈ 1.17 cyc/instr (NCRISC 1.25) when fetch-bound"
+    },
+    {
+     "op": "fenced: 7 addi + 1 fence per 8 words",
+     "b": "704 = 448 + 64 x 4",
+     "nc": "",
+     "t0": "",
+     "t1": "",
+     "t2": "",
+     "_ev": "derived",
+     "_src": [
+      "fetch0"
+     ],
+     "_note": "fence stalls let fetch catch up: no fetch cost visible"
+    }
+   ],
+   "notes": [
+    "The removed simulator charged 14/3 cyc per line (5 on NCRISC) with up to 8 lines prefetched during stalls; these medians are its source."
+   ],
+   "sources": {
+    "fetch0": {
+     "probe": [
+      "probes/unit_busy.py"
+     ],
+     "driver": "probes/unit_busy.py",
+     "results": [
+      "results/riscv/2026-11-19-instruction-fetch-card0.jsonl.gz"
+     ],
+     "cases": "--fetch: fetch-<role>-<n>-{addi,fenced}, one cold image per launch, 11 launches, blank-stamp corrected",
+     "card": 0,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "fetch-jump",
+   "title": "Cold taken jumps",
+   "lede": "24 jal, each to the next jal d words ahead (addi filler never executed), then ret; whole image cold; median of 11 launches, card 0. d = 1 is the no-skip control.",
+   "columns": [
+    {
+     "key": "d",
+     "label": "Jump distance",
+     "unit": "words"
+    },
+    {
+     "key": "b",
+     "label": "BRISC",
+     "unit": "cyc"
+    },
+    {
+     "key": "nc",
+     "label": "NCRISC",
+     "unit": "cyc"
+    },
+    {
+     "key": "t0",
+     "label": "TRISC0",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "d": 1,
+     "b": 39,
+     "nc": 40,
+     "t0": 39,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ]
+    },
+    {
+     "d": 3,
+     "b": 87,
+     "nc": 87,
+     "t0": 77,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ]
+    },
+    {
+     "d": 4,
+     "b": 133,
+     "nc": 133,
+     "t0": 119,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ],
+     "_note": "bimodal across launches"
+    },
+    {
+     "d": 7,
+     "b": 116,
+     "nc": 117,
+     "t0": 110,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ]
+    },
+    {
+     "d": 8,
+     "b": 215,
+     "nc": 189,
+     "t0": 113,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ],
+     "_note": "bimodal across launches"
+    },
+    {
+     "d": 12,
+     "b": 299,
+     "nc": 241,
+     "t0": 274,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ],
+     "_note": "bimodal across launches"
+    },
+    {
+     "d": 16,
+     "b": 359,
+     "nc": 360,
+     "t0": 361,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ]
+    },
+    {
+     "d": 17,
+     "b": 118,
+     "nc": 117,
+     "t0": 116,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ],
+     "_note": "first 1-3 launches ~300-375, then ~117"
+    },
+    {
+     "d": 32,
+     "b": 366,
+     "nc": 362,
+     "t0": 361,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ]
+    },
+    {
+     "d": 33,
+     "b": 117,
+     "nc": 117,
+     "t0": 117,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ],
+     "_note": "first 1-3 launches ~300-375, then ~117"
+    },
+    {
+     "d": 48,
+     "b": 355,
+     "nc": 362,
+     "t0": 370,
+     "_ev": "meas",
+     "_src": [
+      "jump0"
+     ]
+    },
+    {
+     "d": ">= 16 (plateau)",
+     "b": "≈ 15 per jump",
+     "nc": "≈ 15 per jump",
+     "t0": "≈ 15 per jump",
+     "_ev": "derived",
+     "_src": [
+      "jump0"
+     ],
+     "_note": "~360 / 24 jumps, independent of distance"
+    },
+    {
+     "d": "repeat-launch speedup",
+     "b": "?",
+     "nc": "?",
+     "t0": "?",
+     "_ev": "open",
+     "_note": "d = 17, 33 get faster after a few launches though the I-cache is invalidated per launch"
+    }
+   ],
+   "sources": {
+    "jump0": {
+     "probe": [
+      "probes/unit_busy.py"
+     ],
+     "driver": "probes/unit_busy.py",
+     "results": [
+      "results/riscv/2026-11-19-branch-fetch-card0.jsonl.gz",
+      "results/riscv/2026-11-19-branch-fetch-holdout-card0.jsonl.gz"
+     ],
+     "cases": "--branch-fetch: fetch-jump-<role>-<distance>, 24 jal + ret",
+     "card": 0,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "tensix-push",
+   "title": "Tensix instruction push from TRISC",
+   "lede": "16 pushes per iteration; cost per pushed instruction. NCRISC cannot push.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Operation"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    },
+    {
+     "key": "slope",
+     "label": "Raw slope",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "sw of TTNOP to INSTRN_BUF (0xFFE40000)",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "mmio_st-instrn_buf",
+     "_instr": [
+      "SW"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "op": "same, timed until the thread has executed them",
+     "cyc": 1,
+     "slope": 1.125,
+     "case": "mmio_st-instrn_buf-drain",
+     "_instr": [
+      "SW",
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ],
+     "_note": "drain via PC_BUF sync load after the loop"
+    },
+    {
+     "op": ".ttinsn TTNOP (inline word, fused)",
+     "cyc": 1,
+     "slope": 1.0,
+     "case": "mmio_st-ttinsn",
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ],
+     "_note": "loop overhead hidden"
+    },
+    {
+     "op": "fusion",
+     "cyc": "up to 4 adjacent inline words per RISC cycle",
+     "_ev": "doc",
+     "_src": [
+      "isa-push"
+     ],
+     "_note": "on when cfg0 bit 18 (DisTriscCache) is clear: TRISCs only"
+    },
+    {
+     "op": "frontend dequeue",
+     "cyc": "1 instr / thread / cycle",
+     "_ev": "doc",
+     "_src": [
+      "isa-push"
+     ]
+    },
+    {
+     "op": "FIFO",
+     "cyc": "32 entries, accepts more only at <= 28",
+     "_ev": "doc",
+     "_src": [
+      "isa-push"
+     ]
+    },
+    {
+     "op": "inline encoding",
+     "cyc": "Tensix word rotated left by 2 (low bits != 0b11)",
+     "_ev": "doc",
+     "_src": [
+      "isa-push"
+     ]
+    },
+    {
+     "op": "BRISC push",
+     "cyc": "0xFFE40000 / 50000 / 60000 to T0 / T1 / T2, bypasses MOP",
+     "_ev": "doc",
+     "_src": [
+      "isa-push"
+     ]
+    },
+    {
+     "op": "BRISC push timing; .ttinsn with fusion off",
+     "_ev": "open"
+    }
+   ],
+   "sources": {
+    "fw3-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa-push": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/PushTensixInstruction.md"
+    }
+   }
+  },
+  {
+   "id": "roles",
+   "title": "Per-role differences",
+   "lede": "Every other row in this area is identical on all five roles (within 0.02 cycle).",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    },
+    {
+     "key": "b",
+     "label": "BRISC"
+    },
+    {
+     "key": "nc",
+     "label": "NCRISC"
+    },
+    {
+     "key": "t0",
+     "label": "TRISC0"
+    },
+    {
+     "key": "t1",
+     "label": "TRISC1"
+    },
+    {
+     "key": "t2",
+     "label": "TRISC2"
+    }
+   ],
+   "rows": [
+    {
+     "item": "cfg0 at kernel entry",
+     "b": "0x60000",
+     "nc": "0x60000",
+     "t0": "0x20000",
+     "t1": "0x20000",
+     "t2": "0x20000",
+     "_ev": "meas",
+     "_src": [
+      "icache"
+     ],
+     "_note": "bit 18 set on BRISC/NCRISC (no fusion)"
+    },
+    {
+     "item": "Tensix cfg / GPR / TDMA access",
+     "b": "yes",
+     "nc": "no",
+     "t0": "yes",
+     "t1": "yes",
+     "t2": "yes",
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "item": "PC_BUF / semaphores / 0xbc0 CSR",
+     "b": "no",
+     "nc": "no",
+     "t0": "yes",
+     "t1": "yes",
+     "t2": "yes",
+     "_ev": "meas",
+     "_src": [
+      "fw3-mmio"
+     ]
+    },
+    {
+     "item": "local-RAM store, then fence / same-word load",
+     "b": "9.25 / 4.06",
+     "nc": "9.25 / 4.06",
+     "t0": "9.25 / 4.06",
+     "t1": "9.25 / 4.06",
+     "t2": "10.25 / 5.06",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ],
+     "_note": "TRISC2 local RAM +1"
+    },
+    {
+     "item": "L1 strided store / L1 miss",
+     "b": "5.03 / 8.017",
+     "nc": "5.03 / 8.017",
+     "t0": "5.03 / 8.017",
+     "t1": "5.00 / 8.000",
+     "t2": "5.00 / 8.000",
+     "_ev": "meas",
+     "_src": [
+      "fw3"
+     ]
+    },
+    {
+     "item": "cold line refill",
+     "b": 4.65,
+     "nc": 4.98,
+     "t0": 4.68,
+     "t1": 4.64,
+     "t2": 4.74,
+     "_ev": "derived",
+     "_src": [
+      "fetch0"
+     ]
+    },
+    {
+     "item": "RISC-V vector unit (128-bit)",
+     "b": "no",
+     "nc": "no",
+     "t0": "no",
+     "t1": "no",
+     "t2": "yes",
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_note": "not measured"
+    }
+   ],
+   "sources": {
+    "fetch0": {
+     "probe": [
+      "probes/unit_busy.py"
+     ],
+     "driver": "probes/unit_busy.py",
+     "results": [
+      "results/riscv/2026-11-19-instruction-fetch-card0.jsonl.gz"
+     ],
+     "cases": "--fetch: fetch-<role>-<n>-{addi,fenced}, one cold image per launch, 11 launches, blank-stamp corrected",
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "fw3": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fw3-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "icache": {
+     "probe": [
+      "probes/k_icache.c"
+     ],
+     "driver": "probes/icache.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-icache-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/BabyRISCV/README.md"
+    }
+   }
+  },
+  {
+   "id": "noc-issue",
+   "title": "NoC command issue loop (RISC side)",
+   "lede": "BRISC, 256 commands, NoC0; the interval is the same for 64 B / 2 KiB posted, non-posted and read. NoC-side behaviour is in the NoC area.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Per command"
+    },
+    {
+     "key": "cyc",
+     "label": "Interval",
+     "unit": "cyc"
+    },
+    {
+     "key": "case",
+     "label": "Case"
+    }
+   ],
+   "rows": [
+    {
+     "op": "ready poll, clock read, CMD_CTRL store",
+     "cyc": 41,
+     "case": "issue-*-fence_none-regs0-poll0-buf1 (41.0-41.1)",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "op": "+ rewrite target lo and coordinate",
+     "cyc": 48,
+     "case": "fence_none-regs1",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "op": "fence before and after the strobe",
+     "cyc": 49,
+     "case": "fence_both-regs0",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "op": "fences + register rewrite",
+     "cyc": 59,
+     "case": "fence_both-regs1",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "op": "busy time after the strobe, polled (fenced / unfenced)",
+     "cyc": "22 / 32",
+     "case": "*-poll1",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ]
+    },
+    {
+     "op": "2 or 4 command buffers on one NoC",
+     "cyc": "same as 1",
+     "case": "*-buf2, *-buf4",
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_note": "RISC-bound"
+    }
+   ],
+   "sources": {
+    "issue": {
+     "probe": [
+      "probes/k_issue.c"
+     ],
+     "driver": "probes/issue.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-issue-card1.jsonl.gz"
+     ],
+     "cases": "posted64-tile (all ops give the same interval)",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "open",
+   "title": "Not measured",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    },
+    {
+     "key": "why",
+     "label": "Why"
+    }
+   ],
+   "rows": [
+    {
+     "item": "Zba / Zbb ops: sh1add–sh3add, andn, clz, cpop, min, max, rev8",
+     "_ev": "open",
+     "_instr": [
+      "SH1ADD",
+      "SH2ADD",
+      "SH3ADD",
+      "ANDN",
+      "CLZ",
+      "CPOP",
+      "MIN",
+      "MAX",
+      "REV8"
+     ],
+     "why": "not timed individually; the ISA doc lists them as single-cycle EX1 ops"
+    },
+    {
+     "item": "TRISC2 vector instructions",
+     "why": "out of scope for the kernels",
+     "_ev": "open"
+    },
+    {
+     "item": "misaligned loads / stores",
+     "why": "no trap handler; a fault would hang the core",
+     "_ev": "open"
+    },
+    {
+     "item": "bursts of PC_BUF / semaphore loads; PC_BUF FIFO pops; mailboxes",
+     "why": "block until another core acts; documented hang",
+     "_ev": "open"
+    },
+    {
+     "item": "ECALL / MRET / interrupts, EBREAK",
+     "why": "special control flow",
+     "_ev": "open"
+    },
+    {
+     "item": "FP ops other than fadd/fmul/fmadd .s; half precision",
+     "why": "not probed",
+     "_ev": "open"
+    },
+    {
+     "item": "concurrent fetch by several roles",
+     "why": "card 0 notes: differs from isolated fetch, not quantified",
+     "_ev": "open"
+    }
+   ],
+   "sources": {}
+  }
+ ]
+}
