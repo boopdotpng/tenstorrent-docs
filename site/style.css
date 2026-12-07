@@ -190,6 +190,7 @@ td.note { color: var(--slate); font-size: .8rem; min-width: 12rem; max-width: 26
 .insgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; margin-top: .8rem; }
 .ins { padding: .7rem 0; border-top: 1px solid var(--rule); break-inside: avoid; }
 .ins h3 code { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.ins h3 .isa { font-size: .72rem; font-weight: 600; margin-left: .4rem; }
 .ins ul { list-style: none; margin: .35rem 0 0; padding: 0; font-size: .82rem; }
 .ins li { display: grid; gap: 0; margin: .25rem 0; }
 .ins .row { color: var(--slate); font-size: .78rem; }

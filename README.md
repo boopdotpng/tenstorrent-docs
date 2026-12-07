@@ -3,10 +3,13 @@
 Measured cycle costs for the Tenstorrent Blackhole Tensix tile (p150a): RISC-V cores, Tensix sync, unpack/pack,
 FPU, SFPU, FPU/SFPU overlap on Dst, NoC and DRAM, clocks and launch.
 
+Also the Blackhole ISA reference (`isa/`): Tensix instructions, config registers, enums, the RISC-V cores, NoC and DRAM.
+Each instruction links to its measured rows and back.
+
 **Site:** https://boopdotpng.github.io/tenstorrent-docs/
 
 ```sh
-python3 site/build.py                     # data/*.json -> site/_build/
+python3 site/build.py                     # data/*.json + isa/ -> site/_build/ (ISA page at isa/index.html)
 python3 -m http.server -d site/_build 8000
 site/deploy.sh                            # publish site/_build to the gh-pages branch
 ```
@@ -14,6 +17,7 @@ site/deploy.sh                            # publish site/_build to the gh-pages 
 | Path | What |
 |---|---|
 | `data/<area>.json` | The reference itself: one file per area, tables of rows with evidence level and source. Format: `data/SCHEMA.md` |
+| `isa/` | The ISA reference: one hand-written `index.html` (its `app.js` builds the sidebar and filter). The build copies it and adds the timing links |
 | `probes/` | The microbenchmarks. `k_*.c` run on the device (plain C + inline asm, clang rv32im); `*.py` drive them; `model.py` holds the fitted SFPU/FPU tables |
 | `results/<area>/` | Raw results, one JSON object per case (`.jsonl.gz`). `fw3-*` is the current firmware; `c-`, `l0-`, `nc64-` are earlier variants; `superseded/` holds firmware experiments |
 | `notes/` | Lab notes written while probing (FPU.md, SFPU.md, noc_findings.md, ...) |

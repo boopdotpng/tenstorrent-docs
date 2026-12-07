@@ -2016,6 +2016,1026 @@
    }
   },
   {
+   "id": "niu-fifo-issue",
+   "title": "NIU request FIFOs: RISC cycles per enqueued read",
+   "lede": "NIU_CFG_0 bit 16 on, one BRISC on (1,2), NoC0; slope of the issue loop over command count (no FIFO-full waits). Poll rows: FIFO off, wait for CMD_CTRL ready before each command.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Loop body per command"
+    },
+    {
+     "key": "cyc",
+     "label": "RISC time",
+     "unit": "cyc/cmd"
+    }
+   ],
+   "rows": [
+    {
+     "case": "FIFO, 1 initiator: CMD_CTRL store only",
+     "cyc": 3.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "n = 8 -> 16"
+    },
+    {
+     "case": "FIFO, 1 initiator: RET_LO + CMD_CTRL",
+     "cyc": 5.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "n = 8 -> 16"
+    },
+    {
+     "case": "FIFO, 1 initiator: TARG_LO + RET_LO + CMD_CTRL",
+     "cyc": 7.25,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "n = 8 -> 16"
+    },
+    {
+     "case": "same, TARG_LO loaded from an L1 table each command",
+     "cyc": 8.62,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "n = 8 -> 16"
+    },
+    {
+     "case": "FIFO, 4 initiators: CMD_CTRL only",
+     "cyc": "1.44-1.48",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "n = 16 -> 64, 128-512 B"
+    },
+    {
+     "case": "FIFO, 4 initiators: TARG_LO + RET_LO + CMD_CTRL",
+     "cyc": "8.00-8.00",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "n = 16 -> 64"
+    },
+    {
+     "case": "probe's general FIFO loop (table, credit re-read), 1 / 4 initiators",
+     "cyc": "23.75 / 18.95",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "steady state, 64 B stream"
+    },
+    {
+     "case": "poll path: ready poll, TARG_LO + RET_LO, fence, CMD_CTRL, fence",
+     "cyc": 73.06,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "steady state, 64 B stream"
+    },
+    {
+     "case": "poll path + DRAM bank coordinate per command",
+     "cyc": 89.08,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    }
+   ],
+   "notes": [
+    "CMD_BUF_AVAIL read 0x10101010 right after enabling (no stale entries) and CMD_BUF_OVFL stayed 0 in all 314 cases.",
+    "In stream cases up to 1 KiB every credit re-read found the FIFO empty: the RISC loop, not the NIU, set the rate."
+   ],
+   "sources": {
+    "nocfifo": {
+     "probe": [
+      "probes/k_nocfifo.c"
+     ],
+     "driver": "probes/nocfifo.py",
+     "results": [
+      "results/noc/2026-12-06-nocfifo-card0.jsonl.gz"
+     ],
+     "cases": "-k fast- -k drain- -k stream-",
+     "card": 0,
+     "date": "2026-12-06"
+    }
+   }
+  },
+  {
+   "id": "niu-fifo-drain",
+   "title": "NIU request FIFOs: back-to-back reads, time per request",
+   "lede": "Up to 64 reads queued (4 initiators x 16) by a tight loop; slope of completion time over n = 16..64 (2 NoCs: 32..128). When the issue column is close to the per-request column the RISC, not the NoC, is the limit.",
+   "columns": [
+    {
+     "key": "src",
+     "label": "Read source"
+    },
+    {
+     "key": "size",
+     "label": "Size",
+     "unit": "B"
+    },
+    {
+     "key": "req",
+     "label": "Per request",
+     "unit": "cyc"
+    },
+    {
+     "key": "bw",
+     "label": "Rate",
+     "unit": "B/c"
+    },
+    {
+     "key": "iss",
+     "label": "RISC issue",
+     "unit": "cyc/cmd"
+    }
+   ],
+   "rows": [
+    {
+     "src": "1 tile (2,2) L1",
+     "size": 64,
+     "req": 10.92,
+     "bw": 5.9,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile (2,2) L1",
+     "size": 128,
+     "req": 10.92,
+     "bw": 11.7,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile (2,2) L1",
+     "size": 256,
+     "req": 11.12,
+     "bw": 23.0,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile (2,2) L1",
+     "size": 512,
+     "req": 10.92,
+     "bw": 46.9,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile (2,2) L1",
+     "size": 1024,
+     "req": 18.12,
+     "bw": 56.5,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile (2,2) L1",
+     "size": 2048,
+     "req": 34.17,
+     "bw": 59.9,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint (bank 0, port 0)",
+     "size": 64,
+     "req": 16.12,
+     "bw": 4.0,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint (bank 0, port 0)",
+     "size": 128,
+     "req": 16.12,
+     "bw": 7.9,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint (bank 0, port 0)",
+     "size": 256,
+     "req": 15.71,
+     "bw": 16.3,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint (bank 0, port 0)",
+     "size": 512,
+     "req": 16.75,
+     "bw": 30.6,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint (bank 0, port 0)",
+     "size": 1024,
+     "req": 21.54,
+     "bw": 47.5,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint (bank 0, port 0)",
+     "size": 2048,
+     "req": 43.21,
+     "bw": 47.4,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks (initiator k -> bank k)",
+     "size": 64,
+     "req": 7.54,
+     "bw": 8.5,
+     "iss": 7.75,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks (initiator k -> bank k)",
+     "size": 128,
+     "req": 7.38,
+     "bw": 17.4,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks (initiator k -> bank k)",
+     "size": 256,
+     "req": 7.81,
+     "bw": 32.8,
+     "iss": 8.02,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks (initiator k -> bank k)",
+     "size": 512,
+     "req": 8.92,
+     "bw": 57.4,
+     "iss": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks (initiator k -> bank k)",
+     "size": 1024,
+     "req": 16.96,
+     "bw": 60.4,
+     "iss": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks (initiator k -> bank k)",
+     "size": 2048,
+     "req": 32.94,
+     "bw": 62.2,
+     "iss": 7.94,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles (initiator k -> tile x+k)",
+     "size": 64,
+     "req": 7.38,
+     "bw": 8.7,
+     "iss": 7.17,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles (initiator k -> tile x+k)",
+     "size": 256,
+     "req": 7.44,
+     "bw": 34.4,
+     "iss": 7.6,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles (initiator k -> tile x+k)",
+     "size": 512,
+     "req": 8.48,
+     "bw": 60.4,
+     "iss": 7.6,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles, CMD_CTRL-only issue",
+     "size": 64,
+     "req": 5.52,
+     "bw": 11.6,
+     "iss": 0.81,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles, CMD_CTRL-only issue",
+     "size": 128,
+     "req": 6.4,
+     "bw": 20.0,
+     "iss": 1.48,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles, CMD_CTRL-only issue",
+     "size": 256,
+     "req": 6.4,
+     "bw": 40.0,
+     "iss": 1.48,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 tiles, CMD_CTRL-only issue",
+     "size": 512,
+     "req": 9.1,
+     "bw": 56.2,
+     "iss": 1.48,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks, CMD_CTRL-only issue",
+     "size": 64,
+     "req": 7.65,
+     "bw": 8.4,
+     "iss": 1.04,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks, CMD_CTRL-only issue",
+     "size": 128,
+     "req": 8.44,
+     "bw": 15.2,
+     "iss": 1.44,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks, CMD_CTRL-only issue",
+     "size": 256,
+     "req": 7.6,
+     "bw": 33.7,
+     "iss": 1.44,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "4 DRAM banks, CMD_CTRL-only issue",
+     "size": 512,
+     "req": 9.06,
+     "bw": 56.5,
+     "iss": 1.44,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, NoC0 + NoC1 (4 initiators each)",
+     "size": 64,
+     "req": 7.79,
+     "bw": 8.2,
+     "iss": 7.92,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, NoC0 + NoC1 (4 initiators each)",
+     "size": 256,
+     "req": 7.72,
+     "bw": 33.2,
+     "iss": 7.96,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, NoC0 + NoC1 (4 initiators each)",
+     "size": 512,
+     "req": 7.82,
+     "bw": 65.4,
+     "iss": 7.96,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    }
+   ],
+   "notes": [
+    "One source endpoint answers one read per ~11 cycles (tile L1) or ~16 (one DRAM endpoint) up to 512 B, whatever the size.",
+    "With 4 sources the requesting NIU took 5.5-6.4 cycles per read (CMD_CTRL-only issue, 64-256 B): ~11.6 B/c at 64 B.",
+    "No gap-free 64 B stream exists on one NIU: 64 B packets need ~1 cycle of link time, the NIU needs >= 5.5 per request."
+   ],
+   "sources": {
+    "nocfifo": {
+     "probe": [
+      "probes/k_nocfifo.c"
+     ],
+     "driver": "probes/nocfifo.py",
+     "results": [
+      "results/noc/2026-12-06-nocfifo-card0.jsonl.gz"
+     ],
+     "cases": "-k drain-",
+     "card": 0,
+     "date": "2026-12-06"
+    }
+   }
+  },
+  {
+   "id": "niu-fifo-stream",
+   "title": "512 KiB read stream: poll path vs request FIFOs (general loop)",
+   "lede": "The probe's general loop (addresses from an L1 table, 4-command batches, credit re-read when spent) runs at 19-26 cycles per command, so up to 1 KiB these rates are RISC-bound; niu-fifo-drain has the NoC-side limits.",
+   "columns": [
+    {
+     "key": "src",
+     "label": "Source"
+    },
+    {
+     "key": "size",
+     "label": "Read size",
+     "unit": "B"
+    },
+    {
+     "key": "poll",
+     "label": "Poll, 1 initiator",
+     "unit": "B/c"
+    },
+    {
+     "key": "f1",
+     "label": "FIFO, 1 initiator",
+     "unit": "B/c"
+    },
+    {
+     "key": "f4",
+     "label": "FIFO, 4 initiators",
+     "unit": "B/c"
+    }
+   ],
+   "rows": [
+    {
+     "src": "1 tile L1",
+     "size": 64,
+     "poll": 0.88,
+     "f1": 2.69,
+     "f4": 3.37,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "size": 128,
+     "poll": 1.75,
+     "f1": 5.37,
+     "f4": 6.72,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "size": 256,
+     "poll": 3.5,
+     "f1": 10.69,
+     "f4": 13.37,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "size": 512,
+     "poll": 6.98,
+     "f1": 21.21,
+     "f4": 26.48,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "size": 1024,
+     "poll": 13.91,
+     "f1": 41.62,
+     "f4": 51.56,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "size": 2048,
+     "poll": 27.57,
+     "f1": 56.77,
+     "f4": 56.85,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint",
+     "size": 64,
+     "poll": 0.88,
+     "f1": 2.69,
+     "f4": 3.36,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint",
+     "size": 128,
+     "poll": 1.75,
+     "f1": 5.36,
+     "f4": 6.7,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint",
+     "size": 256,
+     "poll": 3.49,
+     "f1": 10.64,
+     "f4": 13.26,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint",
+     "size": 512,
+     "poll": 6.96,
+     "f1": 20.99,
+     "f4": 26.07,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint",
+     "size": 1024,
+     "poll": 13.81,
+     "f1": 40.64,
+     "f4": 44.11,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM endpoint",
+     "size": 2048,
+     "poll": 27.2,
+     "f1": 44.34,
+     "f4": 44.34,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, page = size, 8 banks round-robin",
+     "size": 64,
+     "poll": 0.72,
+     "f1": 2.45,
+     "f4": 3.01,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, page = size, 8 banks round-robin",
+     "size": 128,
+     "poll": 1.43,
+     "f1": 4.89,
+     "f4": 6.0,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, page = size, 8 banks round-robin",
+     "size": 256,
+     "poll": 2.87,
+     "f1": 9.73,
+     "f4": 11.91,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, page = size, 8 banks round-robin",
+     "size": 512,
+     "poll": 5.71,
+     "f1": 19.23,
+     "f4": 23.49,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, page = size, 8 banks round-robin",
+     "size": 1024,
+     "poll": 11.36,
+     "f1": 37.51,
+     "f4": 45.63,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, page = size, 8 banks round-robin",
+     "size": 2048,
+     "poll": 22.43,
+     "f1": 56.88,
+     "f4": 56.91,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, one RISC on NoC0 + NoC1 (FIFO, 1 / 4 initiators per NoC)",
+     "size": 64,
+     "poll": "",
+     "f1": 3.01,
+     "f4": 3.91,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, one RISC on NoC0 + NoC1 (FIFO, 1 / 4 initiators per NoC)",
+     "size": 1024,
+     "poll": "",
+     "f1": 46.43,
+     "f4": 59.43,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, BRISC NoC0 + NCRISC NoC1 (sum)",
+     "size": 64,
+     "poll": 1.76,
+     "f1": "",
+     "f4": 6.73,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile, BRISC NoC0 + NCRISC NoC1 (sum)",
+     "size": 1024,
+     "poll": 27.81,
+     "f1": "",
+     "f4": 102.92,
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    }
+   ],
+   "sources": {
+    "nocfifo": {
+     "probe": [
+      "probes/k_nocfifo.c"
+     ],
+     "driver": "probes/nocfifo.py",
+     "results": [
+      "results/noc/2026-12-06-nocfifo-card0.jsonl.gz"
+     ],
+     "cases": "-k stream- -k nocs-",
+     "card": 0,
+     "date": "2026-12-06"
+    }
+   }
+  },
+  {
+   "id": "noc-tilize",
+   "title": "NoC-side tilize: 16 row reads per 16x16 fp32 tile",
+   "lede": "Source = row-major band (16 rows x K fp32, row stride 4K B), 16 reads of 64 B per tile landing contiguously (tiled order) in L1; 4 bands; every datum checked. Cycles per 1 KiB tile; compare one contiguous 1 KiB read: 18.1 (tile L1) / 21.5 (one DRAM endpoint) cycles per request in niu-fifo-drain.",
+   "columns": [
+    {
+     "key": "src",
+     "label": "Source"
+    },
+    {
+     "key": "K",
+     "label": "K"
+    },
+    {
+     "key": "tight",
+     "label": "Tight FIFO loop (4 init.)",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "gen",
+     "label": "General FIFO loop",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "poll",
+     "label": "Poll path",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "ok",
+     "label": "Mismatches (tight / gen / poll)"
+    }
+   ],
+   "rows": [
+    {
+     "src": "1 tile L1",
+     "K": 64,
+     "tight": 198.4,
+     "gen": 326.4,
+     "poll": 1185.9,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "K": 256,
+     "tight": 180.7,
+     "gen": 309.0,
+     "poll": 1173.1,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "K": 576,
+     "tight": 178.0,
+     "gen": 305.9,
+     "poll": 1170.8,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 tile L1",
+     "K": 784,
+     "tight": 177.4,
+     "gen": 305.1,
+     "poll": 1170.4,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM bank (one endpoint)",
+     "K": 64,
+     "tight": 290.4,
+     "gen": 338.2,
+     "poll": 1199.4,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM bank (one endpoint)",
+     "K": 256,
+     "tight": 191.4,
+     "gen": 312.0,
+     "poll": 1176.4,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM bank (one endpoint)",
+     "K": 576,
+     "tight": 234.8,
+     "gen": 307.1,
+     "poll": 1172.4,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "1 DRAM bank (one endpoint)",
+     "K": 784,
+     "tight": 241.8,
+     "gen": 306.2,
+     "poll": 1171.5,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, 2 KiB pages over 8 banks",
+     "K": 64,
+     "tight": 333.8,
+     "gen": 374.2,
+     "poll": 1455.6,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, 2 KiB pages over 8 banks",
+     "K": 256,
+     "tight": 312.1,
+     "gen": 348.6,
+     "poll": 1432.9,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, 2 KiB pages over 8 banks",
+     "K": 576,
+     "tight": 306.8,
+     "gen": 343.2,
+     "poll": 1428.7,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "DRAM, 2 KiB pages over 8 banks",
+     "K": 784,
+     "tight": 305.9,
+     "gen": 342.2,
+     "poll": 1427.7,
+     "ok": "0 / 0 / 0",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ]
+    },
+    {
+     "src": "bf16 (32 B rows) from DRAM, any loop",
+     "K": "64-784",
+     "tight": "",
+     "gen": "",
+     "poll": "",
+     "ok": "2048 of 4096 (K=64)",
+     "_ev": "meas",
+     "_src": [
+      "nocfifo"
+     ],
+     "_note": "half the datums wrong: doc C64 rule, below"
+    }
+   ],
+   "notes": [
+    "bf16 rows from L1 verified exactly; from DRAM they cannot be: DRAM->L1 reads need source and destination congruent mod 64 (BlackholeA0/NoC/Alignment.md, C64).",
+    "Tight loop = production shape: 4 rows per initiator, addresses (and bank coordinate) computed in registers; 1 tile source is source-bound (~11 cyc/row)."
+   ],
+   "sources": {
+    "nocfifo": {
+     "probe": [
+      "probes/k_nocfifo.c"
+     ],
+     "driver": "probes/nocfifo.py",
+     "results": [
+      "results/noc/2026-12-06-nocfifo-card0.jsonl.gz"
+     ],
+     "cases": "-k tilize-",
+     "card": 0,
+     "date": "2026-12-06"
+    }
+   }
+  },
+  {
    "id": "buffering",
    "title": "Packet buffering in routers",
    "columns": [
@@ -2251,6 +3271,62 @@
    "rows": [
     {
      "op": "read",
+     "size": 64,
+     "c1": 0.14,
+     "c2": 0.28,
+     "c4": 0.56,
+     "c8": 0.71,
+     "c16": "",
+     "c0": 0.81,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 128,
+     "c1": 0.28,
+     "c2": 0.56,
+     "c4": 1.09,
+     "c8": 1.41,
+     "c16": "",
+     "c0": 1.63,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 256,
+     "c1": 0.55,
+     "c2": 1.1,
+     "c4": 2.17,
+     "c8": 2.83,
+     "c16": "",
+     "c0": 3.26,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 512,
+     "c1": 1.09,
+     "c2": 2.16,
+     "c4": 4.19,
+     "c8": 5.65,
+     "c16": "",
+     "c0": 6.51,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ]
+    },
+    {
+     "op": "read",
      "size": 1024,
      "c1": 2.1,
      "c2": 4.2,
@@ -2303,6 +3379,20 @@
      "_ev": "meas",
      "_src": [
       "dstream"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 16384,
+     "c1": 20.33,
+     "c2": 34.9,
+     "c4": 60.81,
+     "c8": 63.24,
+     "c16": "",
+     "c0": 63.22,
+     "_ev": "meas",
+     "_src": [
+      "layout"
      ]
     },
     {
@@ -2364,7 +3454,8 @@
    ],
    "notes": [
     "Rate ≈ min(outstanding × size / latency, size / issue interval, ~60).",
-    "Ports 1 and 2 give the same 2 KiB rates (26.0 read, 25.8 write)."
+    "Ports 1 and 2 give the same 2 KiB rates (26.0 read, 25.8 write).",
+    "64 B-512 B and 16 KiB rows (2026-12-06): uncapped issue interval 75 cyc per command, so small pages are issue-bound (64 B 0.81 B/c)."
    ],
    "sources": {
     "dstream": {
@@ -2378,6 +3469,17 @@
      "cases": "dstream-*",
      "card": 1,
      "date": "2026-11-18"
+    },
+    "layout": {
+     "probe": [
+      "probes/k_traffic.c"
+     ],
+     "driver": "probes/layout_noc.py",
+     "results": [
+      "results/noc/2026-12-06-layout-noc-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06"
     }
    }
   },

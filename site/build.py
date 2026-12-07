@@ -18,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 UARCH = HERE.parent
 DATA = UARCH / "data"
+ISA = UARCH / "isa"  # hand-written ISA reference, copied to _build/isa/ and cross-linked with the timing tables
 OUT = HERE / "_build"
 REPO = "https://github.com/boopdotpng/tenstorrent-docs"
 PREFIX = "uarch/" if UARCH.name == "uarch" else ""  # works before and after uarch/ moves to the repo root
@@ -203,7 +204,7 @@ def page(title, active, areas, main, description):
 <div class="shell">
   <nav id="nav" class="nav" aria-label="Areas">
     <ul>{"".join(nav)}</ul>
-    <p class="navfoot"><a href="instructions.html"{idx_on}>Instruction index</a></p>
+    <p class="navfoot"><a href="instructions.html"{idx_on}>Instruction index</a><br><a href="isa/index.html">ISA reference</a></p>
   </nav>
   <main id="main">{main}</main>
 </div>
@@ -286,9 +287,9 @@ def area_page(areas, a):
   return page(f'{a["title"]}: Blackhole timing reference', a["id"], areas, main, a["blurb"])
 
 
-def instructions(areas):
-  by = {}
-  tensix = set()
+def instr_rows(areas):
+  """mnemonic -> [(area, section, row index, row, first column key)], plus the set of Tensix mnemonics."""
+  by, tensix = {}, set()
   for a in areas:
     for s in a["sections"]:
       first = s["columns"][0]["key"]
@@ -297,6 +298,42 @@ def instructions(areas):
           by.setdefault(m, []).append((a, s, i, r, first))
           if a["id"] != "riscv":
             tensix.add(m)
+  return by, tensix
+
+
+ISA_ALIAS = {"RMWCIB": "RMWCIB0", "SFPSTOCHRND": "SFP_STOCH_RND"}  # timing mnemonic -> ISA page heading
+
+
+def isa_targets(src, by, tensix):
+  """mnemonic -> section id on the ISA page: its own section, the left-out table, or the RISC-V cores section."""
+  heads = {m.group(2): m.group(1) for m in re.finditer(r"<section id=([\w-]+)[^>]*>\s*<h3>([A-Z0-9_]+)</h3>", src)}
+  left = re.search(r"<section id=left-out-instructions>.*?</section>", src, re.S)
+  left = set(re.findall(r"<td><code>([A-Z0-9_]+)</code></td>", left.group(0))) if left else set()
+  out = {}
+  for m in by:
+    h = ISA_ALIAS.get(m, m)
+    if h in heads: out[m] = heads[h]
+    elif m in left: out[m] = "left-out-instructions"
+    elif m not in tensix: out[m] = "baby-risc-v-cores"
+  return out, heads
+
+
+def isa_page(src, by, heads):
+  """The ISA page with a link to the measured rows under each instruction heading that has any."""
+  back = {v: k for k, v in ISA_ALIAS.items()}
+  def add(mt):
+    m = back.get(mt.group(2), mt.group(2))
+    if m not in by: return mt.group(0)
+    n = len(by[m])
+    return mt.group(0) + f'\n<p class=timing><a href="../instructions.html#i-{slug(m)}">Measured timing: {n} row{"s" * (n != 1)}</a></p>'
+  src = re.sub(r"(<section id=[\w-]+[^>]*>\s*<h3>)([A-Z0-9_]+)</h3>", add, src)
+  return src.replace("<div class=title><b>Blackhole ISA</b>",
+                     '<div class=title><b>Blackhole ISA</b><a href="../index.html" title="Timing reference">timing</a>', 1)
+
+
+def instructions(areas):
+  by, tensix = instr_rows(areas)
+  targets, _ = isa_targets((ISA / "index.html").read_text(), by, tensix)
   groups = {"Tensix": [m for m in sorted(by) if m in tensix], "RISC-V": [m for m in sorted(by) if m not in tensix]}
   out = []
   for g, names in groups.items():
@@ -308,7 +345,8 @@ def instructions(areas):
         for a, s, i, r, first in by[m][:12]
       )
       more = f'<li class="more">and {len(by[m]) - 12} more rows</li>' if len(by[m]) > 12 else ""
-      letters.append(f'<div class="ins" id="i-{slug(m)}"><h3><code>{esc(m)}</code></h3><ul>{refs}{more}</ul></div>')
+      isa = f' <a class="isa" href="isa/index.html#{targets[m]}">ISA</a>' if m in targets else ""
+      letters.append(f'<div class="ins" id="i-{slug(m)}"><h3><code>{esc(m)}</code>{isa}</h3><ul>{refs}{more}</ul></div>')
     out.append(f'<section class="sec"><h2>{g}</h2><div class="insgrid">{"".join(letters)}</div></section>')
   main = f"""<header class="areahead"><h1>Instruction index</h1>
 <p>Every row that measures or documents a specific instruction, grouped by mnemonic.</p></header>{"".join(out)}"""
@@ -339,6 +377,13 @@ def main():
   (OUT / "instructions.html").write_text(instructions(areas))
   for a in areas:
     (OUT / f'{a["id"]}.html').write_text(area_page(areas, a))
+  (OUT / "isa").mkdir()
+  for name in ("app.js", "style.css"):
+    shutil.copy(ISA / name, OUT / "isa" / name)
+  by, tensix = instr_rows(areas)
+  src = (ISA / "index.html").read_text()
+  _, heads = isa_targets(src, by, tensix)
+  (OUT / "isa" / "index.html").write_text(isa_page(src, by, heads))
   (OUT / "search.json").write_text(json.dumps(search_index(areas), ensure_ascii=False, separators=(",", ":")))
   print(f"wrote {OUT} ({len(areas)} areas)")
 

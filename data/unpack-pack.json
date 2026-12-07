@@ -1095,6 +1095,1377 @@
    }
   },
   {
+   "id": "unpack-band",
+   "title": "16x16 tile from a row-major band in L1 (stride W)",
+   "lede": "Tile = 16 rows x 16 datums at column 16 (0 for W < 48) of a band W datums wide; every datum checked bit-exact, cycles per 16x16 tile back to back on one bank. Tileize reads 32 datums per row (16/32-bit formats): band row i cols c..c+15 land in row 2i, c+16..c+31 in row 2i+1.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "L1 → dest"
+    },
+    {
+     "key": "method",
+     "label": "Method"
+    },
+    {
+     "key": "w",
+     "label": "W",
+     "unit": "datums"
+    },
+    {
+     "key": "ok",
+     "label": "Bit-exact"
+    },
+    {
+     "key": "cyc",
+     "label": "Per 16x16 tile",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "path": "bf16 → SrcA",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 7.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 4.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 7.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 4.26,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 9.04,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 7.96,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "rows: 2 cyc per UNPACR + 1 for the SETADCXY Y reset (33), independent of W and format: issue-bound.",
+    "tileize per tile = per-UNPACR time / 2 (each UNPACR yields two 16-wide tiles, interleaved by row).",
+    "Tileize RowStride = Shift_amount (cfg REG2 bits 16-31) x 16 B; it is not applied outside Tileize_mode.",
+    "MVMUL needs 16 consecutive SrcA rows of one tile, so tileize output is not a MVMUL operand without a reshuffle.",
+    "methods are in the table's method column: face = contiguous face (1 UNPACR, 256 datums); rows = 16 UNPACRs × 16 datums, XDim = W, ADC Y +1; tileize = Tileize_mode, 1 UNPACR, 16 rows × 32 datums"
+   ],
+   "sources": {
+    "layout": {
+     "probe": [
+      "probes/k_layout.c"
+     ],
+     "driver": "probes/layout.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-layout-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06",
+     "cases": "-k verify- / -k time-"
+    }
+   }
+  },
+  {
+   "id": "unpack-tileize-stride",
+   "title": "Tileize: time vs row stride",
+   "lede": "One Tileize UNPACR of 16 rows x 32 datums (two 16x16 tiles), column 0, back to back; cycles per 16x16 tile.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "L1 → dest"
+    },
+    {
+     "key": "w",
+     "label": "W",
+     "unit": "datums"
+    },
+    {
+     "key": "stride",
+     "label": "Row stride",
+     "unit": "B"
+    },
+    {
+     "key": "cyc",
+     "label": "Per 16x16 tile",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "path": "bf16 → SrcA",
+     "w": 32,
+     "stride": 64,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 48,
+     "stride": 96,
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 64,
+     "stride": 128,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 96,
+     "stride": 192,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 128,
+     "stride": 256,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 160,
+     "stride": 320,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 192,
+     "stride": 384,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 224,
+     "stride": 448,
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 256,
+     "stride": 512,
+     "cyc": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 288,
+     "stride": 576,
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 320,
+     "stride": 640,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 384,
+     "stride": 768,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 448,
+     "stride": 896,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 512,
+     "stride": 1024,
+     "cyc": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 640,
+     "stride": 1280,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 768,
+     "stride": 1536,
+     "cyc": 8.07,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 784,
+     "stride": 1568,
+     "cyc": 4.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 1024,
+     "stride": 2048,
+     "cyc": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 2048,
+     "stride": 4096,
+     "cyc": 8.07,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 32,
+     "stride": 128,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 48,
+     "stride": 192,
+     "cyc": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 64,
+     "stride": 256,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 96,
+     "stride": 384,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 128,
+     "stride": 512,
+     "cyc": 8.1,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 160,
+     "stride": 640,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 192,
+     "stride": 768,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 224,
+     "stride": 896,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 256,
+     "stride": 1024,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 288,
+     "stride": 1152,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 320,
+     "stride": 1280,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 384,
+     "stride": 1536,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 448,
+     "stride": 1792,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 512,
+     "stride": 2048,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 640,
+     "stride": 2560,
+     "cyc": 8.1,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 768,
+     "stride": 3072,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 784,
+     "stride": 3136,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 1024,
+     "stride": 4096,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 2048,
+     "stride": 8192,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "bf16: 4.0 (= a contiguous face) except row strides that are multiples of 512 B (8.1); 1568 B gives 4.49.",
+    "fp32 → Dst: 8.0-8.1 at every stride, the same as a contiguous fp32 face to Dst (7.96)."
+   ],
+   "sources": {
+    "layout": {
+     "probe": [
+      "probes/k_layout.c"
+     ],
+     "driver": "probes/layout.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-layout-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06",
+     "cases": "-k tstride-"
+    }
+   }
+  },
+  {
+   "id": "unpack-partial",
+   "title": "Partial-row tiles: r x 16 datums",
+   "lede": "One UNPACR of 16r contiguous datums (row 0 on) into a tile that already holds a sentinel; pass = rows < r hold the data and rows >= r still hold the sentinel, bit-exact.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "L1 → dest"
+    },
+    {
+     "key": "r",
+     "label": "Rows r"
+    },
+    {
+     "key": "ok",
+     "label": "Rows < r exact, rows >= r untouched"
+    }
+   ],
+   "rows": [
+    {
+     "path": "bf16 → SrcA",
+     "r": 1,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 2,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 4,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 8,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 16,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 1,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 2,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 4,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 8,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 16,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 1,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 2,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 4,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 8,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 16,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "The unpacker does not zero rows >= r: they keep whatever the bank / Dst held (stale data after a bank flip).",
+    "Cost per UNPACR vs datums: see unpack-size (n = 16..128 bf16 → 2 cyc)."
+   ],
+   "sources": {
+    "layout": {
+     "probe": [
+      "probes/k_layout.c"
+     ],
+     "driver": "probes/layout.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-layout-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06",
+     "cases": "-k part-"
+    }
+   }
+  },
+  {
    "id": "unpack-extra-ops",
    "title": "Cost of ops llama emits between UNPACRs",
    "lede": "Pushed [op] + UNPACR per iteration on unpacker A, slope per iteration. Delta is against the bare pushed loop (10 cyc).",
@@ -1730,6 +3101,240 @@
      "cases": "-k pipe-raw-",
      "card": 1,
      "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "rowmajor-pipe",
+   "title": "Steady state unpack (T0) -> MVMUL (T1): pre-tiled vs row-major",
+   "lede": "C(16x16) += A_t (16x16 of 16xK, rows K apart) @ B_t; A -> SrcB, B -> SrcA, SetDatValid per tile, T1 consumes; cycles per tile pair = slope over 16 -> 160 pairs, range over K = 64, 256, 576, 784. T1: release = STALLWAIT + SETRWC clear; mv1 = + 2 MVMUL into one C tile; mv4 = rotating 4 C tiles.",
+   "columns": [
+    {
+     "key": "mode",
+     "label": "T0 feed"
+    },
+    {
+     "key": "fmt",
+     "label": "L1 -> Src"
+    },
+    {
+     "key": "rel",
+     "label": "release",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "mv1",
+     "label": "2 MVMUL, 1 C tile",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "mv4",
+     "label": "2 MVMUL, 4 C tiles",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "bad",
+     "label": "Dst mismatches (all K)"
+    }
+   ],
+   "rows": [
+    {
+     "mode": "pre-tiled A and B, one MOP per sample (no per-tile RISC work)",
+     "fmt": "bf16",
+     "rel": "4.00-4.04",
+     "mv1": "5.96-6.08",
+     "mv4": "5.04-5.08",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "pre-tiled A and B, one MOP per sample (no per-tile RISC work)",
+     "fmt": "fp32 -> TF32",
+     "rel": "8.00-8.08",
+     "mv1": "7.96-8.08",
+     "mv4": "8.00-8.04",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "tinygrad _unpack words per tile (SETDMAREG x2, STALLWAIT, WRCFG, NOP x2, SETADCXX/ZW, STALLWAIT, UNPACR), constant part replayed",
+     "fmt": "bf16",
+     "rel": "32.00-32.05",
+     "mv1": "32.00",
+     "mv4": "32.00-32.05",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "tinygrad _unpack words per tile (SETDMAREG x2, STALLWAIT, WRCFG, NOP x2, SETADCXX/ZW, STALLWAIT, UNPACR), constant part replayed",
+     "fmt": "fp32 -> TF32",
+     "rel": "32.04-32.09",
+     "mv1": "32.00",
+     "mv4": "32.00-32.09",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "the same 20 words per pair, all pushed by the RISC",
+     "fmt": "bf16",
+     "rel": "67.33",
+     "mv1": "67.33",
+     "mv4": "67.33",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "the same 20 words per pair, all pushed by the RISC",
+     "fmt": "fp32 -> TF32",
+     "rel": "67.33",
+     "mv1": "67.33",
+     "mv4": "67.33",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A row-major (16 row UNPACRs per tile, one MOP per tile), B pre-tiled",
+     "fmt": "bf16",
+     "rel": "37.03-37.26",
+     "mv1": "37.03-37.26",
+     "mv4": "37.03-37.26",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A row-major (16 row UNPACRs per tile, one MOP per tile), B pre-tiled",
+     "fmt": "fp32 -> TF32",
+     "rel": "37.03-37.26",
+     "mv1": "37.03-37.26",
+     "mv4": "37.03-37.26",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A and B row-major (B rows via REPLAY), MOP + REPLAY per pair",
+     "fmt": "bf16",
+     "rel": "70.06-70.50",
+     "mv1": "70.06-70.50",
+     "mv4": "70.06-70.50",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A and B row-major (B rows via REPLAY), MOP + REPLAY per pair",
+     "fmt": "fp32 -> TF32",
+     "rel": "70.06-70.50",
+     "mv1": "70.06-70.50",
+     "mv4": "70.06-70.50",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    }
+   ],
+   "notes": [
+    "Every MVMUL case is checked bit-exactly against numpy over all samples (integers in [-3, 3]).",
+    "Row-major cost is per tile and K-independent: 16 row UNPACRs at ~2 cycles each, as unpack-band measured on card 1 (33 cyc/tile).",
+    "The T0 per-tile words are register-held pushes (1-2 per pair, 6 for riscrep); a word list re-read from L1 per tile cost ~38 cyc/event in an earlier version of the kernel."
+   ],
+   "sources": {
+    "rmaj": {
+     "probe": [
+      "probes/k_rmaj.c"
+     ],
+     "driver": "probes/rmaj.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-rmaj-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-12-06"
     }
    }
   },
@@ -3371,7 +4976,7 @@
    ],
    "rows": [
     {
-     "item": "unpack fp16, int8, e5m2, bfp2; unpack to Dst; tilize; upsample; compressed input",
+     "item": "unpack fp16, int8, e5m2, bfp2; 8-bit tilize; upsample; compressed input",
      "why": "out of llama scope",
      "_ev": "open"
     },
@@ -3381,7 +4986,7 @@
      "_ev": "open"
     },
     {
-     "item": "pack untilize / DstAccessMode, ReadIntfSel=1 gather, ReLU, stochastic rounding, compression, PACR_SETREG",
+     "item": "pack untilize / DstAccessMode / strided row-band output, ReadIntfSel=1 gather, ReLU, stochastic rounding, compression, PACR_SETREG",
      "why": "not probed",
      "_ev": "open",
      "_instr": [
