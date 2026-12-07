@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPDIVP2: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpdivp2.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpdivp2.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPDIVP2</h1><div class=isa>
+<p class=meta><span>opcode 0x76</span><span>latency 1, simple unit</span></p>
+<p>Scale by a power of two: VD = VC with its exponent field changed. 1 cycle and no constant register, against 2 cycles and a constant for a multiply.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x76</td><td colspan=12><i>23:12</i>imm</td><td colspan=4><i>11:8</i>src</td><td colspan=4><i>7:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>imm</code></td><td>23:12</td><td>8-bit exponent value.</td></tr>
+<tr><td><code>src</code></td><td>11:8</td><td>VC (isa.LReg).</td></tr>
+<tr><td><code>dest</code></td><td>7:4</td><td>VD (isa.LReg).</td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td><ul>
+  <li>1: add the immediate to the exponent field, wrapping at 8 bits (2^n scaling; use 256 - n to divide). Infinity and NaN pass through.</li>
+  <li>0: replace the exponent field with the immediate, for infinity and NaN too <span class="tag p">probed</span>.</li>
+</ul></td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py>e = (VC &gt;&gt; 23) &amp; 0xFF
+<span class=k>if</span> mode == 1:
+  <span class=k>if</span> e != 0xFF: e = (e + imm) &amp; 0xFF     <span class=c># inf / NaN pass through</span>
+<span class=k>else</span>:
+  e = imm &amp; 0xFF                         <span class=c># inf / NaN are not passed through</span>
+VD = (VC &amp; ~(0xFF &lt;&lt; 23)) | (e &lt;&lt; 23)</code></pre>
+<p>All <span class="tag p">probed</span>.</p>
+<div class=warn><p>The add does not treat 0.0 specially: 0 scaled by 2^n comes out as 2^(n - 127), not 0 (0.0 with 128 gives 2.0), so guard zeros. A result whose exponent field wraps to 0 reads back as 0.</p></div>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>VC</td><td>VD</td><td>VC</td><td>1 (simple)</td><td><span class=mute>none</span></td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r6"><code>SFPDIVP2</code></a></td><td>0x76</td><td>simple</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r7"><code>SFPMOV</code>/ABS/NOT/LZ/EXEXP/EXMAN/CAST/DIVP2</a></td><td>all tested</td><td>VC</td><td>VC</td><td>VD</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r25 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r25">DIVP2</a></td><td>0x76002101</td><td class=n>1</td><td class=n>1.0</td><td class=n>64 / 8 / 0</td><td class=n>0 / 64 / 8</td><td class=n>0</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r40 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r40">DIVP2.vc</a></td><td>0x76001041</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r7"><code>SFPMUL</code>, <code>SFPLOADI</code>, <code>SFPABS</code>, SFPIADD, SFPSHFT, SFPEXEXP, SFPSETEXP, SFPSETSGN, SFPDIVP2, SFPARECIP, SFPTRANSP, SFPCAST, SFP_STOCH_RND</a></td><td class=n>1.0</td><td class=n>0</td><td class=note> <small>[epi]</small></td></tr></table><hr><p class=pn><a href="sfpaddi.html">&larr; SFPADDI</a><a href="sfpexexp.html">SFPEXEXP &rarr;</a></p>
+</body>
+</html>

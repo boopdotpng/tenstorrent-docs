@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>ADDRCRZW: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="addrcrzw.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="addrcrzw.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Address counters</p><h1 class=mono>ADDRCRZW</h1><div class=isa>
+<p class=meta><span>opcode 0x56</span></p>
+<p>Advance Z and W from their CR copies: as <a href="addrcrxy.html">ADDRCRXY</a>, fields as <a href="setadczw.html">SETADCZW</a>.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x56</td><td colspan=3><i>23:21</i>counters</td><td colspan=6><i>20:15</i>ch1_w</td><td colspan=3><i>14:12</i>ch1_z</td><td colspan=3><i>11:9</i>ch0_w</td><td colspan=3><i>8:6</i>ch0_z</td><td colspan=6><i>5:0</i>mask</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>counters</code></td><td>23:21</td><td><a href="adc.html">isa.Adc</a>: 1 unpacker 0, 2 unpacker 1, 4 packer.</td></tr>
+<tr><td><code>ch1_w</code></td><td>20:15</td><td>Channel 1 W (3 bits).</td></tr>
+<tr><td><code>ch1_z</code></td><td>14:12</td><td>Channel 1 Z.</td></tr>
+<tr><td><code>ch0_w</code></td><td>11:9</td><td>Channel 0 W.</td></tr>
+<tr><td><code>ch0_z</code></td><td>8:6</td><td>Channel 0 Z.</td></tr>
+<tr><td><code>mask</code></td><td>5:0</td><td>Which to set: 1 ch0 Z, 2 ch0 W, 4 ch1 Z, 8 ch1 W.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py><span class=k>for</span> c <span class=k>in</span> (ch0_z, ch0_w, ch1_z, ch1_w):   <span class=c># mask bits 1, 2, 4, 8</span>
+  <span class=k>if</span> mask selects c:
+    c.cr += value[c]
+    c = c.cr
+<span class=c># mask 0: nothing (probed)</span>
+<span class=c># INCADCZW then ADDRCRZW with value 0: snaps the counter back to its CR</span></code></pre>
+
+<h4>Recipes</h4>
+<p>As a <a href="mop.html">MOP</a> end op, steps the packer&#x27;s output address and Dst tile like <a href="incadczw.html">INCADCZW</a> does <span class="tag p">probed</span>:</p>
+<pre>ADDRCRZW(4, ch1_z=1, ch0_w=1, mask=6)</pre>
+</div><hr><p class=pn><a href="incadczw.html">&larr; INCADCZW</a><a href="setadcxx.html">SETADCXX &rarr;</a></p>
+</body>
+</html>

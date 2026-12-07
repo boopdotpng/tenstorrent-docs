@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Pacing, backpressure and arbitration: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="noc-pacing.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="noc-pacing.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / NoC</p><h1 class=mono>Pacing, backpressure and arbitration</h1><div class=isa>
+<p class=meta><span>cap 2..8 reads in flight per core</span><span>no data loss on overrun</span></p>
+<p>Cap each core's in-flight requests with its OUTSTANDING counter. With no cap, cores close to a hotspot starve cores further upstream. Throughput stays about the same, but the slowest core finishes up to 7.9&times; later.</p>
+
+<h4>Paced issue</h4>
+<pre><code class=py><span class=c># blackhole-py tinybh/fw/noc.c noc_move_paced: before every request</span>
+<span class=k>while</span> read32(OUTSTANDING(tid)) &gt;= cap: pass   <span class=c># at most `cap` reads / unacked writes on this TID</span>
+<span class=k>while</span> CB.NOC_CMD_CTRL: pass
+... program <span class=k>and</span> send ...                       <span class=c># see #noc-issue</span>
+
+<span class=c># multicast (blackhole-py tinybh/fw/noc.c noc_mcast): paced on OUTGOING</span>
+<span class=k>while</span> read32(OUTGOING(tid)) &gt; 128: pass</code></pre>
+
+<h4>Choosing the cap (DRAM reads, NoC 0, 3-port rotation, spread placement)</h4>
+<p>All <span class="tag p">probed</span> on a p150a, card 0.</p>
+<table>
+<tr><th class=n>readers R</th><th class=n>page</th><th class=n>cap</th><th class=n>GB/s</th><th class=n>max/median</th><th class=n>max/min</th></tr>
+<tr><td class=n>138</td><td class=n>4 KiB</td><td class=n>none</td><td class=n>489.7</td><td class=n>1.65</td><td class=n>7.91</td></tr>
+<tr><td class=n>138</td><td class=n>4 KiB</td><td class=n>4</td><td class=n>501.9</td><td class=n>1.17</td><td class=n>1.78</td></tr>
+<tr><td class=n>138</td><td class=n>4 KiB</td><td class=n>2</td><td class=n>498.4</td><td class=n>1.03</td><td class=n>1.10</td></tr>
+<tr><td class=n>138</td><td class=n>2 KiB</td><td class=n>2</td><td class=n>506.0</td><td class=n>1.01</td><td class=n>1.07</td></tr>
+<tr><td class=n>96</td><td class=n>4 KiB</td><td class=n>4</td><td class=n>501.1</td><td class=n>1.04</td><td class=n>1.40</td></tr>
+<tr><td class=n>64</td><td class=n>4 KiB</td><td class=n>8</td><td class=n>503.1</td><td class=n>1.12</td><td class=n>2.18</td></tr>
+<tr><td class=n>56</td><td class=n>4 KiB</td><td class=n>8</td><td class=n>496.5</td><td class=n>1.09</td><td class=n>1.63</td></tr>
+<tr><td class=n>42</td><td class=n>4 KiB</td><td class=n>8</td><td class=n>493.2</td><td class=n>1.03</td><td class=n>1.28</td></tr>
+<tr><td class=n>28</td><td class=n>4 KiB</td><td class=n>none / 8</td><td class=n>429.6 / 448.1</td><td class=n>1.46 / 1.04</td><td class=n>2.18 / 1.09</td></tr>
+<tr><td class=n>14</td><td class=n>4 KiB</td><td class=n>none / 8</td><td class=n>426.7 / 380.5</td><td class=n>1.09 / 1.00</td><td class=n>2.45 / 1.00</td></tr>
+</table>
+<table>
+<tr><th>readers</th><th>cap</th><th>why</th></tr>
+<tr><td>88..138</td><td class=n>2..4</td><td>Total in flight (R &times; cap) still saturates all 8 controllers.</td></tr>
+<tr><td>42..64</td><td class=n>8</td><td>As above.</td></tr>
+<tr><td>13..28</td><td>4..8, or none (never 2)</td><td>Forcing cap 2 cut 13-reader prefill by 17-23%: 26 requests in flight cannot cover the DRAM round trip (Little's law).</td></tr>
+</table>
+<div class=warn><p>Pacing only helps a continuous stream. A kernel that waits after every block (cap 1 in effect) is under-pipelined. Adding a cap there changes nothing (Llama decode: 163.6 &rarr; 165.4, 30.4 &rarr; 30.5, 46.8 &rarr; 46.7 tok/s).</p></div>
+
+<h4>What happens on overrun</h4>
+<table>
+<tr><th>condition</th><th>observed behaviour</th></tr>
+<tr><td>More requests than the network can take</td><td>The issuing RISC waits in the <code>NOC_CMD_CTRL</code> busy poll. Nothing was dropped: runs with up to 128 requests in flight per TID passed full byte validation.</td></tr>
+<tr><td>Many uncapped readers near a hotspot</td><td>Cores near the DRAM columns keep their router inputs full and starve upstream cores (7.91&times; max/min).</td></tr>
+<tr><td>&ge; 256 in flight on one TID</td><td>The 8-bit counter wraps (Counters.md), and a wait can return early.</td></tr>
+<tr><td>Request FIFOs enabled and full</td><td>The request is dropped and <code>CMD_BUF_OVFL</code> is set (MemoryMap.md). With the FIFOs off (the default), <code>CMD_BUF_OVFL</code> read 0 in the counter probes.</td></tr>
+</table>
+
+<h4>Many-to-one arbitration (shared target or shared link)</h4>
+<p>K senders in one row write 16 KiB packets into one tile. The aggregate stays at 61..63 B/cycle, but the share is not fair <span class="tag p">probed</span>. Rank r = 0 is the sender with the shortest route. Its average rate is about <code>aggregate / (r + 2)</code>, and the two farthest senders get the same rate. Streams finish nearest-first.</p>
+<table>
+<tr><th class=n>K</th><th>per-sender B/cycle, nearest first (NoC 0)</th></tr>
+<tr><td class=n>2</td><td>31.5 31.4</td></tr>
+<tr><td class=n>4</td><td>31.6 21.1 15.8 15.8</td></tr>
+<tr><td class=n>8</td><td>31.6 21.1 15.8 12.7 10.5 9.0 7.9 7.9</td></tr>
+<tr><td class=n>11</td><td>31.6 21.0 15.8 12.6 10.5 9.0 7.9 7.0 6.3 5.7 5.7</td></tr>
+</table>
+<p>The split depends on layout. Senders on both sides of the target (two-sided, or wrapping) got an even ~15.8 each on both NoCs. Sender placements that are not a straight line (diagonal, several rows) gave mixed results.</p>
+
+<h4>VC and priority under contention</h4>
+<table>
+<tr><th>setting</th><th>effect</th></tr>
+<tr><td>Static VC vs dynamic, one uncontended stream</td><td>No difference: 60.6..61.9 B/cycle at 16 KiB.</td></tr>
+<tr><td>6 streams through one directed cut: all on VC 1, alternating VCs 1/4, or VCs 0..5</td><td>The aggregate stays at 62..63.4 B/cycle. VC choice only changes fairness: per-stream min/max 10.7/33.2 (all VC 1), 11.1/17.6 (1/4 alternating), 11.3/33.7 (0..5).</td></tr>
+<tr><td><code>NOC_CTRL</code> priority bits 30:27 (0 = round-robin), 4 streams on one cut</td><td>A strict threshold. A victim with priority equal to or lower than the background slows 3.94..3.99&times;. One with higher priority runs at baseline. This holds with a static VC.</td></tr>
+<tr><td>Priority 1 / 8 / 15 on DRAM reads or writes</td><td>No effect (431..436 GB/s mixed). The bottleneck there is the controllers, not a shared link.</td></tr>
+</table>
+<p class=mute>Source: blackhole-py-archive/research.md &sect;1 (p150a card 0; pacing table and two-sided rule); blackhole-py tinybh/fw/noc.c; boop-docs/measurements/dram-bandwidth.md (batch 8/32/128, validated); boop-docs/archive/microbenching/docs/noc/ (noc-arbitration.md, noc-arbitration-priority.md, noc-directional-vc-stress.md, noc-vc-command-flags.md, noc-counter-probe.md); boop-docs/measurements/dram-traffic-patterns.md E3.</p>
+</div><hr><p class=pn><a href="noc-throughput.html">&larr; Throughput and latency</a><a href="noc-contention.html">Contention and placement &rarr;</a></p>
+</body>
+</html>

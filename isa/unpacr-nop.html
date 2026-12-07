@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>UNPACR_NOP: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="unpacr-nop.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="unpacr-nop.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Unpack / pack / mover</p><h1 class=mono>UNPACR_NOP</h1><div class=isa>
+<p class=meta><span>opcode 0x43</span></p>
+<p>Unpacker-ordered control action: runs in order with that unpacker&#x27;s UNPACRs. Blackhole&#x27;s encoding is its own; the Wormhole pages do not apply.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x43</td><td colspan=1><i>23</i>unpacker</td><td colspan=7><i>22:16</i>stream</td><td colspan=4><i>15:12</i>msg_clear</td><td colspan=4><i>11:8</i>set_dvalid</td><td colspan=2><i>7:6</i>clear_fmt</td><td colspan=1><i>5</i>stall_own_bank</td><td colspan=1><i>4</i>bank_clear</td><td colspan=2><i>3:2</i>fill_neg_inf</td><td colspan=2><i>1:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>unpacker</code></td><td>23</td><td>0 unpacker 0, 1 unpacker 1.</td></tr>
+<tr><td><code>stream</code></td><td>22:16</td><td>Keep 0 (NoC overlay).</td></tr>
+<tr><td><code>msg_clear</code></td><td>15:12</td><td>Keep 0 (NoC overlay).</td></tr>
+<tr><td><code>set_dvalid</code></td><td>11:8</td><td>1 hands the bank to math afterwards, without resetting the Src row pointer. Only with mode=1, which fills the bank first (see below).</td></tr>
+<tr><td><code>clear_fmt</code></td><td>7:6</td><td>Keep 0.</td></tr>
+<tr><td><code>stall_own_bank</code></td><td>5</td><td>1 waits on the unpacker&#x27;s own bank like an UNPACR, 0 on the bank math is using.</td></tr>
+<tr><td><code>bank_clear</code></td><td>4</td><td>Keep 0 (both banks; races).</td></tr>
+<tr><td><code>fill_neg_inf</code></td><td>3:2</td><td>Fill value for mode 1: 0 zero, 1 negative infinity (SrcA only).</td></tr>
+<tr><td><code>mode</code></td><td>1:0</td><td>1 clear Src, 2 do nothing for one unpacker slot. 0 and 3 are NoC overlay actions.</td></tr>
+</table>
+
+<h4>Useful forms</h4>
+<table>
+<tr><th>form</th><th>effect</th></tr>
+<tr><td><code>UNPACR_NOP(unpacker=i, mode=2)</code></td><td>Unpacker-ordered no-op between config writes.</td></tr>
+<tr><td><code>UNPACR_NOP(unpacker=i, set_dvalid=1, mode=1)</code></td><td>Hands math a bank of zeros (of -inf / NaN with fill_neg_inf=1). Does not publish what was unpacked: the fill overwrites all 64 rows first <span class="tag p">probed</span>. ttrv&#x27;s unpack.dvalid is this form, and no kernel uses it.</td></tr>
+</table>
+<p>To hand over unpacked data, set set_dvalid on the last <a href="unpacr.html">UNPACR</a>.</p>
+<div class=bad><p>set_dvalid with mode 0 or 2: the bank is never handed over and the core hangs, across reloads, until a card reset <span class="tag p">probed</span>.</p></div>
+</div><h2>Timing</h2><h3><a href="../sync/dvalid.html">Tensix stalls, drains &amp; semaphores / Src valid (dvalid) handshake: unpacker ↔ FPU</a></h3><table class=data><tr><th>What</th><th>Case</th><th class=n>Cycles <small>cyc</small></th><th>note</th></tr><tr id=r8 class=ev-derived title="derived"><td><a href="../sync/dvalid.html#r8"><code>UNPACR_NOP</code> give → blocked <code>MVMUL</code> done, extra over bank present</a></td><td>single shot</td><td class=n>8</td><td class=note>src-handoff-latency: give_to_done 123 − ready_push_to_done 115 <small>[fpu-src]</small></td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../sync/dvalid.html#r9">k <code>MVMUL</code> + <code>SETRWC</code> release, other thread gives; per <code>MVMUL</code></a></td><td>k = 1</td><td class=n>6.0</td><td class=note>src-handoff-stream-k1: release + give round trip <small>[fpu-src]</small></td></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../sync/dvalid.html#r10">same</a></td><td>k = 4</td><td class=n>1.5</td><td class=note>src-handoff-stream-k4 <small>[fpu-src]</small></td></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../sync/dvalid.html#r11">same</a></td><td>k = 16</td><td class=n>1.0625</td><td class=note>src-handoff-stream-k16 <small>[fpu-src]</small></td></tr></table><h3><a href="../sync/config.html">Tensix stalls, drains &amp; semaphores / Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)</a></h3><table class=data><tr><th>Op</th><th>Context</th><th class=n>Cost <small>cyc</small></th><th>note</th></tr><tr id=r5 class=ev-derived title="derived"><td><a href="../sync/config.html#r5"><code>UNPACR_NOP</code> wake-up</a></td><td>before each UNPACR</td><td class=n>2</td><td class=note>extra-nop_wake 12 vs 10 <small>[unpack-extra]</small></td></tr></table><h3><a href="../unpack-pack/unpacr-issue.html">Unpacker &amp; Packer / UNPACR issue rate (16 datums)</a></h3><table class=data><tr><th>Op</th><th>Unpacker</th><th>Issued by</th><th class=n>Per op <small>cyc</small></th><th class=n>Intercept <small>cyc</small></th><th>note</th></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../unpack-pack/unpacr-issue.html#r4"><code>UNPACR_NOP</code> mode 2</a></td><td>A or B</td><td>MOP</td><td class=n>2.0</td><td class=n>15</td><td class=note> <small>[issue]</small></td></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../unpack-pack/unpacr-issue.html#r5"><code>UNPACR_NOP</code> mode 2</a></td><td>A or B</td><td>pushed</td><td class=n>3.0</td><td class=n>28</td><td class=note> <small>[issue]</small></td></tr></table><h3><a href="../unpack-pack/unpack-extra-ops.html">Unpacker &amp; Packer / Cost of ops llama emits between UNPACRs</a></h3><table class=data><tr><th>Extra op</th><th class=n>n=16 <small>cyc</small></th><th class=n>n=256 <small>cyc</small></th><th>Delta n16 / n256 <small>cyc</small></th></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-extra-ops.html#r10"><code>UNPACR_NOP</code> wake (mode 2)</a></td><td class=n>12.0</td><td class=n>12.0</td><td>+2 / +2</td></tr></table><h3><a href="../fpu/src-banks.html">FPU (matrix unit) / Src bank flip and dvalid handoff (FPU side)</a></h3><table class=data><tr><th>Sequence</th><th class=n>Cycles <small>cyc</small></th></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../fpu/src-banks.html#r4">handoff stream: T1 k <code>MVMUL</code> + release, T0 <code>UNPACR_NOP</code> give, k=1</a></td><td class=n>6.0</td></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../fpu/src-banks.html#r5">same, k=4</a></td><td class=n>1.5</td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../fpu/src-banks.html#r6">same, k=16</a></td><td class=n>1.0625</td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../fpu/src-banks.html#r9"><code>UNPACR_NOP</code> give -&gt; blocked <code>MVMUL</code> done</a></td><td class=n>123</td></tr></table><hr><p class=pn><a href="unpacr.html">&larr; UNPACR</a><a href="fpu-overview.html">FPU overview &rarr;</a></p>
+</body>
+</html>

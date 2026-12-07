@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>ADDR_MOD: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="addr-mod.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="addr-mod.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>ADDR_MOD</h1><div class=isa>
+<p class=meta><span>cfg.ADDR_MOD</span><span>12 fields</span><span>alias THREAD.addr_mod[s]</span></p>
+<p>The 8 math address-modifier slots, applied after an FPU instruction.</p>
+<div class=note><p>Each slot also has a third word AB2 at <code>T 20 + s</code> holding only the +64 bit of each Src increment. It matters only when both Src banks are merged into one 128-row bank (nothing here does), so it stays 0 from boot.</p></div>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>srca_incr</code></td><td>T 12 … 19</td><td>5:0</td><td>SrcA RWC increment.</td></tr>
+<tr><td><code>srca_cr</code></td><td>T 12 … 19</td><td>6</td><td>1 = add the increment to the SrcA RWC's carry/reset copy and reload the counter from it (as <a href="incrwc.html">INCRWC</a> cr).</td></tr>
+<tr><td><code>srca_clear</code></td><td>T 12 … 19</td><td>7</td><td>1 = reset SrcA RWC to 0.</td></tr>
+<tr><td><code>srcb_incr</code></td><td>T 12 … 19</td><td>13:8</td><td>SrcB RWC increment.</td></tr>
+<tr><td><code>srcb_cr</code></td><td>T 12 … 19</td><td>14</td><td>As <code>srca_cr</code>, for SrcB.</td></tr>
+<tr><td><code>srcb_clear</code></td><td>T 12 … 19</td><td>15</td><td>1 = reset SrcB RWC to 0.</td></tr>
+<tr><td><code>dst_incr</code></td><td>T 28 … 35</td><td>9:0</td><td>Dst RWC increment.</td></tr>
+<tr><td><code>dst_cr</code></td><td>T 28 … 35</td><td>10</td><td>As <code>srca_cr</code>, for Dst.</td></tr>
+<tr><td><code>dst_clear</code></td><td>T 28 … 35</td><td>11</td><td>1 = reset Dst RWC to 0.</td></tr>
+<tr><td><code>dst_c_to_cr</code></td><td>T 28 … 35</td><td>12</td><td>1 = increment the Dst RWC, then set its carry/reset copy to the new value (<code>Dst += dst_incr; Dst.cr = Dst</code>) <span class="tag p">probed</span>.</td></tr>
+<tr><td><code>fidelity_incr</code></td><td>T 28 … 35</td><td>14:13</td><td>Fidelity phase increment.</td></tr>
+<tr><td><code>fidelity_clear</code></td><td>T 28 … 35</td><td>15</td><td>1 = reset fidelity phase to 0.</td></tr>
+</table>
+</div><hr><p class=pn><a href="thread.html">&larr; THREAD</a><a href="pack-addr-mod.html">PACK_ADDR_MOD &rarr;</a></p>
+</body>
+</html>

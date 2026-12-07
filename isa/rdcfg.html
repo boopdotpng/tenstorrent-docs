@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>RDCFG: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="rdcfg.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="rdcfg.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Configuration</p><h1 class=mono>RDCFG</h1><div class=isa>
+<p class=meta><span>opcode 0xB1</span><span>configuration unit</span></p>
+<p>Read a Config word into a Tensix GPR. Cannot read ThreadConfig.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0xB1</td><td colspan=8><i>23:16</i>gpr</td><td colspan=16><i>15:0</i>word</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>gpr</code></td><td>23:16</td><td>Destination GPR (6 bits).</td></tr>
+<tr><td><code>word</code></td><td>15:0</td><td>Config word index. Only the low 8 bits are used: words 0..255.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py>gpr_file[gpr] = config[word &amp; 0xFF]    <span class=c># GPR is written late, see Rules</span></code></pre>
+
+<h4>Rules</h4>
+<table>
+<tr><th>rule</th><th>why</th></tr>
+<tr><td>No STALLWAIT needed after an RMWCIB / WRCFG of the same thread. <span class="tag p">probed</span></td><td>RDCFG sees the write issued just before it.</td></tr>
+<tr><td>STALLWAIT on <code>Wait.CFGEXU</code> before anything reads the GPR.</td><td>The instructions right after must not read it.</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sync/config.html">Tensix stalls, drains &amp; semaphores / Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)</a></h3><table class=data><tr><th>Op</th><th>Context</th><th class=n>Cost <small>cyc</small></th><th>note</th></tr><tr id=r13 class=ev-doc title="documented"><td><a href="../sync/config.html#r13"><code>RDCFG</code></a></td><td>ISA latency</td><td class=n>≥ 2</td><td class=note>GPR contention can extend <small>[doc-cfg]</small></td></tr></table><hr><p class=pn><a href="wrcfg.html">&larr; WRCFG</a><a href="setc16.html">SETC16 &rarr;</a></p>
+</body>
+</html>

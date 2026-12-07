@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SEMWAIT: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="semwait.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="semwait.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Control</p><h1 class=mono>SEMWAIT</h1><div class=isa>
+<p class=meta><span>opcode 0xA6</span><span>wait gate</span></p>
+<p>Hold back selected instruction classes while a semaphore condition holds. Does not change the semaphore.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0xA6</td><td colspan=9><i>23:15</i>stall</td><td colspan=13><i>14:2</i>sems</td><td colspan=2><i>1:0</i>cond</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>stall</code></td><td>23:15</td><td><a href="stall.html">isa.Stall</a> mask, as <a href="stallwait.html">STALLWAIT</a>.</td></tr>
+<tr><td><code>sems</code></td><td>14:2</td><td>Semaphore mask, <code>1 &lt;&lt; number</code>.</td></tr>
+<tr><td><code>cond</code></td><td>1:0</td><td>isa.SemWait: 1 wait while any selected semaphore is 0, 2 wait while any is at or above its maximum (<code>value &gt;= max</code>).</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py>sel = [sem[i] <span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(8) <span class=k>if</span> sems &gt;&gt; i &amp; 1]
+<span class=k>while</span> (cond &amp; 1 <span class=k>and</span> any(s.value == 0 <span class=k>for</span> s <span class=k>in</span> sel)) <span class=k>or</span> \
+      (cond &amp; 2 <span class=k>and</span> any(s.value &gt;= s.max <span class=k>for</span> s <span class=k>in</span> sel)):
+  hold later instructions of this thread whose class is <span class=k>in</span> stall   <span class=c># as STALLWAIT</span>
+<span class=c># semaphore values are not changed</span></code></pre>
+<p><span class="tag p">probed</span> The cond 2 test is <code>value &gt;= max</code>, as tt-isa-documentation says.</p>
+<div class=bad><p>A semaphore above its max (possible: <a href="seminit.html">SEMINIT</a> accepts init &gt; max, <a href="sempost.html">SEMPOST</a> ignores max) blocks SEMWAIT cond 2 forever. In the probe this hung 8 cores until a card reset.</p></div>
+</div><h2>Timing</h2><h3><a href="../sync/semaphores.html">Tensix stalls, drains &amp; semaphores / Tensix semaphores (SEMINIT / SEMPOST / SEMGET / SEMWAIT)</a></h3><table class=data><tr><th>What</th><th class=n>Cycles <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../sync/semaphores.html#r0"><code>SEMWAIT</code>(MATH_PACK, not full) + <code>SEMPOST</code> + <code>SEMGET</code>, uncontended</a></td><td class=n>4</td><td class=note>ovh-sem: 3 instructions, cycles per iteration <small>[fpu-ovh]</small></td></tr><tr id=r1 class=ev-derived title="derived"><td><a href="../sync/semaphores.html#r1">same 3 added to a full llama-o math pass</a></td><td class=n>2</td><td class=note>ovh-o-pass-sem 168 − ovh-o-pass 166 <small>[fpu-ovh]</small></td></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../sync/semaphores.html#r2">math <code>SEMPOST</code> → pack done, packer thread in <code>SEMWAIT</code></a></td><td class=n>82</td><td class=note>handoff-lat-semwait (one MOP tile f32→bf16) <small>[pack-handoff]</small></td></tr><tr id=r7 class=ev-doc title="documented"><td><a href="../sync/semaphores.html#r7">ISA: SEM* latency</a></td><td class=n>1</td><td class=note>uncontended; wait time extra <small>[doc-sync]</small></td></tr></table><h3><a href="../sync/pipeline.html">Tensix stalls, drains &amp; semaphores / Math → pack pipeline through the MATH_PACK semaphore</a></h3><table class=data><tr><th class=n>Math delay d <small>cyc</small></th><th class=n>Sem max 1 <small>cyc</small></th><th class=n>Sem max 2 <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td class=n><a href="../sync/pipeline.html#r0">0</a></td><td class=n>192</td><td class=n>192</td><td class=note>handoff-pipe-max1-d0 / max2-d0</td></tr><tr id=r1 class=ev-meas title="measured"><td class=n><a href="../sync/pipeline.html#r1">100</a></td><td class=n>245</td><td class=n>192</td><td class=note>handoff-pipe-max1-d100 / max2-d100</td></tr><tr id=r2 class=ev-meas title="measured"><td class=n><a href="../sync/pipeline.html#r2">200</a></td><td class=n>344</td><td class=n>247</td><td class=note>handoff-pipe-max1-d200 / max2-d200</td></tr><tr id=r3 class=ev-meas title="measured"><td class=n><a href="../sync/pipeline.html#r3">400</a></td><td class=n>542</td><td class=n>445</td><td class=note>handoff-pipe-max1-d400 / max2-d400</td></tr><tr id=r4 class=ev-meas title="measured"><td class=n><a href="../sync/pipeline.html#r4">800</a></td><td class=n>947</td><td class=n>841</td><td class=note>handoff-pipe-max1-d800 / max2-d800</td></tr><tr id=r5 class=ev-meas title="measured"><td class=n><a href="../sync/pipeline.html#r5">1600</a></td><td class=n>1748</td><td class=n>1642</td><td class=note>handoff-pipe-max1-d1600 / max2-d1600</td></tr></table><h3><a href="../unpack-pack/unpack-extra-ops.html">Unpacker &amp; Packer / Cost of ops llama emits between UNPACRs</a></h3><table class=data><tr><th>Extra op</th><th class=n>n=16 <small>cyc</small></th><th class=n>n=256 <small>cyc</small></th><th>Delta n16 / n256 <small>cyc</small></th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-extra-ops.html#r7">UNPACK_SYNC credit round trip</a></td><td class=n>35.0</td><td class=n>41.0</td><td>+25 / +31</td></tr></table><h3><a href="../unpack-pack/pack-math-handoff.html">Unpacker &amp; Packer / Math → pack handoff and pipeline</a></h3><table class=data><tr><th>Case</th><th class=n>MATH_PACK max</th><th class=n>Latency / period <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../unpack-pack/pack-math-handoff.html#r0">latency, Tensix <code>SEMWAIT</code> (llama)</a></td><td class=n>1</td><td class=n>82</td><td class=note> <small>[hl]</small></td></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../unpack-pack/pack-math-handoff.html#r3">period d=0</a></td><td class=n>1</td><td class=n>192</td><td class=note>188-193 <small>[hp]</small></td></tr></table><hr><p class=pn><a href="semget.html">&larr; SEMGET</a><a href="configuration-overview.html">Configuration overview &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPSETSGN: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpsetsgn.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpsetsgn.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPSETSGN</h1><div class=isa>
+<p class=meta><span>opcode 0x89</span><span>latency 1, simple unit</span></p>
+<p>Replace the sign: VD = VC with a new sign bit; VC's exponent and mantissa are kept.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x89</td><td colspan=12><i>23:12</i>imm</td><td colspan=4><i>11:8</i>src</td><td colspan=4><i>7:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>imm</code></td><td>23:12</td><td>The sign bit in bit 0, with mode=1.</td></tr>
+<tr><td><code>src</code></td><td>11:8</td><td>VC.</td></tr>
+<tr><td><code>dest</code></td><td>7:4</td><td>VD.</td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td>1 sign from the immediate; 0 sign from the old VD (copysign).</td></tr>
+</table>
+<h4>Register usage</h4>
+<table>
+<tr><th>mode</th><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>1 (imm)</td><td>VC</td><td>VD</td><td>VC, VD</td><td>1</td><td>none</td></tr>
+<tr><td>0 (copysign)</td><td>VC, VD</td><td>VD</td><td>VC</td><td>1</td><td>VD read</td></tr>
+</table>
+<div class=warn><p>Mode 0 after a 2-cycle (MAD-column) producer of VD: put one SFPNOP or unrelated instruction in between; the VD read is not stalled.</p></div>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r25 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r25"><code>SFPSETSGN</code></a></td><td>0x89</td><td>simple</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note>reg form: VD read missed <small>[matrix, hazards]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r16 class=ev-doc title="documented"><td><a href="../sfpu/lreg-sets.html#r16"><code>SFPSETEXP</code>/MAN/SGN</a></td><td>ARG_IMM (mod1 1)</td><td>VC</td><td>VC,VD</td><td>VD</td><td class=note>VD seen but not read: conservative <small>[isa-mad]</small></td></tr><tr id=r17 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r17"><code>SFPSETEXP</code>/MAN/SGN</a></td><td>reg (mod1 0)</td><td>VC,VD</td><td>VC</td><td>VD</td><td class=note>VD missed <small>[matrix, hazard-values]</small></td></tr></table><h3><a href="../sfpu/undetected.html">SFPU / Undetected hazards (stale reads)</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th>Missed read</th><th class=n>Wrong at gap 0 (of 2-cycle producers)</th><th>Gap 0 result (slot)</th><th>Gap 1 result</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r7">SETSGN.vd</a></td><td>0x89000600</td><td>reg form VD</td><td class=n>3 / 10</td><td>old (L0)</td><td>new</td><td class=note>other producers left the value unchanged (insensitive)</td></tr></table><h3><a href="../sfpu/conservative.html">SFPU / Conservative (extra) stalls</a></h3><table class=data><tr><th>Case</th><th>Effect</th><th>Evidence</th><th>note</th></tr><tr id=r4 class=ev-doc title="documented"><td><a href="../sfpu/conservative.html#r4"><code>SFPSETEXP</code>/MAN/SGN ARG_IMM</a></td><td>VD treated as read</td><td>ISA SFPMAD scheduling (modifier backwards)</td><td class=note> <small>[isa-mad]</small></td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r24 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r24">SETSGN.imm</a></td><td>0x89001101</td><td class=n>1</td><td class=n>1.0</td><td class=n>62 / 10 / 0</td><td class=n>0 / 62 / 10</td><td class=n>0</td><td class=n>0</td><td class=n>3</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r38 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r38">SETSGN.vc.imm</a></td><td>0x89001041</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr><tr id=r39 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r39">SETSGN.vd</a></td><td>0x89000600</td><td class=n>1.0</td><td class=n>2.0</td><td class=n>3.0</td><td>old</td><td class=n>2.0</td><td class=n>1.999</td><td class=n>3</td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r7"><code>SFPMUL</code>, <code>SFPLOADI</code>, <code>SFPABS</code>, SFPIADD, SFPSHFT, SFPEXEXP, SFPSETEXP, SFPSETSGN, SFPDIVP2, SFPARECIP, SFPTRANSP, SFPCAST, SFP_STOCH_RND</a></td><td class=n>1.0</td><td class=n>0</td><td class=note> <small>[epi]</small></td></tr></table><hr><p class=pn><a href="sfppopc.html">&larr; SFPPOPC</a><a href="sfpencc.html">SFPENCC &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Math → pack pipeline through the MATH_PACK semaphore: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="pipeline.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="pipeline.md">md</a><a href="../bench.html">benchmarks</a> / Tensix stalls, drains &amp; semaphores</p><h1>Math → pack pipeline through the MATH_PACK semaphore</h1><p class=lede>Math waits d cycles then SEMPOSTs; pack runs the full llama per-tile sequence behind SEMWAIT. Median period per tile.</p><div class=scroll><table class=data><tr><th class=n>Math delay d <small>cyc</small></th><th class=n>Sem max 1 <small>cyc</small></th><th class=n>Sem max 2 <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td class=n>0</td><td class=n>192</td><td class=n>192</td><td class=note>handoff-pipe-max1-d0 / max2-d0</td></tr><tr id=r1 class=ev-meas title="measured"><td class=n>100</td><td class=n>245</td><td class=n>192</td><td class=note>handoff-pipe-max1-d100 / max2-d100</td></tr><tr id=r2 class=ev-meas title="measured"><td class=n>200</td><td class=n>344</td><td class=n>247</td><td class=note>handoff-pipe-max1-d200 / max2-d200</td></tr><tr id=r3 class=ev-meas title="measured"><td class=n>400</td><td class=n>542</td><td class=n>445</td><td class=note>handoff-pipe-max1-d400 / max2-d400</td></tr><tr id=r4 class=ev-meas title="measured"><td class=n>800</td><td class=n>947</td><td class=n>841</td><td class=note>handoff-pipe-max1-d800 / max2-d800</td></tr><tr id=r5 class=ev-meas title="measured"><td class=n>1600</td><td class=n>1748</td><td class=n>1642</td><td class=note>handoff-pipe-max1-d1600 / max2-d1600</td></tr><tr id=r6 class=ev-meas title="measured"><td>200, RISC poll</td><td class=n>414</td><td class=n>242</td><td class=note>handoff-pipe-max{1,2}-d200-poll: TRISC2 polls by MMIO instead of SEMWAIT</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>Max 1 (llama): period = max(192, d + ≈ 145). Max 2: 192 until d ≈ 100, then d + ≈ 42.</li><li>Replacing SEMWAIT by a RISC poll adds ≈ 70 per tile at max 1.</li></ul><h2>Sources</h2><ul class=src><li><b>pack-handoff</b>: probe <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/k_pack.c">k_pack.c</a>, <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/k_pack_math.c">k_pack_math.c</a>; driver <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/pack.py">pack.py</a>; results <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz">results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz</a>; cases <code>-k handoff-</code>; card 1 2026-11-18</li></ul><hr><p class=pn><a href="../sync/scalar.html">&larr; Tensix scalar unit (THCON / DMA registers)</a><a href="../sync/l1-traffic.html">RISC L1 access while NoC and unpacker load the L1 &rarr;</a></p>
+</body>
+</html>

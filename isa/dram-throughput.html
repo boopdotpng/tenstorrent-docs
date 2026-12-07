@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>DRAM throughput: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="dram-throughput.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="dram-throughput.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / DRAM</p><h1 class=mono>DRAM throughput</h1><div class=isa>
+<p class=meta><span>~63.3-63.9 GB/s per controller</span><span>reads 491-506 GB/s</span><span>writes 475 GB/s</span><span>mixed up to 511 GB/s</span></p>
+<p>Each controller reaches ~99% of its pin rate in either direction. Whether the chip reaches 8 &times; that depends on routing direction, port rotation, read/write separation and pacing. p150a, AICLK 1350 MHz, 2 KiB pages unless noted.</p>
+
+<h4>One controller</h4>
+<table>
+<tr><th>case</th><th class=n>reads GB/s</th><th class=n>writes GB/s</th></tr>
+<tr><td>12 workers, any single port</td><td class=n>60..63</td><td class=n>54..63</td></tr>
+<tr><td>12 workers, 3 ports, NoC 0</td><td class=n>62.8..63.3</td><td class=n>58..62</td></tr>
+<tr><td>12 workers, 3 ports, NoC 1</td><td class=n>55..63</td><td class=n>63.0..63.3</td></tr>
+<tr><td>1 worker, 1 port, 16 KiB packets (p100a, every bank and port)</td><td class=n>61.8..62.9 (45.8..46.6 B/cycle)</td><td class=n>63.5..63.9 (47.1..47.3 B/cycle)</td></tr>
+</table>
+<p>One core streaming 16 KiB packets nearly saturates one controller. Controller pressure is shared across both NoCs: two streams into one bank, one per NoC, got ~22 B/cycle each. Two streams into different banks in the same column ran at full rate (80 B/cycle aggregate).</p>
+
+<h4>Whole chip, 117 workers, 2 streams per worker</h4>
+<table>
+<tr><th>pattern</th><th class=n>read</th><th class=n>write</th><th class=n>total GB/s</th></tr>
+<tr><td>NoC alternating per core, one fixed port per bank</td><td class=n>470</td><td class=n>345</td><td class=n>384 mixed</td></tr>
+<tr><td>Writes all NoC 1, rotate 3 ports</td><td class=n>&mdash;</td><td class=n>475</td><td class=n>475</td></tr>
+<tr><td>Writes all NoC 1, single port per bank</td><td class=n>&mdash;</td><td class=n>~300</td><td class=n>300</td></tr>
+<tr><td>Writes all NoC 0, rotate 3 ports</td><td class=n>&mdash;</td><td class=n>179</td><td class=n>179</td></tr>
+<tr><td>Reads all NoC 0, rotate 3 ports</td><td class=n>490..492</td><td class=n>&mdash;</td><td class=n>491</td></tr>
+<tr><td>Reads all NoC 0, one port per bank</td><td class=n>389..400</td><td class=n>&mdash;</td><td class=n>~390</td></tr>
+<tr><td>Reads all NoC 1, rotate 3 ports</td><td class=n>232</td><td class=n>&mdash;</td><td class=n>232</td></tr>
+<tr><td>Mixed: reads NoC 0, writes NoC 1, rotated, interleaved over all 8 banks</td><td class=n>217</td><td class=n>217</td><td class=n>423..448</td></tr>
+<tr><td>Mixed: reads on banks 0-3, writes on 4-7 (any 4/4 split: 493..495)</td><td class=n>247</td><td class=n>247</td><td class=n>495</td></tr>
+<tr><td>Same, wall-clock paced at margin 0.97</td><td class=n>&mdash;</td><td class=n>&mdash;</td><td class=n>510.6..511.0</td></tr>
+<tr><td>Reads, 138 workers, NoC 0, rotated, staggered, cap 2 (research.md, card 0)</td><td class=n>506.0</td><td class=n>&mdash;</td><td class=n>506.0</td></tr>
+</table>
+
+<h4>Scaling with core count (GB/s)</h4>
+<table>
+<tr><th class=n>cores</th><th class=n>write, alternating NoC</th><th class=n>write, NoC 1 + 3 ports</th><th class=n>read, NoC 0 + 3 ports</th><th class=n>segregated mixed</th></tr>
+<tr><td class=n>16</td><td class=n>282</td><td class=n>153</td><td class=n>177</td><td class=n>322</td></tr>
+<tr><td class=n>32</td><td class=n>351</td><td class=n>287</td><td class=n>291</td><td class=n>467</td></tr>
+<tr><td class=n>48</td><td class=n>353</td><td class=n>397</td><td class=n>386</td><td class=n>489</td></tr>
+<tr><td class=n>64</td><td class=n>349</td><td class=n>452</td><td class=n>452</td><td class=n>483</td></tr>
+<tr><td class=n>80</td><td class=n>348</td><td class=n>473</td><td class=n>461</td><td class=n>499</td></tr>
+<tr><td class=n>96</td><td class=n>344</td><td class=n>482</td><td class=n>483</td><td class=n>497</td></tr>
+<tr><td class=n>117</td><td class=n>345</td><td class=n>473</td><td class=n>491</td><td class=n>498</td></tr>
+<tr><td class=n>137</td><td class=n>346</td><td class=n>477</td><td class=n>497</td><td class=n>499</td></tr>
+</table>
+<p>The controllers saturate at ~80-96 workers. The 20 extra tiles of a 140-core card add nothing for DRAM-bound work, and they do not hurt either.</p>
+
+<h4>Other knobs</h4>
+<table>
+<tr><th>knob</th><th>result</th></tr>
+<tr><td>Page size</td><td>4 KiB: reads 496 (slightly better), writes 438. 8 KiB writes 402. 16 KiB writes with the old routing: 267 vs 331 at 2 KiB. 2 KiB is the best general default.</td></tr>
+<tr><td>Static VC 0..3 vs dynamic</td><td>Static: writes 473..476, mixed 431..435. Dynamic: writes 243, mixed 412.</td></tr>
+<tr><td>Posted vs non-posted writes</td><td>474.6 vs 474.7: no difference.</td></tr>
+<tr><td>Batch 8 / 32 / 128 requests before waiting</td><td>Writes 330.4 / 331.3 / 331.2 (old routing): no difference.</td></tr>
+<tr><td>Both RISCs streaming vs one (old routing, 117 workers)</td><td>Reads 457 &rarr; 481. Writes 328..331 &rarr; 343.</td></tr>
+<tr><td>Concurrent streams whose starts differ by a multiple of 128 KiB</td><td>&minus;17% at 2 KiB pages, &minus;39% at 1 KiB: they collide inside the GDDR6.</td></tr>
+<tr><td>Preferred-port table indexed by the wrong NoC (matmul writer bug)</td><td>Fixing it took 117-writer writes from 316.9 to 347.8 GB/s and cut the output phase by 9.3%.</td></tr>
+</table>
+
+<h4>Read:write ratio (f = write fraction of bytes, 117 workers)</h4>
+<table>
+<tr><th class=n>f</th><th class=n>interleaved, fixed routing</th><th class=n>matched static split (8&minus;k read / k write banks)</th><th class=n>worst mismatched split</th></tr>
+<tr><td class=n>1/32</td><td class=n>467</td><td class=n>481</td><td class=n>262</td></tr>
+<tr><td class=n>1/8</td><td class=n>457</td><td class=n>496 (7R/1W)</td><td class=n>240</td></tr>
+<tr><td class=n>1/4</td><td class=n>445</td><td class=n>495 (6R/2W)</td><td class=n>171</td></tr>
+<tr><td class=n>3/8</td><td class=n>435</td><td class=n>494 (5R/3W)</td><td class=n>134</td></tr>
+<tr><td class=n>1/2</td><td class=n>423</td><td class=n>486 (4R/4W)</td><td class=n>109</td></tr>
+</table>
+<div class=warn><p>A bank split only pays off when k &asymp; 8f. Otherwise the side that runs out of controllers sets the pace, which is far worse than interleaving. Unsynchronized phase schemes (read then write per stream, rotating bank roles) were no better than interleaving: streams drift and bunch onto the same banks.</p></div>
+<p class=mute>Source: boop-docs/measurements/dram-traffic-patterns.md (p150a cards 0 and 1, 2026-11-02/03; E1-E13); boop-docs/measurements/dram-bandwidth.md (card 1, 2026-09-16); boop-docs/measurements/noc-output-and-drisc-dma.md; boop-docs/archive/microbenching/docs/noc/noc-dram-endpoint-matrix.md, dram-noc-structural-matrix.md (p100a, 2026-06); blackhole-py-archive/research.md &sect;1 (cap-2 read peak, 128 KiB rule).</p>
+</div><hr><p class=pn><a href="dram-topology.html">&larr; DRAM topology</a><a href="dram-recipes.html">DRAM recipes &rarr;</a></p>
+</body>
+</html>

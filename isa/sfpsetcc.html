@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPSETCC: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpsetcc.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpsetcc.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPSETCC</h1><div class=isa>
+<p class=meta><span>opcode 0x7B</span><span>latency 1, simple unit</span></p>
+<p>Set the condition flags from a register: each lane&#x27;s flag becomes a test of VC.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x7B</td><td colspan=12><i>23:12</i>imm</td><td colspan=4><i>11:8</i>src</td><td colspan=4><i>7:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>imm</code></td><td>23:12</td><td>Bit 0: the flag value, with mode = 1.</td></tr>
+<tr><td><code>src</code></td><td>11:8</td><td>VC (isa.LReg).</td></tr>
+<tr><td><code>dest</code></td><td>7:4</td><td><span class=mute>not read or written</span></td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td><table>
+<tr><th class=n>mode</th><th>flag =</th></tr>
+<tr><td class=n>0</td><td>VC &lt; 0</td></tr>
+<tr><td class=n>2</td><td>VC != 0</td></tr>
+<tr><td class=n>4</td><td>VC &gt;= 0</td></tr>
+<tr><td class=n>6</td><td>VC == 0</td></tr>
+<tr><td class=n>1</td><td>the immediate (bit 0)</td></tr>
+<tr><td class=n>8</td><td>clear the flags</td></tr>
+</table></td></tr>
+</table>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>VC</td><td><span class=mute>none</span></td><td>VC</td><td>1 (simple)</td><td><span class=mute>none</span></td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r11"><code>SFPSETCC</code></a></td><td>0x7b</td><td>simple</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note>consumer only (flags) <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r22 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r22"><code>SFPSETCC</code></a></td><td>default</td><td>VC</td><td>VC</td><td>- (flags)</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r47 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r47">SETCC.vc</a></td><td>0x7b000000</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r8"><code>SFPSETCC</code>, <code>SFPCOMPC</code>, <code>SFPENCC</code>, SFPPUSHC + SFPPOPC (lane predication)</a></td><td class=n>1.0</td><td class=n>0</td><td class=note> <small>[epi]</small></td></tr></table><hr><p class=pn><a href="sfpshft.html">&larr; SFPSHFT</a><a href="sfpmov.html">SFPMOV &rarr;</a></p>
+</body>
+</html>

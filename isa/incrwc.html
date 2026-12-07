@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>INCRWC: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="incrwc.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="incrwc.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / FPU</p><h1 class=mono>INCRWC</h1><div class=isa>
+<p class=meta><span>opcode 0x38</span><span>latency 1</span></p>
+<p>Increment math read/write counters (SrcA, SrcB, Dst).</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x38</td><td colspan=6><i>23:18</i>cr</td><td colspan=4><i>17:14</i>dst</td><td colspan=4><i>13:10</i>srcb</td><td colspan=4><i>9:6</i>srca</td><td colspan=6>-</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>cr</code></td><td>23:18</td><td>1 SrcA, 2 SrcB, 4 Dst: increment that counter's carry/reset copy and reload the counter from it. With the bit clear only the counter itself advances.</td></tr>
+<tr><td><code>dst</code></td><td>17:14</td><td>Dst increment (4 bits).</td></tr>
+<tr><td><code>srcb</code></td><td>13:10</td><td>SrcB increment (4 bits).</td></tr>
+<tr><td><code>srca</code></td><td>9:6</td><td>SrcA increment (4 bits). A step of 16 or more takes several INCRWCs.</td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py><span class=k>for</span> ctr, bit, inc <span class=k>in</span> ((SrcA, 1, srca), (SrcB, 2, srcb), (Dst, 4, dst)):
+  <span class=k>if</span> cr &amp; bit:
+    RWC[ctr].cr += inc
+    RWC[ctr] = RWC[ctr].cr
+  <span class=k>else</span>:
+    RWC[ctr] += inc</code></pre>
+</div><h2>Timing</h2><h3><a href="../fpu/issue.html">FPU (matrix unit) / Independent issue rate</a></h3><table class=data><tr><th>Instruction</th><th>Form</th><th class=n>Issue interval <small>cyc</small></th></tr><tr id=r18 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r18"><code>INCRWC</code></a></td><td>Dst +2</td><td class=n>1.0</td></tr></table><h3><a href="../overlap/base.html">FPU &amp; SFPU overlap / Building blocks alone (one thread)</a></h3><table class=data><tr><th>Stream</th><th class=n>Cost <small>cyc/unit</small></th><th>Unit</th><th>note</th></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../overlap/base.html#r9">One Dst face, LLK/SFPI style</a></td><td class=n>26.0</td><td>face</td><td class=note>8 x (SFPLOAD, SFPMAD, INCRWC) + 2 SETRWC (SFPI dst_reg++ style)</td></tr></table><h3><a href="../overlap/two-threads.html">FPU &amp; SFPU overlap / One thread vs two threads (T1 FPU, T0 SFPU)</a></h3><table class=data><tr><th>Per iteration</th><th class=n>One thread <small>cyc</small></th><th class=n>Two threads <small>cyc</small></th><th class=n>SFPU alone <small>cyc</small></th><th>note</th></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../overlap/two-threads.html#r6">16 <code>MVMUL</code> + one face, SFPI style</a></td><td class=n>42</td><td class=n>34</td><td class=n>26</td><td class=note>8 x (LD, MAD, INCRWC) + 2 SETRWC <small>[ovl2]</small></td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th>Union <small>cyc/MVMUL</small></th><th>FPU slots per word</th><th>note</th></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r5"><code>INCRWC</code></a></td><td class=n>3.0</td><td class=n>2</td><td class=note>INCRWC alone issues at 1/cycle <small>[ovl2]</small></td></tr><tr id=r6 class=ev-doc title="documented"><td><a href="../overlap/fpu-port.html#r6">SFPI dst_reg++</a></td><td>—</td><td>= INCRWC</td><td class=note> <small>[sfpi]</small></td></tr></table><hr><p class=pn><a href="setrwc.html">&larr; SETRWC</a><a href="sfpu-overview.html">SFPU overview &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>DRISC GDDR ↔ DRISC L1 DMA: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="drisc-dma.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="drisc-dma.md">md</a><a href="../bench.html">benchmarks</a> / NoC &amp; DRAM</p><h1>DRISC GDDR ↔ DRISC L1 DMA</h1><p class=lede>Bank-local DMA streams 0/1 via each bank&#x27;s NoC1-preferred DRISC; times include scalar issue loops and polling. probes/model.py NOC_COST read_2k_depth1 / write_2k_depth1 (HINT) are 7309 / 32 and 3998 / 32.</p><div class=scroll><table class=data><tr><th>Transfer / queue depth</th><th class=n>Bytes per direction <small>B</small></th><th class=n>Read <small>cyc</small></th><th class=n>Write <small>cyc</small></th><th class=n>Read per transfer <small>cyc</small></th></tr><tr id=r0 class=ev-doc title="documented"><td>2 KiB / 1</td><td class=n>65,536</td><td class=n>7309</td><td class=n>3998</td><td class=n>228.4</td></tr><tr id=r1 class=ev-doc title="documented"><td>2 KiB / 4</td><td class=n>262,144</td><td class=n>11628.5</td><td class=n>7937</td><td class=n>90.8</td></tr><tr id=r2 class=ev-doc title="documented"><td>16 KiB / 4</td><td class=n>2,097,152</td><td class=n>50187.5</td><td class=n>46,400</td><td class=n>392.1</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>AXI burst 255 gives no clear benefit over 16 for the 16 KiB case.</li></ul><h2>Sources</h2><ul class=src><li><b>old-dma</b>: card 1 2026-09-16; doc blackhole-py@718843a^:tests/movement/test_drisc_dma.py, drisc_dma_results.json; medians over 8 banks, DMA streams 0/1, AXI burst 16/255; formerly legacy/measurements/noc-output-and-drisc-dma.md; raw not in uarch/results</li></ul><hr><p class=pn><a href="../noc/chip-dram-scaling.html">&larr; Full-chip DRAM bandwidth vs workers, default endpoints</a><a href="../misc/clock.html">AICLK and tile wall clock &rarr;</a></p>
+</body>
+</html>

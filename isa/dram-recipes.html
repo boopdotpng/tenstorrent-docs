@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>DRAM recipes: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="dram-recipes.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="dram-recipes.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / DRAM</p><h1 class=mono>DRAM recipes</h1><div class=isa>
+<p class=meta><span>reads 506 GB/s</span><span>writes 475 GB/s</span><span>50/50 mixed 511 GB/s</span></p>
+<p>The measured best arrangements. Each recipe lists what it reached.</p>
+
+<h4>Rules</h4>
+<table>
+<tr><th>do</th><th>why</th></tr>
+<tr><td>DRAM reads on NoC 0. DRAM writes on NoC 1. Never the reverse.</td><td>The reverse sends every stream's vertical leg through the DRAM column: 232 / 179 GB/s instead of 491 / 475.</td></tr>
+<tr><td>Rotate all 3 ports of every bank, e.g. port <code>(stream + bank) % 3</code> or <code>stripe % 3</code>.</td><td>One port per bank caps reads at ~390 and writes at ~300.</td></tr>
+<tr><td>Rotate each stream's starting bank (<code>j % banks</code>). Never start concurrent streams a multiple of 128 KiB apart. Offset them by odd multiples of 256 B.</td><td>Aligned streams collide inside the GDDR6: &minus;17% at 2 KiB, &minus;39% at 1 KiB.</td></tr>
+<tr><td>2 KiB pages, static VC, either posting mode.</td><td>The best or equal option in every sweep.</td></tr>
+<tr><td>Spread readers over all columns, row-major.</td><td>Column-major bunching halved throughput (208.8 vs 429.6 GB/s at 28 readers).</td></tr>
+<tr><td>Cap in-flight reads per core: 2..4 at 88+ readers, 8 at 42..64, not 2 below ~28.</td><td>Removes upstream starvation (7.91&times; &rarr; 1.07&times; spread) without starving the controllers.</td></tr>
+<tr><td>For mixed traffic, put writes on k = round(8f) banks and reads on the rest. Interleave if f is unknown.</td><td>Mixing directions in one controller costs ~12%. A wrong k costs much more.</td></tr>
+<tr><td>Use ~80-96 workers per direction for full bandwidth.</td><td>The controllers saturate there.</td></tr>
+</table>
+
+<h4>Saturating reads (506 GB/s, 138 workers)</h4>
+<pre><code class=py><span class=c># one stream per worker, blackhole-py tinybh/fw/noc.c noc_dram_read_stream; NoC 0, read command buffer, own TID</span>
+bank = core_id &amp; 7                    <span class=c># staggered start bank (rank &amp; 7)</span>
+port = bank % 3
+addr = (2 * core_id + 1) * 256         <span class=c># odd multiple of 256 B: streams never 128 KiB-aligned</span>
+CB.NOC_PACKET_TAG = tid &lt;&lt; 10
+CB.NOC_AT_LEN_BE  = page               <span class=c># 2048</span>
+<span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(pages):
+  <span class=k>while</span> read32(OUTSTANDING(tid)) &gt;= cap: pass        <span class=c># cap 2 at 138 readers</span>
+  <span class=k>while</span> CB.NOC_CMD_CTRL: pass
+  CB.NOC_TARG_ADDR_LO = addr
+  CB.NOC_TARG_ADDR_HI = DRAM_PORT_COORDS[bank][port]
+  CB.NOC_RET_ADDR_LO  = ring + (i * page) % ring_bytes  <span class=c># consumer must have released this slot</span>
+  CB.NOC_CMD_CTRL = 1
+  bank += 1
+  <span class=k>if</span> bank == BANKS: bank = 0; addr += page; port = (port + 1) % 3</code></pre>
+
+<h4>Read + write at 50/50 (505-511 GB/s)</h4>
+<pre><code class=py><span class=c># every worker: BRISC streams reads, NCRISC streams writes (each with its own command buffer and TID)</span>
+read_banks, write_banks = [0, 1, 2, 3], [4, 5, 6, 7]
+<span class=c># stream j of N, page k in a bank: addr = base + (k * N + j) * page   (dram_stride = N * page)</span>
+<span class=c># port for each page: (j + bank) % 3   -&gt; all 24 DRAM tiles used</span>
+<span class=c># reads on NoC 0, writes on NoC 1, static VC, 2 KiB pages</span>
+<span class=c># optional +1%: wall-clock pacing</span>
+t0 = host_broadcast(now() + 5 ms)      <span class=c># all tiles share one wall-clock timebase</span>
+T  = margin * (N * S) / (4 * 62e9)     <span class=c># phase length for S bytes per stream over 4 banks; margin 0.97</span>
+<span class=k>for</span> p <span class=k>in</span> <span class=k>range</span>(phases):
+  <span class=k>while</span> wall_clock() &lt; t0 + p * T: pass
+  stream S bytes</code></pre>
+<p>Results (117 / 137 workers, both cards): unpaced 503..508 GB/s, paced at margin 0.97 510.6..511.0. Paced numbers are bounded by the window: they mean each controller sustained at least 62/m GB/s.</p>
+
+<h4>Any read:write ratio (506 GB/s)</h4>
+<pre><code class=py><span class=c># 8 wall-clock phases per cycle; k = 8 * f write banks</span>
+<span class=k>for</span> p <span class=k>in</span> phases:
+  write_banks = {(p + i) % 8 <span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(k)}   <span class=c># rotate the write set each phase</span>
+  read_banks  = all_banks - write_banks
+<span class=c># needs data placed so phase p reads only from that phase's read banks; margin 0.98</span></code></pre>
+<div class=warn><p>Rotation only works with synchronized phases. Without the wall-clock barrier, the same schedule gives ~441 GB/s. At margin 0.97 (needs 63.9 GB/s per controller) rotation overruns: 452..489 GB/s.</p></div>
+
+<h4>Flow-controlled producer &rarr; consumer through a ring</h4>
+<pre><code class=py><span class=c># S slots, one TID per slot. Reader on NoC 0, writer on NoC 1 (any RISC; own command buffer each)</span>
+<span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(n):                      <span class=c># reader</span>
+  s = i % S
+  wait(slot_free[s])                    <span class=c># the consumer released this slot</span>
+  issue_read(page[i], l1=slot[s], tid=RD_TID(s), cap=cap)   <span class=c># paced on OUTSTANDING</span>
+  <span class=k>if</span> i &gt;= S - 1:                        <span class=c># publish the oldest slot once its read has landed</span>
+    o = (i - S + 1) % S
+    <span class=k>while</span> read32(OUTSTANDING(RD_TID(o))): pass
+    publish(o)
+<span class=c># drain and publish the last S-1 slots the same way</span>
+
+<span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(n):                      <span class=c># writer</span>
+  s = i % S
+  wait(published[s])
+  issue_write(out[i], l1=slot[s], tid=WR_TID(s), cap=cap)
+  <span class=k>while</span> read32(OUTGOING(WR_TID(s))): pass   <span class=c># data has left L1: release the slot to the reader</span>
+  release(s)
+<span class=k>while</span> any(read32(OUTSTANDING(WR_TID(s))) <span class=k>for</span> s <span class=k>in</span> <span class=k>range</span>(S)): pass   <span class=c># all acks: output visible</span></code></pre>
+<p>blackhole-py tinybh/fw/dma.c uses this shape with one TID per staging slot and <code>DMA_CAP = 32</code>.</p>
+<p class=mute>Source: boop-docs/measurements/dram-traffic-patterns.md &sect;3, E9-E13; blackhole-py-archive/research.md &sect;1; blackhole-py tinybh/fw/noc.c, fw/dma.c; boop-docs/kernel-dev/dataflow.md (publish/release ordering).</p>
+</div><hr><p class=pn><a href="dram-throughput.html">&larr; DRAM throughput</a><a href="left-out-instructions.html">Left-out instructions &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>RISC L1 access while NoC and unpacker load the L1: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="l1-traffic.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="l1-traffic.md">md</a><a href="../bench.html">benchmarks</a> / Tensix stalls, drains &amp; semaphores</p><h1>RISC L1 access while NoC and unpacker load the L1</h1><p class=lede>noc: BRISC 8 KiB self-loop writes ≈ 63 B/c; noc2: + NCRISC on NoC1; unpack: TRISC0 streaming bf16 faces ≈ 125 B/c.</p><div class=scroll><table class=data><tr><th>What</th><th class=n>Alone</th><th class=n>NoC</th><th>NoC x2</th><th class=n>Unpack</th><th class=n>NoC + unpack</th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td>dependent L1 load (cyc/load), NCRISC</td><td class=n>8.02</td><td class=n>8.06</td><td>–</td><td class=n>8.17</td><td class=n>8.18</td><td class=note>l1lat-chase-ncrisc-*</td></tr><tr id=r1 class=ev-meas title="measured"><td>dependent L1 load (cyc/load), TRISC1</td><td class=n>8.0</td><td class=n>8.05</td><td class=n>8.12</td><td class=n>8.0</td><td class=n>8.09</td><td class=note>l1lat-chase-trisc1-*</td></tr><tr id=r2 class=ev-meas title="measured"><td>1024-instr straight line (cyc/instr), NCRISC</td><td class=n>1.007</td><td class=n>1.008</td><td>–</td><td class=n>1.007</td><td class=n>1.006</td><td class=note>l1lat-fetch-ncrisc-*</td></tr><tr id=r3 class=ev-meas title="measured"><td>1024-instr straight line (cyc/instr), TRISC1</td><td class=n>1.008</td><td class=n>1.007</td><td class=n>1.008</td><td class=n>1.007</td><td class=n>1.008</td><td class=note>l1lat-fetch-trisc1-*</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>RISC L1 loads slow by ≤ 2 % and fetch not at all; the reverse (NoC slowing unpack/pack) is large.</li></ul><h2>Sources</h2><ul class=src><li><b>riscsync-l1</b>: probe <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/k_l1chase.c">k_l1chase.c</a>, <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/k_unpack_noc.c">k_unpack_noc.c</a>, <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/k_pack_unp.c">k_pack_unp.c</a>; driver <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/riscsync.py">riscsync.py</a>; results <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/results/sync/2026-11-18-riscsync-card1.jsonl.gz">results/sync/2026-11-18-riscsync-card1.jsonl.gz</a>; cases <code>-k l1lat-</code>; card 1 2026-11-18</li></ul><hr><p class=pn><a href="../sync/pipeline.html">&larr; Math → pack pipeline through the MATH_PACK semaphore</a><a href="../sync/open.html">Not measured &rarr;</a></p>
+</body>
+</html>

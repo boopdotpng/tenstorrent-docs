@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>LReg: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="lreg.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="lreg.md">md</a><a href="../index.html">instructions</a> / Enums</p><h1 class=mono>LReg</h1><div class=isa>
+<p class=meta><span>isa.LReg</span><span>SFPU operands a, b, c, src, dest, lreg</span></p>
+<p>SFPU register numbers.</p>
+<table>
+<tr><th>member</th><th class=n>value</th><th>access</th><th>content / notes</th></tr>
+<tr><td><code>L0</code> … <code>L6</code></td><td class=n>0..6</td><td>read/write</td><td>32 independent lanes each (as are L0..L7)</td></tr>
+<tr><td><code>L7</code></td><td class=n>7</td><td>read/write</td><td>also the per-lane register index for the indirect <a href="sfpmad.html">SFPMAD</a> / <a href="sfplut.html">SFPLUT</a> flags</td></tr>
+<tr><td><code>CONST_0_8373</code></td><td class=n>8</td><td>read-only</td><td>hardware constant 0.8373</td></tr>
+<tr><td><code>ZERO</code></td><td class=n>9</td><td>read-only</td><td>hardware constant 0</td></tr>
+<tr><td><code>ONE</code></td><td class=n>10</td><td>read-only</td><td>hardware constant 1.0</td></tr>
+<tr><td><code>NEG_ONE</code></td><td class=n>11</td><td><a href="sfpconfig.html">SFPCONFIG</a> (8-lane broadcast)</td><td>firmware sets L11 = -1.0</td></tr>
+<tr><td><code>CONFIG0</code></td><td class=n>12</td><td>SFPCONFIG (8-lane broadcast)</td><td>L12..L14 survive kernel launches</td></tr>
+<tr><td><code>CONFIG1</code></td><td class=n>13</td><td>SFPCONFIG (8-lane broadcast)</td><td></td></tr>
+<tr><td><code>CONFIG2</code></td><td class=n>14</td><td>SFPCONFIG (8-lane broadcast)</td><td></td></tr>
+<tr><td><code>LANE_X2</code></td><td class=n>15</td><td>read-only</td><td>lane index * 2 (0, 2, ..., 62)</td></tr>
+<tr><td><code>LOAD_MACRO</code></td><td class=n>16</td><td>internal</td><td><a href="sfploadmacro.html">SFPLOADMACRO</a> pipeline register (L16), never an ordinary operand</td></tr>
+</table>
+</div><hr><p class=pn><a href="adc.html">&larr; Adc</a><a href="sfpuformat.html">SfpuFormat &rarr;</a></p>
+</body>
+</html>

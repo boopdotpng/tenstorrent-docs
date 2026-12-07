@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>ZEROACC: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="zeroacc.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="zeroacc.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / FPU</p><h1 class=mono>ZEROACC</h1><div class=isa>
+<p class=meta><span>opcode 0x10</span><span>latency 1</span></p>
+<p>Mark Dst rows as zero. No data is written: the rows are flagged undefined; the FPU then reads them as 0 (<a href="gmpool.html">GMPOOL</a> as -inf) and the packer reads them as 0.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x10</td><td colspan=5><i>23:19</i>mode</td><td colspan=1><i>18</i>fp32</td><td colspan=1><i>17</i>set_defined</td><td colspan=3><i>16:14</i>addr_mod</td><td colspan=14><i>13:0</i>where</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>mode</code></td><td>23:19</td><td>Range, see Modes. 4 and up are undefined.</td></tr>
+<tr><td><code>fp32</code></td><td>18</td><td>1 when Dst holds 32-bit rows (cfg.MATH.fp32_dst_acc), 0 for 16-bit rows.</td></tr>
+<tr><td><code>set_defined</code></td><td>17</td><td>Keep 0. 1 does the opposite: it marks the rows defined again without writing them.</td></tr>
+<tr><td><code>addr_mod</code></td><td>16:14</td><td>Address-modifier slot applied afterwards (0..7), in modes 0 and 1 only.</td></tr>
+<tr><td><code>where</code></td><td>13:0</td><td>Meaning depends on mode (see Modes). 10 bits are used.</td></tr>
+</table>
+<h4>Modes</h4>
+<table>
+<tr><th class=n>mode</th><th>rows flagged</th><th><code>where</code></th></tr>
+<tr><td class=n>0</td><td>one row</td><td>Dst row</td></tr>
+<tr><td class=n>1</td><td>one 16-row face</td><td>face index, counted from the Dst half that THREAD.dst_offset points into, or from Dst row 0 when <code>cfg.GLOBAL.zeroacc_abs_tile_mode=1</code> <span class="tag p">probed</span></td></tr>
+<tr><td class=n>2</td><td>half of Dst</td><td>bit 0 picks the upper half</td></tr>
+<tr><td class=n>3</td><td>all of Dst</td><td>-</td></tr>
+</table>
+<h4>Rules / Pitfalls</h4>
+<table>
+<tr><th>rule</th><th>why</th></tr>
+<tr><td>The SFPU must not <a href="sfpload.html">SFPLOAD</a> a row in this state.</td><td>Rows are undefined, not zero, until written.</td></tr>
+<tr><td>Don't <a href="sfpstore.html">SFPSTORE</a> into only some columns of such a row; store whole rows first.</td><td>Same.</td></tr>
+<tr><td>Avoid a ZEROACC in the same cycle as an SFPU or unpacker write to Dst.</td><td>ZEROACC wins: that write's rows stay flagged.</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../fpu/issue.html">FPU (matrix unit) / Independent issue rate</a></h3><table class=data><tr><th>Instruction</th><th>Form</th><th class=n>Issue interval <small>cyc</small></th></tr><tr id=r14 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r14"><code>ZEROACC</code></a></td><td>face / all / half / row</td><td class=n>1.0</td></tr></table><hr><p class=pn><a href="movb2a.html">&larr; MOVB2A</a><a href="zerosrc.html">ZEROSRC &rarr;</a></p>
+</body>
+</html>

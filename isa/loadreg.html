@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>LOADREG: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="loadreg.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="loadreg.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Scalar unit</p><h1 class=mono>LOADREG</h1><div class=isa>
+<p class=meta><span>opcode 0x68</span><span>scalar unit</span></p>
+<p>Read an MMIO register into a Tensix GPR.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x68</td><td colspan=6><i>23:18</i>reg</td><td colspan=18><i>17:0</i>addr</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>reg</code></td><td>23:18</td><td>Destination GPR.</td></tr>
+<tr><td><code>addr</code></td><td>17:0</td><td>Word offset from <code>0xFFB00000</code>. Addresses below <code>0xFFB11000</code> are undefined.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py>gpr[reg] = mmio.u32[0xFFB00000 + (addr &lt;&lt; 2)]   <span class=c># written later: STALLWAIT on Wait.THCON first</span></code></pre>
+<p>A GPR written with <a href="storereg.html">STOREREG</a> reads back through this <span class="tag p">probed</span>.</p>
+</div><h2>Timing</h2><h3><a href="../sync/scalar.html">Tensix stalls, drains &amp; semaphores / Tensix scalar unit (THCON / DMA registers)</a></h3><table class=data><tr><th>Op</th><th class=n>Cycles per op <small>cyc</small></th><th>note</th></tr><tr id=r5 class=ev-doc title="documented"><td><a href="../sync/scalar.html#r5"><code>LOADIND</code>, <code>STOREIND</code>, <code>LOADREG</code>, STOREREG, ATINCGET, ATSWAP</a></td><td class=n>≥ 3</td><td class=note>memory visibility can be later <small>[doc-scalar]</small></td></tr></table><hr><p class=pn><a href="storereg.html">&larr; STOREREG</a><a href="address-counters-overview.html">Address counters overview &rarr;</a></p>
+</body>
+</html>

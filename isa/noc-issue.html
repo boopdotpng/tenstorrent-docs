@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Issuing and waiting: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="noc-issue.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="noc-issue.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / NoC</p><h1 class=mono>Issuing and waiting</h1><div class=isa>
+<p class=meta><span>~27 cycles per write command</span><span>~29 cycles per read command</span><span>status read ~2 cycles</span></p>
+<p>Program a command buffer, write <code>NOC_CMD_CTRL</code>, and wait on the per-TID counters. A buffer is free to reuse when the counter that matches its direction reaches zero.</p>
+
+<h4>Issue one request</h4>
+<pre><code class=py>NIU = 0xFFB20000 + noc * 0x10000
+CB  = NIU + buf * 0x800                       <span class=c># buf 0..3</span>
+OUTSTANDING = lambda tid: NIU + 0x240 + 4*tid <span class=c># NIU_MST_REQS_OUTSTANDING_ID: reads + write acks not yet back</span>
+OUTGOING    = lambda tid: NIU + 0x280 + 4*tid <span class=c># NIU_MST_WRITE_REQS_OUTGOING_ID: write data not yet out of L1</span>
+
+<span class=c># once per launch: fields that never change</span>
+CB.NOC_CTRL = RESP_MARKED | VC_STATIC | (1 &lt;&lt; 13) | (WRITE <span class=k>if</span> is_write <span class=k>else</span> 0)   <span class=c># static VC 1</span>
+CB.NOC_PACKET_TAG = tid &lt;&lt; 10
+
+<span class=c># per request</span>
+<span class=k>while</span> CB.NOC_CMD_CTRL: pass                   <span class=c># the initiator is still busy with the previous request</span>
+<span class=k>if</span> is_write:
+  CB.NOC_TARG_ADDR_LO = local_l1              <span class=c># the source is local</span>
+  CB.NOC_RET_ADDR_LO, CB.NOC_RET_ADDR_MID, CB.NOC_RET_ADDR_HI = remote_lo, remote_hi, coord   <span class=c># y &lt;&lt; 6 | x</span>
+<span class=k>else</span>:
+  CB.NOC_TARG_ADDR_LO, CB.NOC_TARG_ADDR_MID, CB.NOC_TARG_ADDR_HI = remote_lo, remote_hi, coord
+  CB.NOC_RET_ADDR_LO = local_l1
+CB.NOC_AT_LEN_BE = nbytes                     <span class=c># &lt;= 16 KiB unless relying on hardware splitting</span>
+fence(); CB.NOC_CMD_CTRL = 1; fence()</code></pre>
+
+<h4>Wait</h4>
+<pre><code class=py><span class=k>def</span> wait(tid, acked):
+  <span class=k>while</span> CB_read.NOC_CMD_CTRL <span class=k>or</span> CB_write.NOC_CMD_CTRL: pass  <span class=c># every request on this TID has been initiated</span>
+  <span class=k>while</span> read32(OUTGOING(tid)): pass       <span class=c># write data has left L1: the source buffer can be reused</span>
+  <span class=k>if</span> acked:
+    <span class=k>while</span> read32(OUTSTANDING(tid)): pass  <span class=c># reads landed / non-posted writes acknowledged</span>
+  fence()</code></pre>
+
+<h4>Posted vs non-posted, latency to completion</h4>
+<p>NoC 0, 1 hop, 4..64 B, cycles after issue <span class="tag p">probed</span>:</p>
+<table>
+<tr><th>mode</th><th class=n>sender done</th><th class=n>receiver sees data</th><th>completion signal</th></tr>
+<tr><td>posted write</td><td class=n>97..105</td><td class=n>87..114</td><td>none at the sender: OUTGOING only says the data left L1</td></tr>
+<tr><td>non-posted write</td><td class=n>248..253</td><td class=n>87..102</td><td>OUTSTANDING returns to 0 when the ack arrives</td></tr>
+<tr><td>read</td><td class=n>240..248</td><td class=mute>&mdash;</td><td>OUTSTANDING</td></tr>
+<tr><td>atomic increment</td><td class=n>250</td><td class=n>81..85</td><td>OUTSTANDING (atomic response)</td></tr>
+</table>
+<p>Posted and non-posted DRAM writes ran at the same bandwidth, 474.6 vs 474.7 GB/s at 117 workers <span class="tag p">probed</span>. Non-posted acks travel on the response VCs (vc 6/7 flit counters at the receiver). Posted writes remove that return traffic.</p>
+
+<h4>Issue cost</h4>
+<table>
+<tr><th>measurement</th><th class=n>cycles</th><th>source loop</th></tr>
+<tr><td>back-to-back write commands, 16..1024 B, then drain</td><td class=n>27.1 / cmd</td><td>microbench, both NoCs <span class="tag p">probed</span></td></tr>
+<tr><td>back-to-back read commands, 16..64 B</td><td class=n>29.1 / cmd</td><td>microbench, both NoCs <span class="tag p">probed</span></td></tr>
+<tr><td>BRISC command issue in a ttrv kernel loop</td><td class=n>41..59 / cmd</td><td>ttrv codegen</td></tr>
+<tr><td>atomic increments from one initiator</td><td class=n>36.1 / op</td><td>microbench</td></tr>
+<tr><td>load of a NIU status register (same address, any RISC, alone or all 5 at once)</td><td class=n>~2.0 / load</td><td>microbench <span class="tag p">probed</span></td></tr>
+</table>
+
+<h4>Rules</h4>
+<table>
+<tr><th>do</th><th>why</th></tr>
+<tr><td>Give each RISC its own command buffer <i>and</i> TID on a shared NIU.</td><td>Two RISCs sharing one command buffer and TID corrupted commands and hung the card (see below).</td></tr>
+<tr><td>Poll <code>NOC_CMD_CTRL</code> == 0 before writing any field of that command buffer.</td><td>Fields written while it is busy change the request still being initiated.</td></tr>
+<tr><td>Wait on OUTGOING before reusing a write source buffer. Wait on OUTSTANDING before reading read data or relying on a non-posted write.</td><td>A request has only been issued, not completed, when <code>NOC_CMD_CTRL</code> clears.</td></tr>
+<tr><td>Keep fewer than 256 requests in flight per TID.</td><td>The counters are 8 bits (tt-isa-documentation BlackholeA0/NoC/Counters.md). A wrapped counter reads 0 early.</td></tr>
+<tr><td>Do not combine multicast with <code>RESP_MARKED</code> on a TID you wait on to reach 0.</td><td>Each receiver acks, so the counter does not balance (Counters.md, "Broadcast write requests").</td></tr>
+<tr><td>Set <code>VC_STATIC</code> (any VC) on DRAM write streams.</td><td>Dynamic VC halved write bandwidth: 243 vs 473..476 GB/s (<a href="dram-throughput.html">DRAM throughput</a>).</td></tr>
+</table>
+<div class=bad><p>BRISC and NCRISC of one tile using the same NIU, command buffer and TID corrupted the commands and hung the card. It needed <code>tt-smi -r</code>. Fixed by giving each RISC command buffer <code>1 + slot</code> and TID <code>1 + slot</code>.</p></div>
+<div class=warn><p>If you enable the NIU request FIFOs (<code>NIU_CFG_0</code> bit 16), a <code>NOC_CMD_CTRL</code> write to a full FIFO is silently dropped, and the counters skip queued requests. Read tt-isa-documentation BlackholeA0/NoC/MemoryMap.md "NIU Request FIFOs" first. blackhole-py leaves the FIFOs off.</p></div>
+<p class=mute>Source: boop-docs/archive/microbenching/docs/noc/ (noc-dependency-latency.md, noc-packet-latency-pipelined.md, noc-counter-probe.md, noc-atomic-calibration.md); boop-docs/timing/evidence/historical/riscv-contention-microbench.md; boop-docs/measurements/dram-traffic-patterns.md &sect;2 E3, &sect;5.1; blackhole-py-archive/research.md (41..59 cyc/cmd); blackhole-py tinybh/fw/noc.c.</p>
+</div><hr><p class=pn><a href="noc-overview.html">&larr; NoC overview</a><a href="noc-throughput.html">Throughput and latency &rarr;</a></p>
+</body>
+</html>

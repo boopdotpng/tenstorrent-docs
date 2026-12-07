@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>GMPOOL: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="gmpool.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="gmpool.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / FPU</p><h1 class=mono>GMPOOL</h1><div class=isa>
+<p class=meta><span>opcode 0x33</span><span>latency 5</span><span>no fidelity phases</span></p>
+<p>Column-wise maximum of 16 SrcA rows, max'ed into one Dst row.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x33</td><td colspan=2><i>23:22</i>release</td><td colspan=3><i>21:19</i>mode</td><td colspan=4><i>18:15</i>addr_mod</td><td colspan=1><i>14</i>index</td><td colspan=14><i>13:0</i>dst</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>release</code></td><td>23:22</td><td>Src banks to release afterwards: 1 SrcA, 2 SrcB, 3 both.</td></tr>
+<tr><td><code>mode</code></td><td>21:19</td><td>No effect <span class="tag p">probed</span>. The docs and tt-llk pass 1.</td></tr>
+<tr><td><code>addr_mod</code></td><td>18:15</td><td>Address-modifier slot applied afterwards (0..7, in bits 17:15).</td></tr>
+<tr><td><code>index</code></td><td>14</td><td>Keep 0. There is no argmax on Blackhole: the maximum is still right, but no index is written (the low bits are 0 in a 32-bit Dst, untouched in a 16-bit one) <span class="tag p">probed</span>.</td></tr>
+<tr><td><code>dst</code></td><td>13:0</td><td>Dst row (10 bits), added to THREAD.dst_offset and the Dst RWC, then aligned down to 4.</td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py>a = RWC.SrcA &amp; 0x30                      <span class=c># 16 SrcA rows</span>
+b = RWC.SrcB &amp; 0x38                      <span class=c># one SrcB row of scale factors</span>
+d = (dst + THREAD.dst_offset + RWC.Dst) &amp; ~3
+<span class=k>for</span> c <span class=k>in</span> <span class=k>range</span>(16):
+  m = max(SrcA[a+i][c] * 2**exponent(SrcB[b][i]) <span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(16))
+  Dst[d][c] = max(Dst[d][c], m)          <span class=c># a ZEROACC'd Dst row reads as -inf</span>
+  Dst[d+1][c] = Dst[d+2][c] = Dst[d+3][c] = 0   <span class=c># rest of the 4-row block zeroed (probed)</span>
+apply(addr_mod)</code></pre>
+<ul>
+  <li>Rest of the 4-row block written 0 <span class="tag p">probed</span>.</li>
+  <li>SrcB scaling (<code>2**exponent</code> of SrcB row element i applied to SrcA row i) <span class="tag p">probed</span> with powers of two. Fill that SrcB row with 1.0 for a plain maximum.</li>
+  <li>A ZEROACC'd Dst row reads as -inf here, so no explicit initialisation is needed.</li>
+</ul>
+</div><h2>Timing</h2><h3><a href="../fpu/issue.html">FPU (matrix unit) / Independent issue rate</a></h3><table class=data><tr><th>Instruction</th><th>Form</th><th class=n>Issue interval <small>cyc</small></th></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r6"><code>GMPOOL</code></a></td><td></td><td class=n>1.0</td></tr></table><h3><a href="../fpu/dst-chain.html">FPU (matrix unit) / Dst RAW: accumulate into the same 8x16 block</a></h3><table class=data><tr><th>Instruction</th><th>Blocks rotating</th><th>Per op <small>cyc</small></th><th>note</th></tr><tr id=r15 class=ev-meas title="measured"><td><a href="../fpu/dst-chain.html#r15"><code>GMPOOL</code></a></td><td class=n>1</td><td class=n>6.0</td><td class=note> <small>[chain]</small></td></tr><tr id=r17 class=ev-doc title="documented"><td><a href="../fpu/dst-chain.html#r17"><code>MVMUL</code>/ELW*/pool</a></td><td>-</td><td>lat 5</td><td class=note>ISA result latency; hardware re-issue on the same block is 6 <small>[isa]</small></td></tr></table><hr><p class=pn><a href="elwsub.html">&larr; ELWSUB</a><a href="gapool.html">GAPOOL &rarr;</a></p>
+</body>
+</html>

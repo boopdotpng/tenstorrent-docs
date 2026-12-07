@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>UNPACK: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="unpack.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="unpack.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>UNPACK</h1><div class=isa>
+<p class=meta><span>cfg.UNPACK</span><span>27 fields</span><span>THCON sections at C 64 (unpacker 0) / C 112 (unpacker 1)</span></p>
+<p>Configuration for the two unpackers: UNPACK[0] feeds SrcA (or Dst directly), UNPACK[1] feeds SrcB.</p>
+
+<h4>Behaviour</h4>
+<pre><code class=py><span class=c># per UNPACR on unpacker i with config context c</span>
+fmt_in, fmt_out = (context_in_fmt[c], context_out_fmt[c]) <span class=k>if</span> override_fmt <span class=k>else</span> (in_fmt, out_fmt)
+plain = uncompressed <span class=k>if</span> single_context <span class=k>else</span> disable_zero_compress[c]   <span class=c># contexts enabled: the per-context bit decides</span>
+start = (base_addr[c] + offset_addr[c &amp; 3] + 1) * 16          <span class=c># bytes; then past a BFP exponent section</span>
+src   = start + (((W * z_dim + Z) * y_dim + Y) * x_dim + X) * datum_size   <span class=c># X..W: channel-0 ADC; no L1 strides</span>
+<span class=c># Src/Dst side: row_stride (Y) and face_stride (Z), in bytes, shared by all contexts</span></code></pre>
+
+<h4>Rules / Pitfalls</h4>
+<table>
+<tr><th>rule</th><th>why / consequence</th></tr>
+<tr><td>Unpacker 1 has 2 contexts (UNPACK_B_CONTEXTS). Use only 0..1.</td><td><div class=bad><p>Contexts 2..7 on unpacker 1 hang the card.</p></div></td></tr>
+<tr><td>Per-context formats, base and offset switch per UNPACR, no reconfiguration needed.</td><td>Measured for contexts 0, 1, 2 and 5 <span class="tag p">probed</span>.</td></tr>
+<tr><td>Contexts in one stream must produce the same Src datum width.</td><td><code>row_stride</code> / <code>face_stride</code> are not per context. BF16 alternating with BFP8 comes out wrong for one of them, with no error.</td></tr>
+<tr><td>A context kept for unpack-to-Dst needs 4-byte strides and <code>THREAD.srca_override_addr=0</code>.</td><td>See <a href="thread.html">THREAD</a>.</td></tr>
+<tr><td>Never enable zero-decompression on plain data (<code>uncompressed=0</code> / <code>disable_zero_compress[c]=0</code>).</td><td><div class=bad><p>Hangs the unpacker.</p></div></td></tr>
+<tr><td>Never unpack BFP8 in L1 into a FLOAT16_B Src.</td><td><div class=bad><p>Hangs the unpacker.</p></div></td></tr>
+</table>
+
+<h4>Fields</h4>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>in_fmt</code></td><td>C 64 / 112</td><td>3:0</td><td>THCON REG0 (TileDescriptor, 128-bit). L1 source DataFormat.</td></tr>
+<tr><td><code>uncompressed</code></td><td>C 64 / 112</td><td>4</td><td>1 = no zero-compression. Read only by single-context UNPACRs; with contexts enabled <code>disable_zero_compress[c]</code> decides. 0 on plain data hangs.</td></tr>
+<tr><td><code>x_dim</code></td><td>C 64 / 112</td><td>31:16</td><td>Datums per face row (typically 16, or 1024 for a flat unpack).</td></tr>
+<tr><td><code>y_dim</code></td><td>C 65 / 113</td><td>15:0</td><td>Rows per face (typically 16 or 1).</td></tr>
+<tr><td><code>z_dim</code></td><td>C 65 / 113</td><td>31:16</td><td>Faces per tile (1..4).</td></tr>
+<tr><td><code>w_dim</code></td><td>C 66 / 114</td><td>15:0</td><td>Tiles (typically 1).</td></tr>
+<tr><td><code>out_fmt</code></td><td>C 72 / 120</td><td>3:0</td><td>THCON REG2. SrcA/SrcB (or Dst) output DataFormat.</td></tr>
+<tr><td><code>lf8_e4m3</code></td><td>C 71 / 119</td><td>22</td><td>LF8 input: 1 = E4M3 (4-bit exponent), 0 = E5M2.</td></tr>
+<tr><td><code>transpose</code></td><td>C 72 / 120</td><td>8</td><td>1 = free X/Y face transpose (haloize_mode). Unpacker 0 only.</td></tr>
+<tr><td><code>tileize_mode</code></td><td>C 72 / 120</td><td>9</td><td>1 = gather rows of 32 datums from row-major L1, one every <code>tileize_row_pitch</code>. Not a full tilizer: rows still arrive in row-major order, so the four faces need reordering. Measured for inputs 32/64/96 wide.</td></tr>
+<tr><td><code>tileize_row_pitch</code></td><td>C 72 / 120</td><td>27:16</td><td>L1 distance between gathered rows in 16-byte units: <code>width * datum_bytes / 16</code> (8, 16, 24 measured). cfg_defines.h splits these 12 bits into three 4-bit <code>Shift_amount_cntx</code> fields, but they are one number, not per context.</td></tr>
+<tr><td><code>override_fmt</code></td><td>C 72 / 120</td><td>14</td><td>1 = use the per-context formats (REG7) instead of REG0/REG2.</td></tr>
+<tr><td><code>force_shared_exp</code></td><td>C 73 / 121</td><td>8</td><td>1 = replace the BFP shared exponent with <code>shared_exp</code>.</td></tr>
+<tr><td><code>shared_exp</code></td><td>C 50 / 62</td><td>7:0</td><td>8-bit forced shared exponent.</td></tr>
+<tr><td><code>add_dst_addr_cntr</code></td><td>C 50 / 62</td><td>8</td><td>1 = add the ADC counter to the Dst target (unpack-to-Dst).</td></tr>
+<tr><td><code>row_stride</code></td><td>C 56 / 58</td><td>31:16</td><td>UNP{0,1}_ADDR_CTRL REG_1_Ystride: Src/Dst Y stride in bytes. The L1 side has no strides (see <a href="unpacr.html">UNPACR</a>).</td></tr>
+<tr><td><code>face_stride</code></td><td>C 57 / 59</td><td>15:0</td><td>REG_1_Zstride: Src/Dst Z stride in bytes.</td></tr>
+<tr><td><code>context_count</code></td><td>C 73 / 121</td><td>11:9</td><td>Active contexts - 1 (when <code>context_count_en=1</code>).</td></tr>
+<tr><td><code>context_count_en</code></td><td>C 73 / 121</td><td>12</td><td>1 = enable <code>context_count</code>.</td></tr>
+<tr><td><code>disable_zero_compress[c]</code></td><td>C 73 / 121</td><td>0 … 19</td><td>Per context 0..7: 1 = plain data. 0 on plain data hangs.</td></tr>
+<tr><td><code>unpack_to_dst[c]</code></td><td>C 73 / 121</td><td>4 … 23</td><td>Per context 0..7: 1 = route unpacker 0 directly to FP32 Dst.</td></tr>
+<tr><td><code>context_in_fmt[c]</code></td><td>C 92 … 141</td><td>19:16 / 27:24</td><td>Per context: L1 input format override.</td></tr>
+<tr><td><code>context_out_fmt[c]</code></td><td>C 92 … 141</td><td>23:20 / 31:28</td><td>Per context: Src/Dst output format override.</td></tr>
+<tr><td><code>base_addr[c]</code></td><td>C 76 … 125</td><td>31:0</td><td>Per context: L1 address in 16-byte words, minus 1.</td></tr>
+<tr><td><code>offset_addr[c]</code></td><td>C 92 … 141</td><td>15:0</td><td>4 x 16 bits (contexts 0..3, or 0..1 on unpacker 1), added to <code>base_addr</code> in 16-byte words. Context c uses entry <code>c &amp; 3</code>. See recipe below.</td></tr>
+<tr><td><code>dst_addr[c]</code></td><td>C 84 / 85 / 132 / 133</td><td>15:0 / 31:16</td><td>Per context 0..3: target row offset (unpacker 0).</td></tr>
+<tr><td><code>tile_x_dim[c]</code></td><td>C 86 / 87 / 134 / 135</td><td>15:0 / 31:16</td><td>Per context 0..3: X dim (unpacker 0).</td></tr>
+</table>
+
+<h4>Recipes</h4>
+<table>
+<tr><th>read consecutive tiles without rewriting base_addr</th><th>formats</th><th>notes</th></tr>
+<tr><td>Step <code>offset_addr</code> with two RMWCIBs between tiles</td><td>any (BF16, BFP8 measured)</td><td>Moves the read position with no stall. 4 BFP8 tiles: 621 cycles vs 708 with a base rewrite per tile.</td></tr>
+<tr><td>Let the channel-0 Z counter run past <code>z_dim</code></td><td>BF16 only</td><td>See <a href="unpacr.html">UNPACR</a>.</td></tr>
+</table>
+</div><hr><p class=pn><a href="math.html">&larr; MATH</a><a href="pack.html">PACK &rarr;</a></p>
+</body>
+</html>

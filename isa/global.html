@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>GLOBAL: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="global.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="global.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>GLOBAL</h1><div class=isa>
+<p class=meta><span>cfg.GLOBAL</span><span>7 fields</span></p>
+<p>Global Tensix settings. GLOBAL words survive <code>MATH.state_reset</code>.</p>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>icache_invalidate</code></td><td>C 185</td><td>4:0</td><td>Mask: bit 0 BRISC, bits 1..3 TRISC0..2, bit 4 NCRISC.</td></tr>
+<tr><td><code>prng_seed</code></td><td>C 186</td><td>31:0</td><td>Seed of the random generator behind <a href="math.html#math-stochastic-rounding">stochastic rounding</a>. Write with a RISC store, MMIO or WRCFG (RMWCIB stores the value but doesn&#x27;t reseed), then wait at least 2000 cycles; after that output is bitwise repeatable across launches and cores <span class="tag p">probed</span>. The generator advances per use; its state carries over between launches if not reseeded.</td></tr>
+<tr><td><code>prefetch_trisc</code></td><td>C 208</td><td>2:0</td><td>Mask enabling TRISC0..2 instruction prefetch.</td></tr>
+<tr><td><code>prefetch_brisc</code></td><td>C 208</td><td>3</td><td>Enable BRISC instruction prefetch.</td></tr>
+<tr><td><code>prefetch_ncrisc</code></td><td>C 208</td><td>4</td><td>Enable NCRISC instruction prefetch.</td></tr>
+<tr><td><code>prefetch_max_req</code></td><td>C 208</td><td>12:5</td><td>Max outstanding instruction prefetch requests. Boot writes 0x11F to the whole word.</td></tr>
+<tr><td><code>zeroacc_abs_tile_mode</code></td><td>C 220</td><td>3</td><td><a href="zeroacc.html">ZEROACC</a> face index counts from: 0 = the Dst half <code>THREAD.dst_offset</code> points into, 1 = Dst row 0.</td></tr>
+<tr><td><code>scratch[i]</code></td><td>C 209 / 210 / 211</td><td>31:0</td><td>3 free 32-bit words. <a href="cfgshiftmask.html">CFGSHIFTMASK</a> adds / ORs one into another Config word in the instruction stream, which is how a REPLAY body steps an address (measured). Its <code>scratch_sel=3</code> reads <code>scratch[TRISC number]</code>. Never make a scratch word the target of a CFGSHIFTMASK.</td></tr>
+</table>
+</div><hr><p class=pn><a href="pack.html">&larr; PACK</a><a href="mover.html">MOVER &rarr;</a></p>
+</body>
+</html>

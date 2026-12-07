@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Contention and placement: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="noc-contention.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="noc-contention.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / NoC</p><h1 class=mono>Contention and placement</h1><div class=isa>
+<p class=meta><span>directed link = the unit of contention</span></p>
+<p>Streams that share a directed link split ~62 B/cycle between them. Streams that only cross at a router do not slow each other. Place traffic so the dimension-order routes do not pile onto a few links.</p>
+
+<h4>Measured link sharing</h4>
+<p>All <span class="tag p">probed</span>, L1 &rarr; L1, both NoCs.</p>
+<table>
+<tr><th>case</th><th class=n>aggregate B/cycle</th><th class=n>per stream</th></tr>
+<tr><td>6 streams on disjoint directed links</td><td class=n>364.7</td><td class=n>~60.8</td></tr>
+<tr><td>6 streams through one shared directed link</td><td class=n>62.3</td><td class=n>~10.4</td></tr>
+<tr><td>2 streams crossing at one router, no shared link</td><td class=n>112.2 (sender) / 105.4 (receiver)</td><td class=n>60.5..60.7</td></tr>
+<tr><td>2 streams sharing 11 directed links</td><td class=n>66.2 / 61.1</td><td class=n>31.0..31.5</td></tr>
+<tr><td>read return + write payload, disjoint links (distinct initiators)</td><td class=n>122.1..124.1</td><td class=n>~62</td></tr>
+<tr><td>read return + write payload on the same links</td><td class=n>63.4..63.5</td><td class=n>~31.8</td></tr>
+</table>
+
+<h4>Consequences of dimension-order routing</h4>
+<table>
+<tr><th>traffic</th><th>route of the data</th><th>result</th></tr>
+<tr><td>NoC 0 write, core &rarr; DRAM</td><td>along the core's row, then <b>down the DRAM column</b></td><td>Every writer shares the DRAM column's vertical links: 179 GB/s writes at 117 cores.</td></tr>
+<tr><td>NoC 1 write, core &rarr; DRAM</td><td>up the core's own column, then along the DRAM tile's row</td><td>Spread over all worker columns: 475 GB/s.</td></tr>
+<tr><td>NoC 0 read, DRAM &rarr; core</td><td>along the DRAM tile's row, then down the core's column</td><td>Spread: 491 GB/s.</td></tr>
+<tr><td>NoC 1 read, DRAM &rarr; core</td><td><b>up the DRAM column</b>, then along the core's row</td><td>Shared vertical links: 232 GB/s.</td></tr>
+</table>
+
+<h4>Reader placement (DRAM reads, NoC 0)</h4>
+<table>
+<tr><th class=n>readers</th><th>placement</th><th class=n>GB/s</th></tr>
+<tr><td class=n>28</td><td>2 per column, bunched column-major</td><td class=n>208.8</td></tr>
+<tr><td class=n>28</td><td>spread row-major over all 14 columns</td><td class=n>429.6</td></tr>
+<tr><td class=n>96</td><td>bunched</td><td class=n>440.6</td></tr>
+<tr><td class=n>96</td><td>spread (cap 4)</td><td class=n>501.1</td></tr>
+</table>
+<p>Row multicasts on NoC 0 use the same eastbound links as DRAM read responses. Keep column multicasts on NoC 1 and keep activation gathers out of DRAM read waves (research.md recommendation).</p>
+<p class=mute>Source: boop-docs/archive/microbenching/docs/noc/ (noc-scheduler-model.md "directed-link overlap", noc-crossing-vc-probe.md, noc-mixed-rw-overlap.md); boop-docs/measurements/dram-traffic-patterns.md &sect;1.2, E2/E3 (p150a, 2026-11); blackhole-py-archive/research.md &sect;1.</p>
+</div><hr><p class=pn><a href="noc-pacing.html">&larr; Pacing, backpressure and arbitration</a><a href="noc-multicast.html">Multicast &rarr;</a></p>
+</body>
+</html>

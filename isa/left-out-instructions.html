@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Left-out instructions: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="left-out-instructions.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="left-out-instructions.md">md</a><a href="../index.html">instructions</a> / Left out</p><h1 class=mono>Left-out instructions</h1><div class=isa>
+<p>Tensix instructions with no entry in this reference, and why.</p>
+<table>
+<tr><th>instruction</th><th class=n>opcode</th><th>why</th></tr>
+<tr><td colspan=3><b>Do nothing useful on Blackhole</b></td></tr>
+<tr><td><code>APOOL3S1</code></td><td class=n>0x25</td><td rowspan=7>legacy: they add 0 or act as a degenerate <a href="gmpool.html">GMPOOL</a></td></tr>
+<tr><td><code>APOOL3S2</code></td><td class=n>0x32</td></tr>
+<tr><td><code>MPOOL3S1</code></td><td class=n>0x24</td></tr>
+<tr><td><code>MPOOL3S2</code></td><td class=n>0x31</td></tr>
+<tr><td><code>CONV3S1</code></td><td class=n>0x22</td></tr>
+<tr><td><code>CONV3S2</code></td><td class=n>0x23</td></tr>
+<tr><td><code>MFCONV3S1</code></td><td class=n>0x3a</td></tr>
+<tr><td><code>DOTPV</code></td><td class=n>0x29</td><td><a href="mvmul.html">MVMUL</a> without the broadcast bit</td></tr>
+<tr><td><code>SHIFTXA</code></td><td class=n>0x17</td><td>cannot choose its input rows</td></tr>
+<tr><td colspan=3><b>Unsupported on Blackhole</b></td></tr>
+<tr><td><code>SETDVALID</code></td><td class=n>0x57</td><td>leaves the Src format unpredictable; <a href="unpacr.html">UNPACR</a>'s set_dvalid does the job</td></tr>
+<tr><td><code>REG2FLOP</code></td><td class=n>0x48</td><td>unsupported</td></tr>
+<tr><td colspan=3><b>Need the NoC overlay (bypassed here)</b></td></tr>
+<tr><td><code>STREAMWAIT</code></td><td class=n>0xa7</td><td>NoC overlay</td></tr>
+<tr><td><code>STREAMWRCFG</code></td><td class=n>0xb7</td><td>NoC overlay</td></tr>
+<tr><td colspan=3><b>Debug or superseded</b></td></tr>
+<tr><td><code>MOVDBGA2D</code></td><td class=n>0x09</td><td>debug: <a href="mova2d.html">MOVA2D</a> without the bank wait</td></tr>
+<tr><td><code>MOVDBGB2D</code></td><td class=n>0x0c</td><td>debug: <a href="movb2d.html">MOVB2D</a> without the bank wait</td></tr>
+<tr><td><code>DMANOP</code></td><td class=n>0x60</td><td rowspan=4>debug, or superseded</td></tr>
+<tr><td><code>CLREXPHIST</code></td><td class=n>0x21</td></tr>
+<tr><td><code>BITWOPDMAREG</code></td><td class=n>0x5b</td></tr>
+<tr><td><code>CMPDMAREG</code></td><td class=n>0x5d</td></tr>
+<tr><td><code>FLUSHDMA</code></td><td class=n>0x46</td><td>superseded: <a href="stallwait.html">STALLWAIT</a> does it</td></tr>
+<tr><td><code>RESOURCEDECL</code></td><td class=n>0x05</td><td>superseded: Auto TTSync tuning</td></tr>
+<tr><td colspan=3><b>L1 atomics and mutexes (the RISCs own cross-thread and cross-core sync here)</b></td></tr>
+<tr><td><code>ATCAS</code></td><td class=n>0x64</td><td rowspan=6>L1 atomics / mutexes</td></tr>
+<tr><td><code>ATINCGET</code></td><td class=n>0x61</td></tr>
+<tr><td><code>ATINCGETPTR</code></td><td class=n>0x62</td></tr>
+<tr><td><code>ATSWAP</code></td><td class=n>0x63</td></tr>
+<tr><td><code>ATGETM</code></td><td class=n>0xa0</td></tr>
+<tr><td><code>ATRELM</code></td><td class=n>0xa1</td></tr>
+<tr><td colspan=3><b>No description anywhere</b></td></tr>
+<tr><td><code>RAREB</code></td><td class=n>0x15</td><td rowspan=8>undocumented</td></tr>
+<tr><td><code>SETASHRMH</code></td><td class=n>0x1e</td></tr>
+<tr><td><code>SETASHRMH0</code></td><td class=n>0x1a</td></tr>
+<tr><td><code>SETASHRMH1</code></td><td class=n>0x1b</td></tr>
+<tr><td><code>SETASHRMV</code></td><td class=n>0x1c</td></tr>
+<tr><td><code>SETPKEDGOF</code></td><td class=n>0x1d</td></tr>
+<tr><td><code>RSTDMA</code></td><td class=n>0x44</td></tr>
+<tr><td><code>TBUFCMD</code></td><td class=n>0x4b</td></tr>
+<tr><td colspan=3><b>Probed and rejected</b></td></tr>
+<tr><td><code>TRNSPSRCA</code></td><td class=n>0x14</td><td>no effect (SrcA tile unchanged) <span class="tag p">probed</span></td></tr>
+<tr><td><code>SETIBRWC</code></td><td class=n>0x39</td><td>no effect (later ELWADD addressing unchanged) <span class="tag p">probed</span></td></tr>
+<tr><td><code>GATESRCRST</code></td><td class=n>0x35</td><td>no effect <span class="tag p">probed</span>. tt-llk issues it after <a href="movd2b.html">MOVD2B</a>, <a href="trnspsrcb.html">TRNSPSRCB</a> and <a href="movb2a.html">MOVB2A</a>; the next FPU instruction saw the new SrcB without it in all 24 cases, also back to back from a REPLAY.</td></tr>
+<tr><td><code>SHIFTXB</code></td><td class=n>0x18</td><td>nothing we want: rotates one SrcB row left by one lane, or shifts in a zero <span class="tag p">probed</span></td></tr>
+<tr><td><code>PACR_SETREG</code></td><td class=n>0x4a</td><td><div class=bad><p>Hazardous <span class="tag p">probed</span>: wedges the packer until a card reset, and the MMIO write never lands. Use STALLWAIT + <a href="storereg.html">STOREREG</a> as the pack-done signal instead.</p></div></td></tr>
+</table>
+</div><hr><p class=pn><a href="dram-recipes.html">&larr; DRAM recipes</a><a href="left-out-config-fields.html">Left-out config fields &rarr;</a></p>
+</body>
+</html>

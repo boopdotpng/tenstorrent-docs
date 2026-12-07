@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SETADCXX: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="setadcxx.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="setadcxx.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Address counters</p><h1 class=mono>SETADCXX</h1><div class=isa>
+<p class=meta><span>opcode 0x5E</span></p>
+<p>Set both X counters: the datum range the next unpack or pack instructions move.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x5E</td><td colspan=3><i>23:21</i>counters</td><td colspan=11><i>20:10</i>x_end</td><td colspan=10><i>9:0</i>x_start</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>counters</code></td><td>23:21</td><td><a href="adc.html">isa.Adc</a>: 1 unpacker 0, 2 unpacker 1, 4 packer.</td></tr>
+<tr><td><code>x_end</code></td><td>20:10</td><td>Channel 1 X: the last datum, count minus 1 (10 bits).</td></tr>
+<tr><td><code>x_start</code></td><td>9:0</td><td>Channel 0 X: the first datum.</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sync/config.html">Tensix stalls, drains &amp; semaphores / Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)</a></h3><table class=data><tr><th>Op</th><th>Context</th><th class=n>Cost <small>cyc</small></th><th>note</th></tr><tr id=r4 class=ev-derived title="derived"><td><a href="../sync/config.html#r4"><code>SETADCXX</code> + <code>SETADCZW</code></a></td><td>before each UNPACR</td><td class=n>1</td><td class=note>extra-setadcxx_zw 11 vs 10 <small>[unpack-extra]</small></td></tr></table><h3><a href="../unpack-pack/unpack-extra-ops.html">Unpacker &amp; Packer / Cost of ops llama emits between UNPACRs</a></h3><table class=data><tr><th>Extra op</th><th class=n>n=16 <small>cyc</small></th><th class=n>n=256 <small>cyc</small></th><th>Delta n16 / n256 <small>cyc</small></th></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-extra-ops.html#r2"><code>SETADCXX</code> + <code>SETADCZW</code></a></td><td class=n>11.0</td><td class=n>11.0</td><td>+1 / +1</td></tr></table><h3><a href="../unpack-pack/unpack-move.html">Unpacker &amp; Packer / ttrv unpack.move per tile (full lowering)</a></h3><table class=data><tr><th>Pattern</th><th>Format</th><th class=n>Per tile <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r0">pair_face</a></td><td>bf16</td><td class=n>563</td><td class=note>4 faces x (A + B), dvalid each <small>[move, pipe]</small></td></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r1">pair_face</a></td><td>fp8 e4m3</td><td class=n>539</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r2">a_face</a></td><td>bf16</td><td class=n>263</td><td class=note>4 x A face <small>[move, pipe]</small></td></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r3">a_tile</a></td><td>bf16</td><td class=n>73</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r4">a_tile</a></td><td>fp32 → SrcA</td><td class=n>91</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r5">a_tile</a></td><td>bfp8</td><td class=n>82</td><td class=note>4 UNPACR <small>[move, pipe]</small></td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r6">a_tile</a></td><td>bfp4</td><td class=n>82</td><td class=note>4 UNPACR <small>[move, pipe]</small></td></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r7">ba_tile</a></td><td>bf16</td><td class=n>163</td><td class=note>B then A <small>[move, pipe]</small></td></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r8">ba_tile</a></td><td>bf16, A transposed</td><td class=n>163</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r9">b_tile</a></td><td>bf16</td><td class=n>87</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r10">b_tile</a></td><td>bfp8</td><td class=n>94</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r11">b_tile</a></td><td>bfp4</td><td class=n>94</td><td class=note> <small>[move, pipe]</small></td></tr></table><hr><p class=pn><a href="addrcrzw.html">&larr; ADDRCRZW</a><a href="xmov.html">XMOV &rarr;</a></p>
+</body>
+</html>

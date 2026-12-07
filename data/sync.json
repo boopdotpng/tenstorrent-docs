@@ -1,0 +1,2298 @@
+{
+ "id": "sync",
+ "title": "Tensix stalls, drains & semaphores",
+ "blurb": "How TRISCs feed the three Tensix threads and how threads, units and RISCs synchronize: push, MOP/REPLAY, waits, drains, semaphores, handshakes.",
+ "sections": [
+  {
+   "id": "push",
+   "title": "Instruction push from TRISC and the per-thread FIFO",
+   "lede": "A TRISC feeds its Tensix thread by storing words to INSTRN_BUF (plain sw) or with fused .ttinsn. Rates are cycles per pushed word in a 16-word loop.",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "rate",
+     "label": "Rate",
+     "unit": "cyc/instr"
+    }
+   ],
+   "rows": [
+    {
+     "what": "sw of a Tensix NOP to INSTRN_BUF",
+     "rate": 1.125,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "16 stores per iteration incl. addi/bne: 18 cyc per 16; the store itself is 1/cyc"
+    },
+    {
+     "what": ".ttinsn (fused) Tensix NOP",
+     "rate": 1.0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "fusion hides the loop branch"
+    },
+    {
+     "what": "sw to INSTRN_BUF, then wait for thread drain",
+     "rate": 1.125,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "timed until the thread executed every NOP"
+    },
+    {
+     "what": "sw to PC_BUF sync word",
+     "rate": 1.125,
+     "_ev": "meas",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "discarded store"
+    },
+    {
+     "what": "loop of 1 TT NOP + addi/bnez",
+     "rate": 3.0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-loop-nop1"
+    },
+    {
+     "what": "loop of 2 TT NOPs",
+     "rate": 1.5,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-loop-nop2"
+    },
+    {
+     "what": "loop of 4, 8 or 16 TT NOPs",
+     "rate": 1.0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-loop-nop4/8/16: loop overhead hidden from 4 words per iteration"
+    },
+    {
+     "what": "FIFO capacity / backpressure threshold",
+     "rate": "32 / 28 entries",
+     "_ev": "doc",
+     "_src": [
+      "doc-frontend"
+     ],
+     "_note": "dequeue 1 instruction per thread per cycle"
+    },
+    {
+     "what": ".ttinsn fusion width",
+     "rate": "≤ 4 words per RISC cycle",
+     "_ev": "doc",
+     "_src": [
+      "doc-frontend"
+     ],
+     "_note": "TRISC cfg0 bit 18 clear (fusion on) in current firmware"
+    }
+   ],
+   "notes": [
+    "FIFO depth and the cost of pushing into a full FIFO were not measured; model.py and ttrv cycle_tensix.py both use 32 / wake below 28.",
+    "BRISC pushing to INSTRN_BUF was not probed (it would feed thread T0)."
+   ],
+   "sources": {
+    "riscv-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fpu-issue": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k issue-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "doc-frontend": {
+     "doc": "tt-isa-documentation/BlackholeA0 (PushTensixInstruction.md, MOPExpander.md, REPLAY.md); probes/model.py FRONTEND"
+    }
+   }
+  },
+  {
+   "id": "mop-replay",
+   "title": "MOP expander and REPLAY buffer",
+   "lede": "Stream S = 8 x MVMUL(Dst+8) + SETRWC (18 instructions per iteration) issued in different ways; cycles per expanded instruction.",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "rate",
+     "label": "Rate",
+     "unit": "cyc/instr"
+    }
+   ],
+   "rows": [
+    {
+     "what": "all 18 pushed directly",
+     "rate": 1.0,
+     "_instr": [
+      "MVMUL",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-direct"
+    },
+    {
+     "what": "2 x MOP (inner 8, EndOp SETRWC)",
+     "rate": 1.0,
+     "_instr": [
+      "MOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-mop: MOP → MOP has no transition cost"
+    },
+    {
+     "what": "MOP, then 9 direct",
+     "rate": 1.0556,
+     "_instr": [
+      "MOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-mop-then-direct: +1 cycle per MOP → non-MOP transition"
+    },
+    {
+     "what": "MOP whose loop op is REPLAY(8)",
+     "rate": 1.0,
+     "_instr": [
+      "MOP",
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-mop-replay"
+    },
+    {
+     "what": "MOP-of-REPLAY, then 9 direct",
+     "rate": 1.0,
+     "_instr": [
+      "MOP",
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-mop-replay-then-direct: a REPLAY inside the MOP hides the transition"
+    },
+    {
+     "what": "MOP alternating two REPLAY(8)",
+     "rate": 1.0,
+     "_instr": [
+      "MOP",
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-mop-alt-replay (llama attention shape), unit 34"
+    },
+    {
+     "what": "2 x REPLAY(len 9)",
+     "rate": 1.0,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-replay9"
+    },
+    {
+     "what": "REPLAY len 1 (8 REPLAYs + SETRWC per 9)",
+     "rate": 1.7778,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-replay-len1: RISC-push bound"
+    },
+    {
+     "what": "REPLAY len 2",
+     "rate": 1.3333,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-replay-len2"
+    },
+    {
+     "what": "REPLAY len 4 or 8",
+     "rate": 1.0,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-replay-len4 / len8"
+    },
+    {
+     "what": "llama-o HiFi2 ELWMUL MOP (outer 2 x inner 2)",
+     "rate": 1.9412,
+     "_instr": [
+      "MOP",
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-issue"
+     ],
+     "_note": "issue-llama-o-elwmul-mop: 4 MOPs + SETRWC per 17 instructions = 8 cyc per MOP"
+    },
+    {
+     "what": "16-datum UNPACR from a MOP",
+     "rate": 2.0,
+     "_instr": [
+      "UNPACR",
+      "MOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-issue"
+     ],
+     "_note": "issue-unpacr-a/b-mop; UNPACR_NOP the same"
+    },
+    {
+     "what": "16-datum UNPACR pushed one by one",
+     "rate": 3.0,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-issue"
+     ],
+     "_note": "issue-unpacr-a/b-direct; UNPACR_NOP the same"
+    },
+    {
+     "what": "UNPACR A+B pair, MOP or pushed",
+     "rate": 4.0,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-issue"
+     ],
+     "_note": "issue-unpacr-ab-mop and -direct, per A+B pair"
+    }
+   ],
+   "notes": [
+    "The MOP expander and REPLAY emit 1 instruction per cycle; only short REPLAYs (len 1-2) are limited by the RISC push rate.",
+    "REPLAY record (load_mode) cost, MOP_CFG writes and PC_BUF_MOP_SYNC cost are not isolated (see Open)."
+   ],
+   "sources": {
+    "fpu-issue": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k issue-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "unpack-issue": {
+     "probe": [
+      "probes/k_unpack.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k issue-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "stallwait",
+   "title": "STALLWAIT cost in context",
+   "lede": "Extra cycles a STALLWAIT adds to a steady loop of real kernel words, measured as slope difference against the same body without it.",
+   "columns": [
+    {
+     "key": "wait",
+     "label": "STALLWAIT (block, wait)"
+    },
+    {
+     "key": "ctx",
+     "label": "Context"
+    },
+    {
+     "key": "cost",
+     "label": "Added",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "wait": "MATH, SRCA_VLD|SRCB_VLD",
+     "ctx": "before each HiFi2 ELWMUL MOP, banks already valid",
+     "cost": 2,
+     "_instr": [
+      "STALLWAIT",
+      "MOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "ovh-stallvld-mop4 40 − ovh-mop4 32, over 4 waits"
+    },
+    {
+     "wait": "SFPU, MATH",
+     "ctx": "after 4 MOPs (FPU → SFPU drain)",
+     "cost": 5.5,
+     "_instr": [
+      "STALLWAIT"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "ovh-mop4-drain 37.5 − 32; includes one SETRWC"
+    },
+    {
+     "wait": "SFPU, MATH",
+     "ctx": "per FPU → SFPU switch after b MVMULs",
+     "cost": 5,
+     "_instr": [
+      "STALLWAIT",
+      "SETC16",
+      "SETRWC"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "ovl"
+     ],
+     "_note": "ovl-rwc-llk-b* − ovl-rwc-llk-nostall-b*, b = 1, 2, 4, 8 all give 5"
+    },
+    {
+     "wait": "SYNC, MATH|SFPU",
+     "ctx": "after 4 SFPU faces (end of math pass)",
+     "cost": 4,
+     "_instr": [
+      "STALLWAIT"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "ovh-sfpu-faces-sync 109 − ovh-sfpu-faces 105"
+    },
+    {
+     "wait": "UNPACK, TRISC_CFG|SRC*_CLR",
+     "ctx": "before one UNPACR",
+     "cost": 3,
+     "_instr": [
+      "STALLWAIT",
+      "UNPACR"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-stall_cfg 13 − extra-none 10, n = 16 and 256"
+    },
+    {
+     "wait": "SYNC, UNPACK0",
+     "ctx": "after one UNPACR",
+     "cost": "1 - 3",
+     "_instr": [
+      "STALLWAIT",
+      "UNPACR"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-stall_done: 11 (n = 16), 13 (n = 256) vs 10"
+    },
+    {
+     "wait": "CFG, THCON|PACK0",
+     "ctx": "WRCFG of the L1 address per packed tile",
+     "cost": 62.4,
+     "_instr": [
+      "STALLWAIT",
+      "WRCFG"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "pack-overhead"
+     ],
+     "_note": "overhead-*-addr-wrcfg 96.6-96.7 vs addr-adc 34.3 (f32) per tile: the wait serialises tiles"
+    },
+    {
+     "wait": "SYNC, PACK0 + PC_BUF drain",
+     "ctx": "per packed tile",
+     "cost": "59.3 / 57.4 / 42.4",
+     "_instr": [
+      "STALLWAIT"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "pack-overhead"
+     ],
+     "_note": "overhead-*-llama-post − llama-pre: f32→bf16 162.0 − 102.7, f32→f32 160.0 − 102.6, f16→e4m3 145.0 − 102.6"
+    },
+    {
+     "wait": "any",
+     "ctx": "ISA: latch latency",
+     "cost": 1,
+     "_instr": [
+      "STALLWAIT"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-sync"
+     ],
+     "_note": "wait time is the condition's; release lag is additional"
+    }
+   ],
+   "notes": [
+    "A wait whose condition is already met still costs about 2-3 cycles in these loops, not the ISA's 1.",
+    "Waits on a busy unit cost that unit's remaining drain (see Drain latency)."
+   ],
+   "sources": {
+    "fpu-ovh": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fpu-ovh-card1.jsonl.gz"
+     ],
+     "cases": "-k ovh-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "-k ovl-rwc -k ovl-mt",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "unpack-extra": {
+     "probe": [
+      "probes/k_unpack.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k extra-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "pack-overhead": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k overhead-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "doc-sync": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SyncUnit.md"
+    }
+   }
+  },
+  {
+   "id": "drain",
+   "title": "Drain and completion latency per unit",
+   "lede": "Time from issuing the last unit instruction until the unit is idle (thread drain returns) or its result is visible.",
+   "columns": [
+    {
+     "key": "unit",
+     "label": "Unit"
+    },
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "cyc",
+     "label": "Cycles",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "unit": "unpack",
+     "what": "UNPACR issue → TRISC0 drain returns, bf16 n = 16",
+     "cyc": 27,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-lat-*: unpack_done"
+    },
+    {
+     "unit": "unpack",
+     "what": "same, bf16 n = 256 (one face)",
+     "cyc": 30,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "unpack_done"
+    },
+    {
+     "unit": "unpack",
+     "what": "same, bf16 n = 1024 (tile)",
+     "cyc": 42,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "unpack_done"
+    },
+    {
+     "unit": "unpack",
+     "what": "same, fp8 n = 1024",
+     "cyc": 34,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "unpack_done"
+    },
+    {
+     "unit": "math (FPU)",
+     "what": "FPU → SFPU drain",
+     "cyc": "5 - 5.5",
+     "_instr": [
+      "STALLWAIT",
+      "MOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh",
+      "ovl"
+     ],
+     "_note": "STALLWAIT(SFPU, MATH) cost after an FPU burst: 5.5 (ovh), 5 (ovl)"
+    },
+    {
+     "unit": "math (FPU)",
+     "what": "arithmetic result latency",
+     "cyc": 5,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-matrix"
+     ],
+     "_note": "MatrixUnit.md; probes/model.py FPU_LATENCY"
+    },
+    {
+     "unit": "sfpu",
+     "what": "SFPU drain at end of pass",
+     "cyc": 4,
+     "_instr": [
+      "STALLWAIT"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "STALLWAIT(SYNC, MATH|SFPU) after SFPU faces"
+    },
+    {
+     "unit": "pack",
+     "what": "one 4-row PACR issue → packer idle + drained",
+     "cyc": 89,
+     "_instr": [
+      "PACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-vis"
+     ],
+     "_note": "vis-f32-bf16-r4-drainfirst: idle"
+    },
+    {
+     "unit": "pack",
+     "what": "one tile (MOP) issue → packer idle + drained, f32 → bf16 / f32",
+     "cyc": "104 - 106",
+     "_instr": [
+      "PACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-vis"
+     ],
+     "_note": "vis-f32-bf16/f32-r64-drainfirst: idle"
+    },
+    {
+     "unit": "pack",
+     "what": "same, f16 → e4m3",
+     "cyc": 89,
+     "_instr": [
+      "PACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-vis"
+     ],
+     "_note": "vis-f16-e4m3-r64-drainfirst: idle"
+    },
+    {
+     "unit": "pack",
+     "what": "last PACR → data seen by RISC load or NoC read",
+     "cyc": "104 - 121",
+     "_instr": [
+      "PACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-vis"
+     ],
+     "_note": "vis-*-poll / -noc: seen"
+    },
+    {
+     "unit": "frontend",
+     "what": "load of PC_BUF sync / MOP sync word, thread idle",
+     "cyc": 3,
+     "_ev": "meas",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat-pcbuf_sync / mop_sync 5.125 − 2 ALU; thread idle"
+    }
+   ],
+   "notes": [
+    "Drain = load of the PC_BUF sync word (COPROCESSOR_DONE), which blocks until the thread is idle; MOP sync waits for the MOP expander.",
+    "Cross-check: ttrv cycle_tensix.py (0b33893) uses unpack done = duration + 26, FPU done = issue + 5, pack done = issue + 28."
+   ],
+   "sources": {
+    "unpack-handoff": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff- -k pipe-raw",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fpu-ovh": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fpu-ovh-card1.jsonl.gz"
+     ],
+     "cases": "-k ovh-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "-k ovl-rwc -k ovl-mt",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "doc-matrix": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/MatrixUnit.md"
+    },
+    "pack-vis": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_noc.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k vis-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "riscv-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "dvalid",
+   "title": "Src valid (dvalid) handshake: unpacker ↔ FPU",
+   "lede": "Unpacker gives a SrcA/SrcB bank with SetDatValid; math waits on SRCA_VLD/SRCB_VLD (or the FPU op itself) and releases with clear_dvalid / SETRWC.",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "cfg",
+     "label": "Case"
+    },
+    {
+     "key": "cyc",
+     "label": "Cycles",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "what": "UNPACR issue → TRISC1 STALLWAIT(SRC*_VLD) passes",
+     "cfg": "bf16 n = 16",
+     "cyc": 34,
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-lat-bf16-{a,b}-n16; A and B equal"
+    },
+    {
+     "what": "same",
+     "cfg": "bf16 n = 256",
+     "cyc": 37,
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-lat-bf16-{a,b}-n256"
+    },
+    {
+     "what": "same",
+     "cfg": "bf16 n = 1024",
+     "cyc": 49,
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-lat-bf16-{a,b}-n1024"
+    },
+    {
+     "what": "same",
+     "cfg": "fp8 n = 1024",
+     "cyc": 41,
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-lat-fp8-a-n1024"
+    },
+    {
+     "what": "both A banks full; math release → waiting UNPACR done",
+     "cfg": "n = 256, any delay",
+     "cyc": 19,
+     "_instr": [
+      "UNPACR",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-full-bf16-a-n256-d200/1000/5000: after_release"
+    },
+    {
+     "what": "same",
+     "cfg": "n = 1024",
+     "cyc": 31,
+     "_instr": [
+      "UNPACR",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "handoff-full-bf16-a-n1024-d1000"
+    },
+    {
+     "what": "steady A+B give → bare release, per pair",
+     "cfg": "bf16 n = 256",
+     "cyc": 7.58,
+     "_instr": [
+      "UNPACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "pipe-raw-ab-n256-bf16-release (slopes 6.75, 8.0)"
+    },
+    {
+     "what": "steady A+B give → ELWMUL consume, per pair",
+     "cfg": "n = 256",
+     "cyc": 12,
+     "_instr": [
+      "UNPACR",
+      "ELWMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "unpack-handoff"
+     ],
+     "_note": "pipe-raw-ab-n256-{bf16,fp8}-elwmul"
+    },
+    {
+     "what": "UNPACR_NOP give → blocked MVMUL done, extra over bank present",
+     "cfg": "single shot",
+     "cyc": 8,
+     "_instr": [
+      "UNPACR_NOP",
+      "MVMUL"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-src"
+     ],
+     "_note": "src-handoff-latency: give_to_done 123 − ready_push_to_done 115"
+    },
+    {
+     "what": "k MVMUL + SETRWC release, other thread gives; per MVMUL",
+     "cfg": "k = 1",
+     "cyc": 6.0,
+     "_instr": [
+      "MVMUL",
+      "SETRWC",
+      "UNPACR_NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-src"
+     ],
+     "_note": "src-handoff-stream-k1: release + give round trip"
+    },
+    {
+     "what": "same",
+     "cfg": "k = 4",
+     "cyc": 1.5,
+     "_instr": [
+      "MVMUL",
+      "SETRWC",
+      "UNPACR_NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-src"
+     ],
+     "_note": "src-handoff-stream-k4"
+    },
+    {
+     "what": "same",
+     "cfg": "k = 16",
+     "cyc": 1.0625,
+     "_instr": [
+      "MVMUL",
+      "SETRWC",
+      "UNPACR_NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-src"
+     ],
+     "_note": "src-handoff-stream-k16"
+    },
+    {
+     "what": "k MVMUL then SETRWC bank flip, data in both banks; per MVMUL",
+     "cfg": "k = 1 / 4",
+     "cyc": "2.0 / 1.25",
+     "_instr": [
+      "MVMUL",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-src"
+     ],
+     "_note": "src-flip-ready-k1 / k4"
+    },
+    {
+     "what": "flip inside every MVMUL (clear_dvalid = 3)",
+     "cfg": "per MVMUL",
+     "cyc": 1.0,
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-src"
+     ],
+     "_note": "src-mvmul-flip-inline"
+    }
+   ],
+   "notes": [
+    "Handoff latency ≈ 32-33 + the UNPACR's own duration (2 / 4 / 16 / 8 cyc for these cases); ttrv cycle_tensix.py publishes at duration + 32.",
+    "The bank-full resume time does not depend on how long the unpacker was blocked."
+   ],
+   "sources": {
+    "unpack-handoff": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff- -k pipe-raw",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fpu-src": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k src-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "semaphores",
+   "title": "Tensix semaphores (SEMINIT / SEMPOST / SEMGET / SEMWAIT)",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "cyc",
+     "label": "Cycles",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "what": "SEMWAIT(MATH_PACK, not full) + SEMPOST + SEMGET, uncontended",
+     "cyc": 4,
+     "_instr": [
+      "SEMWAIT",
+      "SEMPOST",
+      "SEMGET"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "ovh-sem: 3 instructions, cycles per iteration"
+    },
+    {
+     "what": "same 3 added to a full llama-o math pass",
+     "cyc": 2,
+     "_instr": [
+      "SEMWAIT",
+      "SEMPOST",
+      "SEMGET"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "ovh-o-pass-sem 168 − ovh-o-pass 166"
+    },
+    {
+     "what": "math SEMPOST → pack done, packer thread in SEMWAIT",
+     "cyc": 82,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT",
+      "PACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-lat-semwait (one MOP tile f32→bf16)"
+    },
+    {
+     "what": "math SEMPOST → pack done, TRISC2 polls the semaphore by MMIO",
+     "cyc": 127,
+     "_instr": [
+      "SEMPOST",
+      "PACR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-lat-sempoll"
+    },
+    {
+     "what": "baseline: pack tile + own post, per tile",
+     "cyc": 130,
+     "_instr": [
+      "SEMPOST"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-lat-selfsem: period, no cross-thread wait"
+    },
+    {
+     "what": "UNPACK_SYNC credit round trip (semaphore 5) per UNPACR",
+     "cyc": "25 - 31",
+     "_instr": [
+      "SEMGET",
+      "UNPACR"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-credit 35 / 41 − extra-none 10 (n = 16 / 256)"
+    },
+    {
+     "what": "TRISC ↔ TRISC through semaphore MMIO (post, poll, get)",
+     "cyc": "23.6 - 24.6",
+     "_instr": [
+      "SEMPOST",
+      "SEMGET"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "riscsync-hs"
+     ],
+     "_note": "hs-sem-*: 23.6-24.6 one way"
+    },
+    {
+     "what": "ISA: SEM* latency",
+     "cyc": 1,
+     "_instr": [
+      "SEMINIT",
+      "SEMPOST",
+      "SEMGET",
+      "SEMWAIT"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-sync"
+     ],
+     "_note": "uncontended; wait time extra"
+    },
+    {
+     "what": "ISA: mutex get / release latency",
+     "cyc": 1,
+     "_instr": [
+      "ATGETM",
+      "ATRELM"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-sync"
+     ],
+     "_note": "ATGETM waits for ownership; up to 3 distinct mutexes"
+    },
+    {
+     "what": "ISA: STREAMWAIT latch latency",
+     "cyc": 1,
+     "_instr": [
+      "STREAMWAIT"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-sync"
+     ],
+     "_note": "not measured"
+    }
+   ],
+   "notes": [
+    "Firmware reset_tensix SEMINITs all 8 semaphores to max 1, value 0 before every launch (probes/fpu.h).",
+    "SEMWAIT wake-up latency alone was not isolated; the 82-cycle handoff includes one tile of packing."
+   ],
+   "sources": {
+    "fpu-ovh": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fpu-ovh-card1.jsonl.gz"
+     ],
+     "cases": "-k ovh-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "pack-handoff": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "unpack-extra": {
+     "probe": [
+      "probes/k_unpack.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k extra-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "riscsync-hs": {
+     "probe": [
+      "probes/k_handshake.c"
+     ],
+     "driver": "probes/riscsync.py",
+     "results": [
+      "results/sync/2026-11-18-riscsync-card1.jsonl.gz"
+     ],
+     "cases": "-k hs-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "doc-sync": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SyncUnit.md"
+    }
+   }
+  },
+  {
+   "id": "mmio",
+   "title": "RISC MMIO access to semaphores, sync and config words",
+   "lede": "Load-use latency from a dependent chain (measured − 2 ALU ops); all TRISCs equal, BRISC equal where mapped.",
+   "columns": [
+    {
+     "key": "target",
+     "label": "Target"
+    },
+    {
+     "key": "lat",
+     "label": "Load latency",
+     "unit": "cyc"
+    },
+    {
+     "key": "tput",
+     "label": "Load issue",
+     "unit": "cyc/load"
+    },
+    {
+     "key": "rw",
+     "label": "Store → load same word",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "target": "Tensix semaphore (PC_BUF + 0x20 + 4i)",
+     "lat": 3,
+     "tput": "–",
+     "rw": "–",
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat-sem 5.125; loads to it are dependent-only (burst hang hazard)"
+    },
+    {
+     "target": "PC_BUF sync / MOP sync",
+     "lat": 3,
+     "tput": "–",
+     "rw": "–",
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat-pcbuf_sync / mop_sync 5.125, thread idle"
+    },
+    {
+     "target": "Tensix config word",
+     "lat": 4,
+     "tput": 1.125,
+     "rw": 5,
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat 6.125, ldtput 1.125, rw 7.125"
+    },
+    {
+     "target": "Tensix GPR",
+     "lat": 4,
+     "tput": 1.125,
+     "rw": 5,
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat 6.125, ldtput 1.125, rw 7.125"
+    },
+    {
+     "target": "TDMA register",
+     "lat": 4,
+     "tput": 1.125,
+     "rw": "–",
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat 6.125, ldtput 1.125"
+    },
+    {
+     "target": "overlay stream register (CB counter)",
+     "lat": 7,
+     "tput": 1.5,
+     "rw": 8,
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat 9.125, ldtput 1.5, rw 10.125"
+    }
+   ],
+   "notes": [
+    "Stores to all of these: 1.125 cyc per store in a 16-store loop (1 per store plus loop).",
+    "Semaphore MMIO semantics (k_handshake.c): store 0 = SEMPOST, store 1 = SEMGET, load = current value.",
+    "Do not start a second PC_BUF / semaphore load before the first returns (ISA-documented hang); bursts were not probed."
+   ],
+   "sources": {
+    "riscv-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "riscsync",
+   "title": "RISC ↔ RISC handshake within one tile",
+   "lede": "Ping-pong between two RISCs of tile (1,2); one way = round trip / 2, median of 7 samples of 64 round trips.",
+   "columns": [
+    {
+     "key": "mech",
+     "label": "Mechanism"
+    },
+    {
+     "key": "pairs",
+     "label": "Roles"
+    },
+    {
+     "key": "cyc",
+     "label": "One way",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "mech": "L1 word: sw + fence; poll with fence per retry",
+     "pairs": "BRISC, NCRISC, TRISC0-2",
+     "cyc": "29.2 - 29.6",
+     "_ev": "meas",
+     "_src": [
+      "riscsync-hs"
+     ],
+     "_note": "9 role pairs: 29.15-29.60"
+    },
+    {
+     "mech": "overlay stream register (CB counter) store; poll by MMIO load",
+     "pairs": "BRISC, NCRISC, TRISC0-2",
+     "cyc": "27.5 - 27.6",
+     "_ev": "meas",
+     "_src": [
+      "riscsync-hs"
+     ],
+     "_note": "9 role pairs: 27.48-27.59; stream 38/39 reg 8"
+    },
+    {
+     "mech": "Tensix semaphore via PC_BUF: store 0 post; poll ≠ 0; store 1 get, wait 0",
+     "pairs": "TRISCs only",
+     "cyc": "23.6 - 24.6",
+     "_instr": [
+      "SEMPOST",
+      "SEMGET"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "riscsync-hs"
+     ],
+     "_note": "3 TRISC pairs: T0→T1 24.58, T1→T2 23.63, T2→T0 23.59"
+    },
+    {
+     "mech": "mailboxes / PCBuf FIFO",
+     "pairs": "–",
+     "cyc": "–",
+     "_ev": "open",
+     "_src": [
+      "riscv-notes"
+     ],
+     "_note": "PC_BUF B side / mailbox loads block until the partner acts; not bounded, not probed"
+    }
+   ],
+   "notes": [
+    "Which roles initiate or respond does not matter (within 0.5 cycle).",
+    "These are poll-to-poll times and include each side's fence (≥ 4) and MMIO load (3-7) costs."
+   ],
+   "sources": {
+    "riscsync-hs": {
+     "probe": [
+      "probes/k_handshake.c"
+     ],
+     "driver": "probes/riscsync.py",
+     "results": [
+      "results/sync/2026-11-18-riscsync-card1.jsonl.gz"
+     ],
+     "cases": "-k hs-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "riscv-notes": {
+     "doc": "uarch/notes/RISCV.md 'Not ported or not measured'"
+    }
+   }
+  },
+  {
+   "id": "cb",
+   "title": "CB (overlay stream register) handshake costs",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "cyc",
+     "label": "Cycles",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "what": "one-way RISC → RISC signal through a CB counter",
+     "cyc": "27.5 - 27.6",
+     "_ev": "meas",
+     "_src": [
+      "riscsync-hs"
+     ],
+     "_note": "hs-stream-*"
+    },
+    {
+     "what": "pack: CB space poll + push by MMIO, per tile",
+     "cyc": 16,
+     "_ev": "derived",
+     "_src": [
+      "pack-overhead"
+     ],
+     "_note": "overhead-*-llama-cb − llama-post: 178 − 162 (f32→bf16), 176 − 160 (f32→f32), 161 − 145 (e4m3)"
+    },
+    {
+     "what": "overlay register load latency",
+     "cyc": 7,
+     "_ev": "derived",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_lat-overlay 9.125 − 2"
+    },
+    {
+     "what": "overlay register store",
+     "cyc": 1.125,
+     "_ev": "meas",
+     "_src": [
+      "riscv-mmio"
+     ],
+     "_note": "mmio_st-overlay, 16 stores + loop"
+    }
+   ],
+   "sources": {
+    "riscsync-hs": {
+     "probe": [
+      "probes/k_handshake.c"
+     ],
+     "driver": "probes/riscsync.py",
+     "results": [
+      "results/sync/2026-11-18-riscsync-card1.jsonl.gz"
+     ],
+     "cases": "-k hs-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "pack-overhead": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k overhead-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "riscv-mmio": {
+     "probe": [
+      "probes/k_riscv.c"
+     ],
+     "driver": "probes/riscv.py",
+     "results": [
+      "results/riscv/2026-11-18-fw3-riscv-card1.jsonl.gz"
+     ],
+     "cases": "-k mmio_",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "config",
+   "title": "Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)",
+   "lede": "Measured rows are slope deltas when the op is pushed before each 16-datum UNPACR (baseline 10 cyc) or each MOP; negative means the loop got faster.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "ctx",
+     "label": "Context"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "WRCFG",
+     "ctx": "before each UNPACR",
+     "cyc": -1,
+     "_instr": [
+      "WRCFG"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-wrcfg 9 vs 10"
+    },
+    {
+     "op": "4 x RMWCIB",
+     "ctx": "before each UNPACR",
+     "cyc": 2,
+     "_instr": [
+      "RMWCIB"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-rmwcib4 12 vs 10"
+    },
+    {
+     "op": "SETC16",
+     "ctx": "before each UNPACR",
+     "cyc": 1,
+     "_instr": [
+      "SETC16"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-setc16 11 vs 10 (SETC16 41)"
+    },
+    {
+     "op": "SETADCZW",
+     "ctx": "before each UNPACR",
+     "cyc": -1,
+     "_instr": [
+      "SETADCZW"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-setadczw 9 vs 10"
+    },
+    {
+     "op": "SETADCXX + SETADCZW",
+     "ctx": "before each UNPACR",
+     "cyc": 1,
+     "_instr": [
+      "SETADCXX",
+      "SETADCZW"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-setadcxx_zw 11 vs 10"
+    },
+    {
+     "op": "UNPACR_NOP wake-up",
+     "ctx": "before each UNPACR",
+     "cyc": 2,
+     "_instr": [
+      "UNPACR_NOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-nop_wake 12 vs 10"
+    },
+    {
+     "op": "RISC sw + lw of a cfg word",
+     "ctx": "before each UNPACR",
+     "cyc": 7,
+     "_ev": "derived",
+     "_src": [
+      "unpack-extra"
+     ],
+     "_note": "extra-risc_base 17 vs 10"
+    },
+    {
+     "op": "SETC16 (DEST_TARGET offset)",
+     "ctx": "before each of 4 MOPs",
+     "cyc": 1,
+     "_instr": [
+      "SETC16",
+      "MOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "fpu-ovh"
+     ],
+     "_note": "ovh-setc16-dest-mop 36 vs ovh-mop4 32"
+    },
+    {
+     "op": "SETC16",
+     "ctx": "issue rate, other thread busy on FPU",
+     "cyc": 1.0,
+     "_instr": [
+      "SETC16"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl"
+     ],
+     "_note": "ovl-mt-setc16: T0 SETC16 stream beside a T1 MVMUL stream, both 1.0"
+    },
+    {
+     "op": "rewrite MOP template every tile",
+     "ctx": "pack, per tile",
+     "cyc": "120 - 122",
+     "_instr": [
+      "MOP_CFG"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "pack-overhead"
+     ],
+     "_note": "overhead-*-recfg-tile 284-302 vs llama-tile 164-181"
+    },
+    {
+     "op": "WRCFG",
+     "ctx": "ISA issue / latency",
+     "cyc": "1 / 2",
+     "_instr": [
+      "WRCFG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-cfg"
+     ],
+     "_note": "Config IPC group shared with MMIO"
+    },
+    {
+     "op": "RMWCIB",
+     "ctx": "ISA latency, IPC 1",
+     "cyc": 1,
+     "_instr": [
+      "RMWCIB0",
+      "RMWCIB1",
+      "RMWCIB2",
+      "RMWCIB3"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-cfg"
+     ]
+    },
+    {
+     "op": "SETC16",
+     "ctx": "ISA latency, IPC 3",
+     "cyc": 1,
+     "_instr": [
+      "SETC16"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-cfg"
+     ],
+     "_note": "separate ThreadConfig group, one per thread"
+    },
+    {
+     "op": "RDCFG",
+     "ctx": "ISA latency",
+     "cyc": "≥ 2",
+     "_instr": [
+      "RDCFG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-cfg"
+     ],
+     "_note": "GPR contention can extend"
+    },
+    {
+     "op": "STREAMWRCFG",
+     "ctx": "ISA latency",
+     "cyc": "≥ 5",
+     "_instr": [
+      "STREAMWRCFG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-cfg"
+     ]
+    },
+    {
+     "op": "CFGSHIFTMASK",
+     "ctx": "ISA latency",
+     "cyc": 2,
+     "_instr": [
+      "CFGSHIFTMASK"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-cfg"
+     ],
+     "_note": "IPC 0.5"
+    }
+   ],
+   "notes": [
+    "WRCFG's own issue cost is ≈ 0; what costs is the STALLWAIT(CFG, …) that must precede it (62 per packed tile, see STALLWAIT)."
+   ],
+   "sources": {
+    "unpack-extra": {
+     "probe": [
+      "probes/k_unpack.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k extra-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fpu-ovh": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fpu-ovh-card1.jsonl.gz"
+     ],
+     "cases": "-k ovh-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "-k ovl-rwc -k ovl-mt",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "pack-overhead": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k overhead-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "doc-cfg": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/ConfigurationUnit.md"
+    }
+   }
+  },
+  {
+   "id": "scalar",
+   "title": "Tensix scalar unit (THCON / DMA registers)",
+   "lede": "No uarch probe covers these; values are an older blackhole-py loop-slope measurement (card 0) and the ISA.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "cyc",
+     "label": "Cycles per op",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "SETDMAREG",
+     "cyc": 1,
+     "_instr": [
+      "SETDMAREG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "old-scalar"
+     ],
+     "_note": "older loop slope 0.999-1.001 on T0/T1/T2"
+    },
+    {
+     "op": "DMANOP",
+     "cyc": 1,
+     "_instr": [
+      "DMANOP"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "old-scalar"
+     ],
+     "_note": "older loop slope 0.999-1.000"
+    },
+    {
+     "op": "xxxDMAREG, immediate or same 4-GPR bank",
+     "cyc": 3,
+     "_instr": [
+      "ADDDMAREG",
+      "SUBDMAREG",
+      "MULDMAREG",
+      "BITWOPDMAREG",
+      "SHIFTDMAREG",
+      "CMPDMAREG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "old-scalar"
+     ],
+     "_note": "issuing thread blocked; older loop slope"
+    },
+    {
+     "op": "xxxDMAREG, operands in different banks",
+     "cyc": 4,
+     "_instr": [
+      "ADDDMAREG",
+      "SUBDMAREG",
+      "MULDMAREG",
+      "BITWOPDMAREG",
+      "SHIFTDMAREG",
+      "CMPDMAREG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "old-scalar"
+     ],
+     "_note": "older loop slope"
+    },
+    {
+     "op": "FLUSHDMA, REG2FLOP",
+     "cyc": "≥ 2",
+     "_instr": [
+      "FLUSHDMA",
+      "REG2FLOP"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-scalar"
+     ],
+     "_note": "may block for completion"
+    },
+    {
+     "op": "LOADIND, STOREIND, LOADREG, STOREREG, ATINCGET, ATSWAP",
+     "cyc": "≥ 3",
+     "_instr": [
+      "LOADIND",
+      "STOREIND",
+      "STOREREG",
+      "LOADREG",
+      "ATINCGET",
+      "ATSWAP"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-scalar"
+     ],
+     "_note": "memory visibility can be later"
+    },
+    {
+     "op": "ATINCGETPTR, ATCAS",
+     "cyc": "≥ 15",
+     "_instr": [
+      "ATINCGETPTR",
+      "ATCAS"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "doc-scalar"
+     ],
+     "_note": "conditional waits can be unbounded"
+    }
+   ],
+   "notes": [
+    "Scalar-unit ISA values are from the Wormhole B0 ScalarUnit.md; Blackhole is not documented separately."
+   ],
+   "sources": {
+    "old-scalar": {
+     "doc": "legacy/timing/measured-slopes.md: blackhole-py tests/timing/test_tensix_control_timing.py, card 0, T0/T1/T2, 2026-09-17; raw tensix_measured.jsonl no longer in tree"
+    },
+    "doc-scalar": {
+     "doc": "tt-isa-documentation/WormholeB0/TensixTile/TensixCoprocessor/ScalarUnit.md"
+    }
+   }
+  },
+  {
+   "id": "pipeline",
+   "title": "Math → pack pipeline through the MATH_PACK semaphore",
+   "lede": "Math waits d cycles then SEMPOSTs; pack runs the full llama per-tile sequence behind SEMWAIT. Median period per tile.",
+   "columns": [
+    {
+     "key": "d",
+     "label": "Math delay d",
+     "unit": "cyc"
+    },
+    {
+     "key": "max1",
+     "label": "Sem max 1",
+     "unit": "cyc"
+    },
+    {
+     "key": "max2",
+     "label": "Sem max 2",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "d": 0,
+     "max1": 192,
+     "max2": 192,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max1-d0 / max2-d0"
+    },
+    {
+     "d": 100,
+     "max1": 245,
+     "max2": 192,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max1-d100 / max2-d100"
+    },
+    {
+     "d": 200,
+     "max1": 344,
+     "max2": 247,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max1-d200 / max2-d200"
+    },
+    {
+     "d": 400,
+     "max1": 542,
+     "max2": 445,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max1-d400 / max2-d400"
+    },
+    {
+     "d": 800,
+     "max1": 947,
+     "max2": 841,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max1-d800 / max2-d800"
+    },
+    {
+     "d": 1600,
+     "max1": 1748,
+     "max2": 1642,
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max1-d1600 / max2-d1600"
+    },
+    {
+     "d": "200, RISC poll",
+     "max1": 414,
+     "max2": 242,
+     "_instr": [
+      "SEMPOST"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "pack-handoff"
+     ],
+     "_note": "handoff-pipe-max{1,2}-d200-poll: TRISC2 polls by MMIO instead of SEMWAIT"
+    }
+   ],
+   "notes": [
+    "Max 1 (llama): period = max(192, d + ≈ 145). Max 2: 192 until d ≈ 100, then d + ≈ 42.",
+    "Replacing SEMWAIT by a RISC poll adds ≈ 70 per tile at max 1."
+   ],
+   "sources": {
+    "pack-handoff": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "l1-traffic",
+   "title": "RISC L1 access while NoC and unpacker load the L1",
+   "lede": "noc: BRISC 8 KiB self-loop writes ≈ 63 B/c; noc2: + NCRISC on NoC1; unpack: TRISC0 streaming bf16 faces ≈ 125 B/c.",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "none",
+     "label": "Alone"
+    },
+    {
+     "key": "noc",
+     "label": "NoC"
+    },
+    {
+     "key": "noc2",
+     "label": "NoC x2"
+    },
+    {
+     "key": "unpack",
+     "label": "Unpack"
+    },
+    {
+     "key": "noc_unpack",
+     "label": "NoC + unpack"
+    }
+   ],
+   "rows": [
+    {
+     "what": "dependent L1 load (cyc/load), NCRISC",
+     "none": 8.02,
+     "noc": 8.06,
+     "noc2": "–",
+     "unpack": 8.17,
+     "noc_unpack": 8.18,
+     "_ev": "meas",
+     "_src": [
+      "riscsync-l1"
+     ],
+     "_note": "l1lat-chase-ncrisc-*"
+    },
+    {
+     "what": "dependent L1 load (cyc/load), TRISC1",
+     "none": 8.0,
+     "noc": 8.05,
+     "noc2": 8.12,
+     "unpack": 8.0,
+     "noc_unpack": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "riscsync-l1"
+     ],
+     "_note": "l1lat-chase-trisc1-*"
+    },
+    {
+     "what": "1024-instr straight line (cyc/instr), NCRISC",
+     "none": 1.007,
+     "noc": 1.008,
+     "noc2": "–",
+     "unpack": 1.007,
+     "noc_unpack": 1.006,
+     "_ev": "meas",
+     "_src": [
+      "riscsync-l1"
+     ],
+     "_note": "l1lat-fetch-ncrisc-*"
+    },
+    {
+     "what": "1024-instr straight line (cyc/instr), TRISC1",
+     "none": 1.008,
+     "noc": 1.007,
+     "noc2": 1.008,
+     "unpack": 1.007,
+     "noc_unpack": 1.008,
+     "_ev": "meas",
+     "_src": [
+      "riscsync-l1"
+     ],
+     "_note": "l1lat-fetch-trisc1-*"
+    }
+   ],
+   "notes": [
+    "RISC L1 loads slow by ≤ 2 % and fetch not at all; the reverse (NoC slowing unpack/pack) is large."
+   ],
+   "sources": {
+    "riscsync-l1": {
+     "probe": [
+      "probes/k_l1chase.c",
+      "probes/k_unpack_noc.c",
+      "probes/k_pack_unp.c"
+     ],
+     "driver": "probes/riscsync.py",
+     "results": [
+      "results/sync/2026-11-18-riscsync-card1.jsonl.gz"
+     ],
+     "cases": "-k l1lat-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "open",
+   "title": "Not measured",
+   "columns": [
+    {
+     "key": "what",
+     "label": "What"
+    },
+    {
+     "key": "why",
+     "label": "Status"
+    }
+   ],
+   "rows": [
+    {
+     "what": "FIFO full: push stall and refill threshold",
+     "why": "Only DOC 32 / 28; no probe filled the FIFO.",
+     "_ev": "open"
+    },
+    {
+     "what": "REPLAY record (load_mode, execute_while_loading) cost",
+     "why": "Records loaded outside timed regions.",
+     "_ev": "open"
+    },
+    {
+     "what": "MOP_CFG write and PC_BUF_MOP_SYNC cost from the RISC",
+     "why": "Listed in FPU.md Not covered.",
+     "_ev": "open"
+    },
+    {
+     "what": "SEMWAIT wake-up latency alone",
+     "why": "Only end-to-end SEMPOST → pack done (82).",
+     "_ev": "open"
+    },
+    {
+     "what": "STALLWAIT release latency per condition (unpack/pack busy)",
+     "why": "Only drain-included totals.",
+     "_ev": "open"
+    },
+    {
+     "what": "ATGETM / ATRELM, STREAMWAIT, mailboxes",
+     "why": "No probe.",
+     "_ev": "open"
+    },
+    {
+     "what": "WRCFG result latency (write → consumer sees it)",
+     "why": "Only issue cost in loops.",
+     "_ev": "open"
+    },
+    {
+     "what": "SETDMAREG / xDMAREG on current firmware",
+     "why": "Only older blackhole-py data.",
+     "_ev": "open"
+    }
+   ],
+   "sources": {}
+  }
+ ]
+}

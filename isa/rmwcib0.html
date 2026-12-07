@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>RMWCIB0: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="rmwcib0.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="rmwcib0.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Configuration</p><h1 class=mono>RMWCIB0</h1><div class=isa>
+<p class=meta><span>opcode 0xB3</span><span>configuration unit</span></p>
+<p>Read-modify-write byte 0 (bits 7:0) of a Config word: only the masked bits change.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0xB3</td><td colspan=8><i>23:16</i>mask</td><td colspan=8><i>15:8</i>data</td><td colspan=8><i>7:0</i>word</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>mask</code></td><td>23:16</td><td>Bits of the byte to change.</td></tr>
+<tr><td><code>data</code></td><td>15:8</td><td>Their new values.</td></tr>
+<tr><td><code>word</code></td><td>7:0</td><td>Config word index (cfg <code>Space.CONFIG</code>) in this thread's config bank.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py><span class=c># RMWCIBn, n = 0..3 (opcode 0xB3 + n)</span>
+sh = 8 * n
+m = mask &lt;&lt; sh
+config[word] = (config[word] &amp; ~m) | ((data &lt;&lt; sh) &amp; m)</code></pre>
+<table>
+<tr><th>instruction</th><th>opcode</th><th>byte</th><th>bits</th></tr>
+<tr><td>RMWCIB0</td><td>0xB3</td><td class=n>0</td><td>7:0</td></tr>
+<tr><td><a href="rmwcib1.html">RMWCIB1</a></td><td>0xB4</td><td class=n>1</td><td>15:8</td></tr>
+<tr><td><a href="rmwcib2.html">RMWCIB2</a></td><td>0xB5</td><td class=n>2</td><td>23:16</td></tr>
+<tr><td><a href="rmwcib3.html">RMWCIB3</a></td><td>0xB6</td><td class=n>3</td><td>31:24</td></tr>
+</table>
+<div class=note><p>A field spanning bytes takes one instruction per byte.</p></div>
+</div><h2>Timing</h2><h3><a href="../sync/config.html">Tensix stalls, drains &amp; semaphores / Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)</a></h3><table class=data><tr><th>Op</th><th>Context</th><th class=n>Cost <small>cyc</small></th><th>note</th></tr><tr id=r1 class=ev-derived title="derived"><td><a href="../sync/config.html#r1">4 x <code>RMWCIB</code></a></td><td>before each UNPACR</td><td class=n>2</td><td class=note>extra-rmwcib4 12 vs 10 <small>[unpack-extra]</small></td></tr></table><h3><a href="../unpack-pack/unpack-extra-ops.html">Unpacker &amp; Packer / Cost of ops llama emits between UNPACRs</a></h3><table class=data><tr><th>Extra op</th><th>n=16 <small>cyc</small></th><th class=n>n=256 <small>cyc</small></th><th>Delta n16 / n256 <small>cyc</small></th></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-extra-ops.html#r3">4 x <code>RMWCIB</code></a></td><td class=n>12.0</td><td class=n>12.0</td><td>+2 / +2</td></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-extra-ops.html#r11">B: none / 4 x <code>RMWCIB</code> / credit</a></td><td>-</td><td class=n>10 / 12 / 41</td><td>0 / +2 / +31</td></tr></table><h3><a href="../unpack-pack/unpack-move.html">Unpacker &amp; Packer / ttrv unpack.move per tile (full lowering)</a></h3><table class=data><tr><th>Pattern</th><th>Format</th><th class=n>Per tile <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r0">pair_face</a></td><td>bf16</td><td class=n>563</td><td class=note>4 faces x (A + B), dvalid each <small>[move, pipe]</small></td></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r1">pair_face</a></td><td>fp8 e4m3</td><td class=n>539</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r2">a_face</a></td><td>bf16</td><td class=n>263</td><td class=note>4 x A face <small>[move, pipe]</small></td></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r3">a_tile</a></td><td>bf16</td><td class=n>73</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r4">a_tile</a></td><td>fp32 → SrcA</td><td class=n>91</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r5">a_tile</a></td><td>bfp8</td><td class=n>82</td><td class=note>4 UNPACR <small>[move, pipe]</small></td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r6">a_tile</a></td><td>bfp4</td><td class=n>82</td><td class=note>4 UNPACR <small>[move, pipe]</small></td></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r7">ba_tile</a></td><td>bf16</td><td class=n>163</td><td class=note>B then A <small>[move, pipe]</small></td></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r8">ba_tile</a></td><td>bf16, A transposed</td><td class=n>163</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r9">b_tile</a></td><td>bf16</td><td class=n>87</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r10">b_tile</a></td><td>bfp8</td><td class=n>94</td><td class=note> <small>[move, pipe]</small></td></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-move.html#r11">b_tile</a></td><td>bfp4</td><td class=n>94</td><td class=note> <small>[move, pipe]</small></td></tr></table><hr><p class=pn><a href="setc16.html">&larr; SETC16</a><a href="rmwcib1.html">RMWCIB1 &rarr;</a></p>
+</body>
+</html>

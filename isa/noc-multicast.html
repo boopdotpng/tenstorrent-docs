@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Multicast: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="noc-multicast.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="noc-multicast.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / NoC</p><h1 class=mono>Multicast</h1><div class=isa>
+<p class=meta><span>trunk charged once</span><span>path reserve +~18 cycles</span><span>VC_LINKED depth 4: 1.5-1.6&times;</span></p>
+<p>One multicast write sends each link of its tree one copy. Delivered bandwidth grows with the number of receivers, while the source rate stays at 28..45 B/cycle.</p>
+<p class=mute>Rectangle encoding, BRCST_XY, exclusion and router opt-out masks: tt-isa-documentation BlackholeA0/NoC/README.md "Broadcast receivers", MemoryMap.md, RoutingPaths.md.</p>
+
+<h4>Fanout, one row, 16 KiB packets</h4>
+<p>All <span class="tag p">probed</span>.</p>
+<table>
+<tr><th class=n>receivers</th><th class=n>NoC 0 source B/cycle</th><th class=n>NoC 0 delivered</th><th class=n>NoC 1 source</th><th class=n>NoC 1 delivered</th></tr>
+<tr><td class=n>1</td><td class=n>44.5</td><td class=n>44.5</td><td class=n>28.5</td><td class=n>28.4</td></tr>
+<tr><td class=n>2</td><td class=n>42.7</td><td class=n>85.4</td><td class=n>28.5</td><td class=n>56.8</td></tr>
+<tr><td class=n>4</td><td class=n>40.0..40.1</td><td class=n>160</td><td class=n>28.5</td><td class=n>113.6</td></tr>
+<tr><td class=n>8</td><td class=n>32.1..32.2</td><td class=n>257</td><td class=n>28.5</td><td class=n>227.1</td></tr>
+<tr><td class=n>11</td><td class=n>28.9</td><td class=n>317</td><td class=n>28.4</td><td class=n>312</td></tr>
+</table>
+<p>Past 4 receivers, NoC 0 loses about 20-25 cycles per extra receiver per 16 KiB packet. X-major and Y-major gave the same rates.</p>
+
+<h4>Flags</h4>
+<table>
+<tr><th>flag</th><th>measured effect</th></tr>
+<tr><td><code>NOC_CMD_VC_LINKED</code> on all but the last of a chain (8 receivers, 16 KiB)</td><td>Source rate at depth 1 / 2 / 4: NoC 0 32.1 / 42.0 / 49.1, NoC 1 28.5 / 38.6 / 46.8 B/cycle.</td></tr>
+<tr><td><code>NOC_CMD_PATH_RESERVE</code>, one tree</td><td>About +18 cycles (16.5..20) to first arrival.</td></tr>
+<tr><td><code>NOC_CMD_PATH_RESERVE</code>, two trees at once</td><td>Collapses: disjoint NoC 1 trees deliver 178..195 B/cycle with reserve vs 681..756 without. Overlapping trees deliver 228..312 vs 760..908.</td></tr>
+<tr><td>No path reserve, two trees</td><td>Trees that share links just share bandwidth (760..1154 B/cycle aggregate). Nothing else is lost.</td></tr>
+</table>
+<div class=warn><p>Measure path reserve on the NoC whose direction matches the source and the rectangle. A wrong-direction NoC 1 pair costs ~226-229 cycles instead of ~18.</p></div>
+
+<h4>Arrival order</h4>
+<p>Deterministic across 120 samples per shape <span class="tag p">probed</span>. In a row or column, receivers see data in the order of the route. Cycles after the sender's request was sent:</p>
+<table>
+<tr><th>shape</th><th>NoC</th><th>order (cycles)</th></tr>
+<tr><td>row</td><td>0</td><td>(2,2) 25 &rarr; (5,2) 43 &rarr; (14,2) 152</td></tr>
+<tr><td>row</td><td>1</td><td>(14,2) 36 &rarr; (5,2) 126 &rarr; (2,2) 164</td></tr>
+<tr><td>column</td><td>0</td><td>(1,3) 26 &rarr; (1,7) 63 &rarr; (1,11) 99</td></tr>
+<tr><td>column</td><td>1</td><td>(1,11) 44 &rarr; (1,7) 80 &rarr; (1,3) 117</td></tr>
+<tr><td>rect 2,3..14,11 from (1,2)</td><td>0</td><td>(2,3) 52 &rarr; (2,11) 136 &rarr; (14,3) 178 &rarr; (14,11) 262</td></tr>
+<tr><td>same rect</td><td>1</td><td>(14,11) 65 &rarr; (14,3) 138 &rarr; (2,11) 192 &rarr; (2,3) 264</td></tr>
+</table>
+<p>Do not assume row-major completion: a rectangle branches early toward its near side. Wait for every receiver's acknowledgement or flag.</p>
+
+<h4>Other measured facts</h4>
+<table>
+<tr><th>fact</th><th>source</th></tr>
+<tr><td>One rectangle across the non-Tensix columns x = 8, 9, from (1,2) to (16,2) on NoC 0 and (16,2) to (1,2) on NoC 1, 4 KiB: bit-exact at all 14 workers. No need to split at x = 7.</td><td>research.md <span class="tag p">probed</span></td></tr>
+<tr><td>Launch multicast: +192 cycles (~0.14 &micro;s) per extra rectangle. 1 rectangle = 2,848 cycles to 138 workers (5 roles &times; 1 KiB).</td><td>research.md <span class="tag p">probed</span></td></tr>
+<tr><td>Rectangles must avoid tiles whose clock is off but that are not masked: such a broadcast never completes (tt-isa-documentation NoC/README.md).</td><td>ISA</td></tr>
+</table>
+<p class=mute>Source: boop-docs/archive/microbenching/docs/noc/noc-mcast-scheduler-calibration.md, noc-scheduler-model.md "Multicast Arrival Order" (p100a, 2026-06); blackhole-py-archive/research.md &sect;1 (p150a); blackhole-py tinybh/fw/noc.c noc_mcast.</p>
+</div><hr><p class=pn><a href="noc-contention.html">&larr; Contention and placement</a><a href="dram-topology.html">DRAM topology &rarr;</a></p>
+</body>
+</html>

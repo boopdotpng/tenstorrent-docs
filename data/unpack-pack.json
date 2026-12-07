@@ -1,0 +1,5014 @@
+{
+ "id": "unpack-pack",
+ "title": "Unpacker & Packer",
+ "blurb": "UNPACR/PACR rates by format and shape, dvalid and semaphore handoffs, L1/NoC contention, format conversion.",
+ "sections": [
+  {
+   "id": "unpacr-issue",
+   "title": "UNPACR issue rate (16 datums)",
+   "lede": "Back-to-back 16-datum UNPACR or UNPACR_NOP (mode 2), slope over 8/24/56 ops. The unpacker, not L1, is the limit at this size.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "unit",
+     "label": "Unpacker"
+    },
+    {
+     "key": "via",
+     "label": "Issued by"
+    },
+    {
+     "key": "cyc",
+     "label": "Per op",
+     "unit": "cyc"
+    },
+    {
+     "key": "icpt",
+     "label": "Intercept",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "UNPACR",
+     "unit": "A or B",
+     "via": "MOP",
+     "cyc": 2.0,
+     "icpt": 27,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "UNPACR",
+     "unit": "A or B",
+     "via": "pushed one by one",
+     "cyc": 3.0,
+     "icpt": 37,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "UNPACR",
+     "unit": "A+B pair",
+     "via": "MOP",
+     "cyc": 4.0,
+     "icpt": 27,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "per A+B pair"
+    },
+    {
+     "op": "UNPACR",
+     "unit": "A+B pair",
+     "via": "pushed",
+     "cyc": 4.0,
+     "icpt": 38,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "per A+B pair"
+    },
+    {
+     "op": "UNPACR_NOP mode 2",
+     "unit": "A or B",
+     "via": "MOP",
+     "cyc": 2.0,
+     "icpt": 15,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_instr": [
+      "UNPACR_NOP"
+     ]
+    },
+    {
+     "op": "UNPACR_NOP mode 2",
+     "unit": "A or B",
+     "via": "pushed",
+     "cyc": 3.0,
+     "icpt": 28,
+     "_ev": "meas",
+     "_src": [
+      "issue"
+     ],
+     "_instr": [
+      "UNPACR_NOP"
+     ]
+    },
+    {
+     "op": "UNPACR address generation",
+     "unit": "any",
+     "via": "-",
+     "cyc": "≥ 2",
+     "_ev": "doc",
+     "_src": [
+      "isa"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "uncompressed; matches the measured 2"
+    }
+   ],
+   "notes": [
+    "Intercept = timer + issue + tensix_drain cost, not a latency.",
+    "A and B give identical numbers in every issue case."
+   ],
+   "sources": {
+    "issue": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k issue-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa": {
+     "doc": "tt-isa-documentation BlackholeA0/TensixTile/TensixCoprocessor UNPACR_Regular.md (Performance)"
+    }
+   }
+  },
+  {
+   "id": "unpack-size",
+   "title": "UNPACR time vs datums per op (one unpacker)",
+   "lede": "One unpacker, MOP-issued, x_end = n datums per UNPACR, L1 source advancing every op, default throttle. A and B are equal (B listed only where it differs).",
+   "columns": [
+    {
+     "key": "fmt",
+     "label": "L1 format"
+    },
+    {
+     "key": "n",
+     "label": "Datums/op"
+    },
+    {
+     "key": "l1",
+     "label": "L1 bytes",
+     "unit": "B"
+    },
+    {
+     "key": "cyc",
+     "label": "Per UNPACR",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "fmt": "bf16",
+     "n": 16,
+     "l1": 32,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "bf16",
+     "n": 64,
+     "l1": 128,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "bf16",
+     "n": 128,
+     "l1": 256,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "bf16",
+     "n": 256,
+     "l1": 512,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "one face"
+    },
+    {
+     "fmt": "bf16",
+     "n": 512,
+     "l1": 1024,
+     "cyc": 8.02,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "bf16",
+     "n": 1024,
+     "l1": 2048,
+     "cyc": 16.02,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "one tile"
+    },
+    {
+     "fmt": "bf16 transpose",
+     "n": 256,
+     "l1": 512,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "transpose is free"
+    },
+    {
+     "fmt": "bf16 transpose",
+     "n": 1024,
+     "l1": 2048,
+     "cyc": 16.02,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "transpose is free"
+    },
+    {
+     "fmt": "bf16, no L1 walk",
+     "n": 1024,
+     "l1": 2048,
+     "cyc": 16.04,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "same L1 every op: no caching effect"
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "n": 16,
+     "l1": 16,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "n": 64,
+     "l1": 64,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "n": 128,
+     "l1": 128,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "n": 256,
+     "l1": 256,
+     "cyc": 2.02,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "n": 512,
+     "l1": 512,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "n": 1024,
+     "l1": 1024,
+     "cyc": 8.02,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "one tile"
+    },
+    {
+     "fmt": "bfp8",
+     "n": 128,
+     "l1": "128 + exp",
+     "cyc": 2.04,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "B: 2.02"
+    },
+    {
+     "fmt": "bfp8",
+     "n": 256,
+     "l1": "256 + 16",
+     "cyc": 2.29,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "B: 2.21"
+    },
+    {
+     "fmt": "bfp4",
+     "n": 128,
+     "l1": "64 + exp",
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "B: 2.02"
+    },
+    {
+     "fmt": "bfp4",
+     "n": 256,
+     "l1": "128 + 16",
+     "cyc": 2.21,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "B: 2.21"
+    },
+    {
+     "fmt": "fp32 → SrcA",
+     "n": 16,
+     "l1": 64,
+     "cyc": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp32 → SrcA",
+     "n": 64,
+     "l1": 256,
+     "cyc": 3.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp32 → SrcA",
+     "n": 256,
+     "l1": 1024,
+     "cyc": 9.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp32 → SrcA",
+     "n": 512,
+     "l1": 2048,
+     "cyc": 17.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp32 → SrcA",
+     "n": 1024,
+     "l1": 4096,
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "= n/32 + 1"
+    },
+    {
+     "fmt": "bf16 / fp8 / bfp",
+     "n": "any",
+     "l1": "B",
+     "cyc": "max(2, B/128)",
+     "_ev": "derived",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "128 B/cyc of L1 per unpacker at the default throttle; fp32→SrcA adds 1"
+    },
+    {
+     "fmt": "bf16 face, x4",
+     "n": 256,
+     "l1": 512,
+     "cyc": "≥ 8 (transfer)",
+     "_ev": "doc",
+     "_src": [
+      "kest"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "old estimate from 16/32/64 B/cyc; contradicted, measured 4"
+    }
+   ],
+   "notes": [
+    "Intercept is 27-29 cyc in every size case (timer + drain).",
+    "FP8 is counted in datums; Src still receives 16-bit values, only the L1 bytes halve.",
+    "BFP rows use one block of ops faces (ZDim = ops) so the exponent section is where the unpacker looks."
+   ],
+   "sources": {
+    "size": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k size-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "kest": {
+     "doc": "legacy/timing/kernel-estimation.md step 5 (deleted)"
+    }
+   }
+  },
+  {
+   "id": "unpack-throttle",
+   "title": "Throttle override (cfg word 70 bit 3)",
+   "lede": "ovrd_default_throttle_mode set, n = 1024 tile per UNPACR. Default (no override) is listed for comparison.",
+   "columns": [
+    {
+     "key": "fmt",
+     "label": "Format"
+    },
+    {
+     "key": "mode",
+     "label": "Setting"
+    },
+    {
+     "key": "cyc",
+     "label": "Per tile",
+     "unit": "cyc"
+    },
+    {
+     "key": "bw",
+     "label": "L1 rate",
+     "unit": "B/cyc"
+    }
+   ],
+   "rows": [
+    {
+     "fmt": "bf16",
+     "mode": "x1",
+     "cyc": 128.06,
+     "bw": 16,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "A; B 128.06"
+    },
+    {
+     "fmt": "bf16",
+     "mode": "x2",
+     "cyc": 64.1,
+     "bw": 32,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "A; B 64.12"
+    },
+    {
+     "fmt": "bf16",
+     "mode": "x4",
+     "cyc": 16.04,
+     "bw": 128,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "A; B 16.0; same as default"
+    },
+    {
+     "fmt": "bf16",
+     "mode": "default",
+     "cyc": 16.02,
+     "bw": 128,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "mode": "x1",
+     "cyc": 64.0,
+     "bw": 16,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "mode": "x2",
+     "cyc": 32.04,
+     "bw": 32,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "mode": "x4",
+     "cyc": 16.0,
+     "bw": 64,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "slower than default"
+    },
+    {
+     "fmt": "fp8 e4m3",
+     "mode": "default",
+     "cyc": 8.02,
+     "bw": 128,
+     "_ev": "meas",
+     "_src": [
+      "size"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "fmt": "any",
+     "mode": "x1 / x2 / x4",
+     "cyc": "-",
+     "bw": "16 / 32 / 64",
+     "_ev": "doc",
+     "_src": [
+      "model"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "ISA table; x4 contradicted for bf16 (128)"
+    },
+    {
+     "fmt": "fp32→16-bit, bfp4",
+     "mode": "x8 + override",
+     "cyc": "hang",
+     "bw": "-",
+     "_ev": "doc",
+     "_src": [
+      "risk"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "also drops rows; not run here"
+    }
+   ],
+   "notes": [
+    "B/cyc column is L1 bytes / measured cycles.",
+    "All x1/x2/x4 bf16 tiles verified correct (verify-bf16-a_tile-x*)."
+   ],
+   "sources": {
+    "thr": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k throttle-bf16-a,throttle-bf16-b,throttle-fp8",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "size": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k size-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "model": {
+     "doc": "probes/model.py UNPACK.rate_bytes_per_cycle; UNPACR_Regular.md"
+    },
+    "risk": {
+     "doc": "ttrv_pack_unpack.md §4/§8 (via notes/UNPACK.md)"
+    }
+   }
+  },
+  {
+   "id": "unpack-dual",
+   "title": "Both unpackers interleaved (A+B pair)",
+   "lede": "UNPACR A then UNPACR B per pair, MOP, default throttle unless a setting is given. Compare with one unpacker in unpack-size.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "pair",
+     "label": "Per A+B pair",
+     "unit": "cyc"
+    },
+    {
+     "key": "single",
+     "label": "One unpacker",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "bf16 n=16",
+     "pair": 4.0,
+     "single": 2.0,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bf16 n=256 (face)",
+     "pair": 4.0,
+     "single": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "A and B overlap completely"
+    },
+    {
+     "case": "bf16 n=1024 (tile)",
+     "pair": 16.0,
+     "single": 16.02,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "A and B overlap completely"
+    },
+    {
+     "case": "fp8 n=256",
+     "pair": 4.0,
+     "single": 2.02,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "fp8 n=1024",
+     "pair": 16.0,
+     "single": 8.02,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "pair does not reach 8"
+    },
+    {
+     "case": "bfp8 n=256",
+     "pair": 4.0,
+     "single": 2.29,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bfp4 n=256",
+     "pair": 4.0,
+     "single": 2.21,
+     "_ev": "meas",
+     "_src": [
+      "dual"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bf16 tile, A x1 / B x1",
+     "pair": 128.0,
+     "single": 128.06,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bf16 tile, A x2 / B x2",
+     "pair": 64.06,
+     "single": 64.1,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bf16 tile, A x4 / B x4",
+     "pair": 16.02,
+     "single": 16.04,
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bf16 tile, A x1 / B x2 or x4",
+     "pair": "129.0 / 129.1",
+     "single": "-",
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "slower one + 1"
+    },
+    {
+     "case": "bf16 tile, A x2 / B x1 or x4",
+     "pair": "129.56 / 65.02",
+     "single": "-",
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "bf16 tile, A x4 / B x1 or x2",
+     "pair": "129.17 / 65.02",
+     "single": "-",
+     "_ev": "meas",
+     "_src": [
+      "thr"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "Interference rule: pair time = max(A, B, 4) at the default throttle; mixed settings cost the slower one + ~1."
+   ],
+   "sources": {
+    "dual": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k dual-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "thr": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k throttle-bf16-ab",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "unpack-placement",
+   "title": "L1 placement: bank conflicts and alignment",
+   "lede": "Pair with B's source at A + offset, and single A with base offset from a 64 KiB boundary. No offset produces a conflict period.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "range",
+     "label": "Offsets"
+    },
+    {
+     "key": "cyc",
+     "label": "Per op/pair",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "pair bf16 n=256",
+     "range": "0x0-0x10000 (13 offsets)",
+     "cyc": "4.0-4.21",
+     "_ev": "meas",
+     "_src": [
+      "place"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "max 4.21 at 0x100, others ≤ 4.02"
+    },
+    {
+     "case": "pair bf16 n=1024",
+     "range": "0x0-0x10000 (13 offsets)",
+     "cyc": "16.0-16.04",
+     "_ev": "meas",
+     "_src": [
+      "place"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "A bf16 n=256",
+     "range": "+0-512 B",
+     "cyc": "4.0-4.02",
+     "_ev": "meas",
+     "_src": [
+      "align"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "A bf16 n=1024",
+     "range": "+0-512 B",
+     "cyc": "16.02-16.04",
+     "_ev": "meas",
+     "_src": [
+      "align"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "A fp8 n=1024",
+     "range": "+0-64 B",
+     "cyc": 8.02,
+     "_ev": "meas",
+     "_src": [
+      "align"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "For planning, unpacker L1 placement and 16 B alignment are free."
+   ],
+   "sources": {
+    "place": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k place-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "align": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k align-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "unpack-band",
+   "title": "16x16 tile from a row-major band in L1 (stride W)",
+   "lede": "Tile = 16 rows x 16 datums at column 16 (0 for W < 48) of a band W datums wide; every datum checked bit-exact, cycles per 16x16 tile back to back on one bank. Tileize reads 32 datums per row (16/32-bit formats): band row i cols c..c+15 land in row 2i, c+16..c+31 in row 2i+1.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "L1 → dest"
+    },
+    {
+     "key": "method",
+     "label": "Method"
+    },
+    {
+     "key": "w",
+     "label": "W",
+     "unit": "datums"
+    },
+    {
+     "key": "ok",
+     "label": "Bit-exact"
+    },
+    {
+     "key": "cyc",
+     "label": "Per 16x16 tile",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "path": "bf16 → SrcA",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 7.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 4.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 7.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 4.26,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 9.04,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → SrcA (bf16)",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 8.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "face",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 7.96,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 16,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "rows",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 33.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 32,
+     "ok": "pass",
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 64,
+     "ok": "pass",
+     "cyc": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 256,
+     "ok": "pass",
+     "cyc": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst (fp32)",
+     "method": "tileize",
+     "w": 784,
+     "ok": "pass",
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "rows: 2 cyc per UNPACR + 1 for the SETADCXY Y reset (33), independent of W and format: issue-bound.",
+    "tileize per tile = per-UNPACR time / 2 (each UNPACR yields two 16-wide tiles, interleaved by row).",
+    "Tileize RowStride = Shift_amount (cfg REG2 bits 16-31) x 16 B; it is not applied outside Tileize_mode.",
+    "MVMUL needs 16 consecutive SrcA rows of one tile, so tileize output is not a MVMUL operand without a reshuffle.",
+    "methods are in the table's method column: face = contiguous face (1 UNPACR, 256 datums); rows = 16 UNPACRs × 16 datums, XDim = W, ADC Y +1; tileize = Tileize_mode, 1 UNPACR, 16 rows × 32 datums"
+   ],
+   "sources": {
+    "layout": {
+     "probe": [
+      "probes/k_layout.c"
+     ],
+     "driver": "probes/layout.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-layout-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06",
+     "cases": "-k verify- / -k time-"
+    }
+   }
+  },
+  {
+   "id": "unpack-tileize-stride",
+   "title": "Tileize: time vs row stride",
+   "lede": "One Tileize UNPACR of 16 rows x 32 datums (two 16x16 tiles), column 0, back to back; cycles per 16x16 tile.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "L1 → dest"
+    },
+    {
+     "key": "w",
+     "label": "W",
+     "unit": "datums"
+    },
+    {
+     "key": "stride",
+     "label": "Row stride",
+     "unit": "B"
+    },
+    {
+     "key": "cyc",
+     "label": "Per 16x16 tile",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "path": "bf16 → SrcA",
+     "w": 32,
+     "stride": 64,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 48,
+     "stride": 96,
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 64,
+     "stride": 128,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 96,
+     "stride": 192,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 128,
+     "stride": 256,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 160,
+     "stride": 320,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 192,
+     "stride": 384,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 224,
+     "stride": 448,
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 256,
+     "stride": 512,
+     "cyc": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 288,
+     "stride": 576,
+     "cyc": 3.98,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 320,
+     "stride": 640,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 384,
+     "stride": 768,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 448,
+     "stride": 896,
+     "cyc": 3.99,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 512,
+     "stride": 1024,
+     "cyc": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 640,
+     "stride": 1280,
+     "cyc": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 768,
+     "stride": 1536,
+     "cyc": 8.07,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 784,
+     "stride": 1568,
+     "cyc": 4.49,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 1024,
+     "stride": 2048,
+     "cyc": 8.08,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "w": 2048,
+     "stride": 4096,
+     "cyc": 8.07,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 32,
+     "stride": 128,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 48,
+     "stride": 192,
+     "cyc": 8.0,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 64,
+     "stride": 256,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 96,
+     "stride": 384,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 128,
+     "stride": 512,
+     "cyc": 8.1,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 160,
+     "stride": 640,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 192,
+     "stride": 768,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 224,
+     "stride": 896,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 256,
+     "stride": 1024,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 288,
+     "stride": 1152,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 320,
+     "stride": 1280,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 384,
+     "stride": 1536,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 448,
+     "stride": 1792,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 512,
+     "stride": 2048,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 640,
+     "stride": 2560,
+     "cyc": 8.1,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 768,
+     "stride": 3072,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 784,
+     "stride": 3136,
+     "cyc": 8.01,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 1024,
+     "stride": 4096,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "w": 2048,
+     "stride": 8192,
+     "cyc": 8.09,
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "bf16: 4.0 (= a contiguous face) except row strides that are multiples of 512 B (8.1); 1568 B gives 4.49.",
+    "fp32 → Dst: 8.0-8.1 at every stride, the same as a contiguous fp32 face to Dst (7.96)."
+   ],
+   "sources": {
+    "layout": {
+     "probe": [
+      "probes/k_layout.c"
+     ],
+     "driver": "probes/layout.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-layout-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06",
+     "cases": "-k tstride-"
+    }
+   }
+  },
+  {
+   "id": "unpack-partial",
+   "title": "Partial-row tiles: r x 16 datums",
+   "lede": "One UNPACR of 16r contiguous datums (row 0 on) into a tile that already holds a sentinel; pass = rows < r hold the data and rows >= r still hold the sentinel, bit-exact.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "L1 → dest"
+    },
+    {
+     "key": "r",
+     "label": "Rows r"
+    },
+    {
+     "key": "ok",
+     "label": "Rows < r exact, rows >= r untouched"
+    }
+   ],
+   "rows": [
+    {
+     "path": "bf16 → SrcA",
+     "r": 1,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 2,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 4,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 8,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcA",
+     "r": 16,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 1,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 2,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 4,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 8,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "bf16 → SrcB",
+     "r": 16,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 1,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 2,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 4,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 8,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "fp32 → Dst",
+     "r": 16,
+     "ok": "pass",
+     "_ev": "meas",
+     "_src": [
+      "layout"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "The unpacker does not zero rows >= r: they keep whatever the bank / Dst held (stale data after a bank flip).",
+    "Cost per UNPACR vs datums: see unpack-size (n = 16..128 bf16 → 2 cyc)."
+   ],
+   "sources": {
+    "layout": {
+     "probe": [
+      "probes/k_layout.c"
+     ],
+     "driver": "probes/layout.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-layout-card1.jsonl.gz"
+     ],
+     "card": 1,
+     "date": "2026-12-06",
+     "cases": "-k part-"
+    }
+   }
+  },
+  {
+   "id": "unpack-extra-ops",
+   "title": "Cost of ops llama emits between UNPACRs",
+   "lede": "Pushed [op] + UNPACR per iteration on unpacker A, slope per iteration. Delta is against the bare pushed loop (10 cyc).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Extra op"
+    },
+    {
+     "key": "n16",
+     "label": "n=16",
+     "unit": "cyc"
+    },
+    {
+     "key": "n256",
+     "label": "n=256",
+     "unit": "cyc"
+    },
+    {
+     "key": "d",
+     "label": "Delta n16 / n256",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "none",
+     "n16": 10.0,
+     "n256": 10.0,
+     "d": "+0 / +0",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "SETADCZW",
+     "n16": 9.0,
+     "n256": 9.0,
+     "d": "-1 / -1",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "SETADCZW",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "SETADCXX + SETADCZW",
+     "n16": 11.0,
+     "n256": 11.0,
+     "d": "+1 / +1",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "SETADCXX",
+      "SETADCZW",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "4 x RMWCIB",
+     "n16": 12.0,
+     "n256": 12.0,
+     "d": "+2 / +2",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "RMWCIB",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "STALLWAIT(UNPACK, TRISC_CFG|SRC*_CLR) before",
+     "n16": 13.0,
+     "n256": 13.0,
+     "d": "+3 / +3",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "STALLWAIT",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "STALLWAIT(SYNC, UNPACK0) after",
+     "n16": 11.0,
+     "n256": 13.0,
+     "d": "+1 / +3",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "STALLWAIT",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "RISC base sw + lw",
+     "n16": 17.0,
+     "n256": 17.0,
+     "d": "+7 / +7",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "UNPACK_SYNC credit round trip",
+     "n16": 35.0,
+     "n256": 41.0,
+     "d": "+25 / +31",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "SEMGET",
+      "SEMPOST",
+      "SEMWAIT",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "WRCFG",
+     "n16": 9.0,
+     "n256": 9.0,
+     "d": "-1 / -1",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "WRCFG",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "SETC16 41",
+     "n16": 11.0,
+     "n256": 11.0,
+     "d": "+1 / +1",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "SETC16",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "UNPACR_NOP wake (mode 2)",
+     "n16": 12.0,
+     "n256": 12.0,
+     "d": "+2 / +2",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "UNPACR_NOP",
+      "UNPACR"
+     ]
+    },
+    {
+     "op": "B: none / 4 x RMWCIB / credit",
+     "n16": "-",
+     "n256": "10 / 12 / 41",
+     "d": "0 / +2 / +31",
+     "_ev": "meas",
+     "_src": [
+      "extra"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB"
+     ]
+    }
+   ],
+   "notes": [
+    "The credit round trip (+25-31) is the dominant per-move fixed cost."
+   ],
+   "sources": {
+    "extra": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k extra-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "unpack-move",
+   "title": "ttrv unpack.move per tile (full lowering)",
+   "lede": "Credit poll, RMWCIB, base sw/lw, SETADC*, STALLWAITs, UNPACR(s), SEMGET per block, slope over 2/6/14 tiles. With dvalid and T1 consuming (release, MOVA2D, ELWMUL, MVMUL) every number is identical.",
+   "columns": [
+    {
+     "key": "pat",
+     "label": "Pattern"
+    },
+    {
+     "key": "fmt",
+     "label": "Format"
+    },
+    {
+     "key": "cyc",
+     "label": "Per tile",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "pat": "pair_face",
+     "fmt": "bf16",
+     "cyc": 563,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ],
+     "_note": "4 faces x (A + B), dvalid each"
+    },
+    {
+     "pat": "pair_face",
+     "fmt": "fp8 e4m3",
+     "cyc": 539,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    },
+    {
+     "pat": "a_face",
+     "fmt": "bf16",
+     "cyc": 263,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ],
+     "_note": "4 x A face"
+    },
+    {
+     "pat": "a_tile",
+     "fmt": "bf16",
+     "cyc": 73,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    },
+    {
+     "pat": "a_tile",
+     "fmt": "fp32 → SrcA",
+     "cyc": 91,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    },
+    {
+     "pat": "a_tile",
+     "fmt": "bfp8",
+     "cyc": 82,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ],
+     "_note": "4 UNPACR"
+    },
+    {
+     "pat": "a_tile",
+     "fmt": "bfp4",
+     "cyc": 82,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ],
+     "_note": "4 UNPACR"
+    },
+    {
+     "pat": "ba_tile",
+     "fmt": "bf16",
+     "cyc": 163,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ],
+     "_note": "B then A"
+    },
+    {
+     "pat": "ba_tile",
+     "fmt": "bf16, A transposed",
+     "cyc": 163,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    },
+    {
+     "pat": "b_tile",
+     "fmt": "bf16",
+     "cyc": 87,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    },
+    {
+     "pat": "b_tile",
+     "fmt": "bfp8",
+     "cyc": 94,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    },
+    {
+     "pat": "b_tile",
+     "fmt": "bfp4",
+     "cyc": 94,
+     "_ev": "meas",
+     "_src": [
+      "move",
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "RMWCIB",
+      "SETADCXX",
+      "SETADCZW",
+      "STALLWAIT",
+      "SEMGET"
+     ]
+    }
+   ],
+   "notes": [
+    "The move is RISC/credit bound: raw tile UNPACR is 16 cyc but a_tile costs 73.",
+    "Face-granular moves (pair_face, a_face) pay the fixed cost 4-8 times per tile."
+   ],
+   "sources": {
+    "move": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k move-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "pipe": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k pipe-move-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "unpack-math-pipe",
+   "title": "Raw UNPACR with dvalid → math consumer",
+   "lede": "MOP UNPACR with SetDatValid on T0, T1 consumes each bank as fast as possible. Cycles per unpack (pair or single).",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Unpack"
+    },
+    {
+     "key": "math",
+     "label": "T1 per bank"
+    },
+    {
+     "key": "cyc",
+     "label": "Per unpack",
+     "unit": "cyc"
+    },
+    {
+     "key": "nodv",
+     "label": "Without dvalid",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "A+B bf16 n=256",
+     "math": "release only",
+     "cyc": 7.58,
+     "nodv": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "slopes 6.75, 8.0"
+    },
+    {
+     "case": "A bf16 n=256",
+     "math": "release only",
+     "cyc": 7.62,
+     "nodv": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "slopes 6.88, 8.0"
+    },
+    {
+     "case": "A bf16 n=1024",
+     "math": "release only",
+     "cyc": 16.04,
+     "nodv": 16.02,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "case": "A+B bf16 n=256",
+     "math": "ELWMUL x2",
+     "cyc": 12.0,
+     "nodv": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "ELWMUL"
+     ]
+    },
+    {
+     "case": "A+B fp8 n=256",
+     "math": "ELWMUL x2",
+     "cyc": 12.0,
+     "nodv": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "ELWMUL"
+     ]
+    },
+    {
+     "case": "A bf16 n=256",
+     "math": "MOVA2D copy",
+     "cyc": 28.0,
+     "nodv": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MOVA2D"
+     ]
+    },
+    {
+     "case": "A+B bf16 n=256",
+     "math": "MVMUL x16",
+     "cyc": 33.15,
+     "nodv": 4.0,
+     "_ev": "meas",
+     "_src": [
+      "pipe"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL"
+     ],
+     "_note": "slopes 35.4, 32.0"
+    }
+   ],
+   "notes": [
+    "Face-sized unpacks with dvalid cannot go below ~8 cyc: the dvalid/release round trip, not L1, limits them.",
+    "Tile-sized unpacks hide the handoff entirely."
+   ],
+   "sources": {
+    "pipe": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h",
+      "probes/k_unpack_math.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k pipe-raw-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "rowmajor-pipe",
+   "title": "Steady state unpack (T0) -> MVMUL (T1): pre-tiled vs row-major",
+   "lede": "C(16x16) += A_t (16x16 of 16xK, rows K apart) @ B_t; A -> SrcB, B -> SrcA, SetDatValid per tile, T1 consumes; cycles per tile pair = slope over 16 -> 160 pairs, range over K = 64, 256, 576, 784. T1: release = STALLWAIT + SETRWC clear; mv1 = + 2 MVMUL into one C tile; mv4 = rotating 4 C tiles.",
+   "columns": [
+    {
+     "key": "mode",
+     "label": "T0 feed"
+    },
+    {
+     "key": "fmt",
+     "label": "L1 -> Src"
+    },
+    {
+     "key": "rel",
+     "label": "release",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "mv1",
+     "label": "2 MVMUL, 1 C tile",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "mv4",
+     "label": "2 MVMUL, 4 C tiles",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "bad",
+     "label": "Dst mismatches (all K)"
+    }
+   ],
+   "rows": [
+    {
+     "mode": "pre-tiled A and B, one MOP per sample (no per-tile RISC work)",
+     "fmt": "bf16",
+     "rel": "4.00-4.04",
+     "mv1": "5.96-6.08",
+     "mv4": "5.04-5.08",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "pre-tiled A and B, one MOP per sample (no per-tile RISC work)",
+     "fmt": "fp32 -> TF32",
+     "rel": "8.00-8.08",
+     "mv1": "7.96-8.08",
+     "mv4": "8.00-8.04",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "tinygrad _unpack words per tile (SETDMAREG x2, STALLWAIT, WRCFG, NOP x2, SETADCXX/ZW, STALLWAIT, UNPACR), constant part replayed",
+     "fmt": "bf16",
+     "rel": "32.00-32.05",
+     "mv1": "32.00",
+     "mv4": "32.00-32.05",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "tinygrad _unpack words per tile (SETDMAREG x2, STALLWAIT, WRCFG, NOP x2, SETADCXX/ZW, STALLWAIT, UNPACR), constant part replayed",
+     "fmt": "fp32 -> TF32",
+     "rel": "32.04-32.09",
+     "mv1": "32.00",
+     "mv4": "32.00-32.09",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "the same 20 words per pair, all pushed by the RISC",
+     "fmt": "bf16",
+     "rel": "67.33",
+     "mv1": "67.33",
+     "mv4": "67.33",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "the same 20 words per pair, all pushed by the RISC",
+     "fmt": "fp32 -> TF32",
+     "rel": "67.33",
+     "mv1": "67.33",
+     "mv4": "67.33",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A row-major (16 row UNPACRs per tile, one MOP per tile), B pre-tiled",
+     "fmt": "bf16",
+     "rel": "37.03-37.26",
+     "mv1": "37.03-37.26",
+     "mv4": "37.03-37.26",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A row-major (16 row UNPACRs per tile, one MOP per tile), B pre-tiled",
+     "fmt": "fp32 -> TF32",
+     "rel": "37.03-37.26",
+     "mv1": "37.03-37.26",
+     "mv4": "37.03-37.26",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A and B row-major (B rows via REPLAY), MOP + REPLAY per pair",
+     "fmt": "bf16",
+     "rel": "70.06-70.50",
+     "mv1": "70.06-70.50",
+     "mv4": "70.06-70.50",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    },
+    {
+     "mode": "A and B row-major (B rows via REPLAY), MOP + REPLAY per pair",
+     "fmt": "fp32 -> TF32",
+     "rel": "70.06-70.50",
+     "mv1": "70.06-70.50",
+     "mv4": "70.06-70.50",
+     "bad": 0,
+     "_ev": "meas",
+     "_src": [
+      "rmaj"
+     ],
+     "_instr": [
+      "UNPACR",
+      "MVMUL",
+      "MOP",
+      "REPLAY"
+     ]
+    }
+   ],
+   "notes": [
+    "Every MVMUL case is checked bit-exactly against numpy over all samples (integers in [-3, 3]).",
+    "Row-major cost is per tile and K-independent: 16 row UNPACRs at ~2 cycles each, as unpack-band measured on card 1 (33 cyc/tile).",
+    "The T0 per-tile words are register-held pushes (1-2 per pair, 6 for riscrep); a word list re-read from L1 per tile cost ~38 cyc/event in an earlier version of the kernel."
+   ],
+   "sources": {
+    "rmaj": {
+     "probe": [
+      "probes/k_rmaj.c"
+     ],
+     "driver": "probes/rmaj.py",
+     "results": [
+      "results/unpack-pack/2026-12-06-rmaj-card0.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-12-06"
+    }
+   }
+  },
+  {
+   "id": "unpack-dvalid",
+   "title": "Startup: UNPACR issue → src-valid seen by math",
+   "lede": "unpack_done = UNPACR issue to T0 drain return; math_seen = UNPACR issue to T1 STALLWAIT(SRC*_VLD) passing (includes T1's drain).",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "done",
+     "label": "unpack_done",
+     "unit": "cyc"
+    },
+    {
+     "key": "seen",
+     "label": "math_seen",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "bf16 n=16, A or B",
+     "done": 27,
+     "seen": 34,
+     "_ev": "meas",
+     "_src": [
+      "lat"
+     ],
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ]
+    },
+    {
+     "case": "bf16 n=256, A or B",
+     "done": 30,
+     "seen": 37,
+     "_ev": "meas",
+     "_src": [
+      "lat"
+     ],
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ]
+    },
+    {
+     "case": "bf16 n=1024, A or B",
+     "done": 42,
+     "seen": 49,
+     "_ev": "meas",
+     "_src": [
+      "lat"
+     ],
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ]
+    },
+    {
+     "case": "fp8 n=1024, A",
+     "done": 34,
+     "seen": 41,
+     "_ev": "meas",
+     "_src": [
+      "lat"
+     ],
+     "_instr": [
+      "UNPACR",
+      "STALLWAIT"
+     ]
+    },
+    {
+     "case": "fit",
+     "done": "~26 + max(2, B/128)",
+     "seen": "done + 7",
+     "_ev": "derived",
+     "_src": [
+      "lat"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "from the four rows above"
+    },
+    {
+     "case": "both A banks full, n=256: T1 release → 3rd UNPACR done",
+     "done": "-",
+     "seen": 19,
+     "_ev": "meas",
+     "_src": [
+      "full"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "same at delay 200, 1000, 5000"
+    },
+    {
+     "case": "both A banks full, n=1024: T1 release → 3rd UNPACR done",
+     "done": "-",
+     "seen": 31,
+     "_ev": "meas",
+     "_src": [
+      "full"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "delay 1000"
+    }
+   ],
+   "notes": [
+    "Stall of the 3rd UNPACR = delay + 60-70 cyc (263 at d=200, 1064 at d=1000, 5060 at d=5000, 1070 for n=1024)."
+   ],
+   "sources": {
+    "lat": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h",
+      "probes/k_unpack_math.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff-lat-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "full": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h",
+      "probes/k_unpack_math.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff-full-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "unpack-contention",
+   "title": "Unpacker ← NoC and packer contention",
+   "lede": "Raw workloads and the ttrv pair_face move while a companion loads this tile's L1 (k_unpack_noc.c on BRISC/NCRISC or a second tile, k_unpack_pack.c on T2).",
+   "columns": [
+    {
+     "key": "load",
+     "label": "Companion"
+    },
+    {
+     "key": "a",
+     "label": "A bf16 tile",
+     "unit": "cyc"
+    },
+    {
+     "key": "ab",
+     "label": "A+B bf16 face pair",
+     "unit": "cyc"
+    },
+    {
+     "key": "f8",
+     "label": "A fp8 tile",
+     "unit": "cyc"
+    },
+    {
+     "key": "mv",
+     "label": "move pair_face bf16",
+     "unit": "cyc/tile"
+    }
+   ],
+   "rows": [
+    {
+     "a": 16.04,
+     "ab": 4.0,
+     "f8": 8.02,
+     "mv": 563.0,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "none"
+    },
+    {
+     "a": 29.79,
+     "ab": 5.33,
+     "f8": 14.33,
+     "mv": 568.17,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "BRISC self-loop NoC writes 8 KiB"
+    },
+    {
+     "a": 28.19,
+     "ab": 6.67,
+     "f8": 15.23,
+     "mv": 579.0,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "self-loop on both NoCs"
+    },
+    {
+     "a": 30.46,
+     "ab": 7.73,
+     "f8": 15.29,
+     "mv": 563.0,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "incoming writes from (2,2) 8 KiB"
+    },
+    {
+     "a": 29.17,
+     "ab": 6.9,
+     "f8": 14.56,
+     "mv": 563.0,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "outgoing reads by (2,2) 8 KiB"
+    },
+    {
+     "a": 16.62,
+     "ab": 4.15,
+     "f8": 8.29,
+     "mv": 563.5,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "packer loop on T2"
+    },
+    {
+     "a": 24.0,
+     "ab": 5.56,
+     "f8": 12.15,
+     "mv": 573.58,
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "load": "packer + self-loop"
+    },
+    {
+     "load": "self-loop 512 B",
+     "a": 18.75,
+     "ab": "-",
+     "f8": "-",
+     "mv": "-",
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "load": "self-loop 2 KiB",
+     "a": 27.56,
+     "ab": "-",
+     "f8": "-",
+     "mv": "-",
+     "_ev": "meas",
+     "_src": [
+      "cont"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "NoC traffic into/out of the same L1 nearly halves raw unpack rate (128 → ~70 B/cyc); the packer alone costs ≤ 4%.",
+    "The ttrv move barely changes (≤ +3%) because it is RISC-bound.",
+    "Remote-traffic cases vary run to run: l0-quiet rerun gave A bf16 28.7 (wr_in) / 33.8 (rd_out).",
+    "Every companion covered the timed window (generator/packer_stopped_early = 0)."
+   ],
+   "sources": {
+    "cont": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h",
+      "probes/k_unpack_noc.c",
+      "probes/k_unpack_pack.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k contention-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "pack-format",
+   "title": "PACR: whole tile by format",
+   "lede": "One 32x32 tile, ReadIntfSel 0 (4 rows/PACR), back to back, SETADC W per tile. MOP = 4 faces x 4 PACRs (llama); inline = 16 pushed PACRs (ttrv); adv = each tile to its own L1 address via ADC.",
+   "columns": [
+    {
+     "key": "fmt",
+     "label": "Dst → L1"
+    },
+    {
+     "key": "mop",
+     "label": "MOP",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "inl",
+     "label": "Inline",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "adv",
+     "label": "MOP + ADC advance",
+     "unit": "cyc/tile"
+    }
+   ],
+   "rows": [
+    {
+     "fmt": "f32 Dst → fp32",
+     "mop": 34.0,
+     "inl": 78.29,
+     "adv": 34.29,
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "4096 B out"
+    },
+    {
+     "fmt": "f32 Dst → bf16",
+     "mop": 34.0,
+     "inl": 78.29,
+     "adv": 34.29,
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "fmt": "bf16 16-bit Dst → bf16",
+     "mop": 19.29,
+     "inl": 78.29,
+     "adv": 20.71,
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "steps 24, 19.5, 18"
+    },
+    {
+     "fmt": "f16 → e4m3 (32-bit Dst)",
+     "mop": 19.29,
+     "inl": 78.29,
+     "adv": 20.71,
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "bare MOP 18.0"
+    },
+    {
+     "fmt": "f32 → bfp8",
+     "mop": 35.0,
+     "inl": 78.29,
+     "adv": 35.14,
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "fmt": "f32 → bfp4",
+     "mop": 35.0,
+     "inl": 78.29,
+     "adv": 35.14,
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "fmt": "rule",
+     "mop": "~2.1 / PACR (32-bit Dst), ~1.1 (16-bit / e4m3)",
+     "inl": "-",
+     "adv": "-",
+     "_ev": "derived",
+     "_src": [
+      "fmt"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "16 PACRs per tile; ≈ 120 B/cyc of 32-bit Dst read"
+    },
+    {
+     "fmt": "f32 → bf16 (old estimate)",
+     "mop": 18,
+     "inl": 18,
+     "adv": "-",
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "contradicted: measured 34"
+    }
+   ],
+   "notes": [
+    "Rate follows Dst read width, not output bytes: f32→bf16 equals f32→f32.",
+    "Inline is RISC-push bound (per_unit_issue 78.9); without SETADC W it is 67.57.",
+    "Intercept (fixed) 35-57 cyc. All 18 cases verify ok."
+   ],
+   "sources": {
+    "fmt": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k fmt-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "old": {
+     "doc": "ttrv_pack_unpack.md §12 via notes/PACK.md hypotheses"
+    }
+   }
+  },
+  {
+   "id": "pack-shape",
+   "title": "PACR: rows per unit and rows per PACR",
+   "lede": "Inline PACRs, rows per unit x k rows per PACR (ReadIntfSel 1/3/15/0 → k 1/2/4). Values are identical for f32→f32, f32→bf16, bf16-d16→bf16, f16→e4m3, and (r16, r64) f32→bfp8/bfp4.",
+   "columns": [
+    {
+     "key": "rows",
+     "label": "Rows/unit"
+    },
+    {
+     "key": "k",
+     "label": "Rows/PACR"
+    },
+    {
+     "key": "np",
+     "label": "PACRs/unit"
+    },
+    {
+     "key": "cyc",
+     "label": "Per unit",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "rows": 4,
+     "k": 1,
+     "np": 4,
+     "cyc": 31.07,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 4,
+     "k": 2,
+     "np": 2,
+     "cyc": 13.07,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 4,
+     "k": 4,
+     "np": 1,
+     "cyc": 8.07,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 16,
+     "k": 1,
+     "np": 16,
+     "cyc": 67.57,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 16,
+     "k": 2,
+     "np": 8,
+     "cyc": 43.57,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 16,
+     "k": 4,
+     "np": 4,
+     "cyc": 31.57,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 64,
+     "k": 1,
+     "np": 64,
+     "cyc": 211.57,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 64,
+     "k": 2,
+     "np": 32,
+     "cyc": 115.57,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": 64,
+     "k": 4,
+     "np": 16,
+     "cyc": 67.57,
+     "_ev": "meas",
+     "_src": [
+      "shape"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "rows": "1 row of 1 or 16 datums",
+     "k": "Last each",
+     "np": 1,
+     "cyc": "3.86 / 2.77",
+     "_ev": "meas",
+     "_src": [
+      "tiny"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "f32 Dst / 16-bit Dst"
+    },
+    {
+     "rows": "1 row of 1 or 16 datums",
+     "k": "Last once",
+     "np": 1,
+     "cyc": "1.66 / 1.61",
+     "_ev": "meas",
+     "_src": [
+      "tiny"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "RISC push rate 1.6"
+    },
+    {
+     "rows": "-",
+     "k": "-",
+     "np": 1,
+     "cyc": "≥ 1 (admission)",
+     "_ev": "doc",
+     "_src": [
+      "it"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "≤ 1 command start per cycle; admission is not completion"
+    }
+   ],
+   "notes": [
+    "per_unit_issue ≈ per_unit in every shape case: these rows measure the RISC push of inline PACRs, the packer limit is lower (tile MOP 34).",
+    "x1 and x16 datum rows give identical times; Last on every PACR costs ~2.2 (f32) / ~1.2 (16-bit) extra."
+   ],
+   "sources": {
+    "shape": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k shape-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "tiny": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k tiny-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "it": {
+     "doc": "legacy/timing/instruction-timing.json PACR entry (deleted); Packers/README.md"
+    }
+   }
+  },
+  {
+   "id": "pack-l1acc",
+   "title": "Pack with L1 accumulate (Pack_L1_Acc)",
+   "lede": "L1 += packed tile, Disable_pack_zero_flags set, repeated into the same L1 tile. Overwrite reference is the bare pack.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "acc",
+     "label": "L1 acc",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "ow",
+     "label": "Overwrite",
+     "unit": "cyc/tile"
+    }
+   ],
+   "rows": [
+    {
+     "case": "f32 → fp32, MOP",
+     "acc": 34.0,
+     "ow": 34.0,
+     "_ev": "meas",
+     "_src": [
+      "acc",
+      "ow"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, MOP",
+     "acc": 34.0,
+     "ow": 34.0,
+     "_ev": "meas",
+     "_src": [
+      "acc",
+      "ow"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → fp32, inline",
+     "acc": 67.57,
+     "ow": 67.57,
+     "_ev": "meas",
+     "_src": [
+      "acc",
+      "ow"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "RISC-bound"
+    },
+    {
+     "case": "f32 → bf16, inline",
+     "acc": 67.57,
+     "ow": 67.57,
+     "_ev": "meas",
+     "_src": [
+      "acc",
+      "ow"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "RISC-bound"
+    },
+    {
+     "case": "f32 → fp32, MOP + own-NIU NoC writes near",
+     "acc": 48.29,
+     "ow": 41.29,
+     "_ev": "meas",
+     "_src": [
+      "acc",
+      "cont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, MOP + own-NIU NoC writes near",
+     "acc": 35.86,
+     "ow": 35.71,
+     "_ev": "meas",
+     "_src": [
+      "acc",
+      "cont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "bf16 accumulate rounding",
+     "acc": "RNE each step",
+     "ow": "-",
+     "_ev": "meas",
+     "_src": [
+      "acc"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "verified bit-exact vs step-by-step RNE model"
+    },
+    {
+     "case": "non-atomic accumulate (WH L1.md)",
+     "acc": "2 cyc / 16 B",
+     "ow": "-",
+     "_ev": "doc",
+     "_src": [
+      "acc_doc"
+     ],
+     "_instr": [
+      "PACR"
+     ],
+     "_note": "contradicted: accumulate is free"
+    }
+   ],
+   "notes": [
+    "L1 accumulate costs nothing alone; under NoC writes to nearby L1 an fp32 accumulate pays +7 over overwrite.",
+    "Older c-/l0- firmware runs gave 36.0 for f32 → fp32 MOP accumulate."
+   ],
+   "sources": {
+    "acc": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h",
+      "probes/k_pack_noc.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k l1acc-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ow": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k overhead-f32-bf16-bare,overhead-f32-f32-bare-mop",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "cont": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h",
+      "probes/k_pack_noc.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k contend-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "acc_doc": {
+     "doc": "tt-isa-documentation WormholeB0/TensixTile/L1.md"
+    }
+   }
+  },
+  {
+   "id": "pack-visibility",
+   "title": "Pack → L1 visible to RISC and NoC",
+   "lede": "t0 = before issuing the tile's PACRs. seen = RISC load sees the last 16 B; idle = packer idle + drained; NoC = outgoing 16 B reads fired every ~38 cyc by BRISC.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "seen",
+     "label": "RISC sees",
+     "unit": "cyc"
+    },
+    {
+     "key": "idle",
+     "label": "Packer idle",
+     "unit": "cyc"
+    },
+    {
+     "key": "noc",
+     "label": "NoC read fired: last old / first new",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "f32 → bf16, tile, poll",
+     "seen": 120,
+     "idle": 131,
+     "noc": "-",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, tile, drain first",
+     "seen": 121,
+     "idle": 106,
+     "noc": "-",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, tile, NoC reader",
+     "seen": 120,
+     "idle": "131-135",
+     "noc": "75 / 113 (65 / 103)",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, 4 rows, poll",
+     "seen": 116,
+     "idle": 127,
+     "noc": "-",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, 4 rows, drain first",
+     "seen": 104,
+     "idle": 89,
+     "noc": "-",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → bf16, 4 rows, NoC reader",
+     "seen": 118,
+     "idle": 129,
+     "noc": "37 / 75",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → fp32, tile, poll / drain first",
+     "seen": "120 / 119",
+     "idle": "131 / 104",
+     "noc": "-",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f32 → fp32, tile, NoC reader",
+     "seen": 120,
+     "idle": "131-137",
+     "noc": "75 / 113",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f16 → e4m3, tile, poll / drain first",
+     "seen": "104 / 104",
+     "idle": "115 / 89",
+     "noc": "-",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "f16 → e4m3, tile, NoC reader",
+     "seen": 104,
+     "idle": 115,
+     "noc": "37 / 75",
+     "_ev": "meas",
+     "_src": [
+      "vis"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    }
+   ],
+   "notes": [
+    "Data is visible to both the RISC and outgoing NoC reads at about the packer-idle time; no extra flush is needed after STALLWAIT(PACK).",
+    "Steady-state medians shown; the first (warmup) sample is 10-50 cyc slower.",
+    "NoC bounds are coarse (one read per ~38 cyc); parenthesised values are a minority of samples."
+   ],
+   "sources": {
+    "vis": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h",
+      "probes/k_pack_noc.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k vis-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "pack-math-handoff",
+   "title": "Math → pack handoff and pipeline",
+   "lede": "TRISC1 posts MATH_PACK after delay d per tile; TRISC2 runs the full llama per-tile pack (f32 → bf16). Latency = SEMPOST to pack drained; period = steady time between packed tiles.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "max",
+     "label": "MATH_PACK max"
+    },
+    {
+     "key": "cyc",
+     "label": "Latency / period",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "latency, Tensix SEMWAIT (llama)",
+     "max": 1,
+     "cyc": 82,
+     "_ev": "meas",
+     "_src": [
+      "hl"
+     ],
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT",
+      "PACR"
+     ]
+    },
+    {
+     "case": "latency, RISC poll of the semaphore",
+     "max": 1,
+     "cyc": 127,
+     "_ev": "meas",
+     "_src": [
+      "hl"
+     ],
+     "_instr": [
+      "SEMPOST",
+      "PACR"
+     ]
+    },
+    {
+     "case": "period, self-posted (no math)",
+     "max": 1,
+     "cyc": 130,
+     "_ev": "meas",
+     "_src": [
+      "hl"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "case": "period d=0",
+     "max": 1,
+     "cyc": 192,
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ],
+     "_instr": [
+      "SEMPOST",
+      "SEMWAIT",
+      "PACR"
+     ],
+     "_note": "188-193"
+    },
+    {
+     "case": "period d=100 / 200 / 400",
+     "max": 1,
+     "cyc": "245 / 344 / 542",
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ]
+    },
+    {
+     "case": "period d=800 / 1600",
+     "max": 1,
+     "cyc": "947 / 1748",
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ]
+    },
+    {
+     "case": "period d=200, RISC poll",
+     "max": 1,
+     "cyc": 414,
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ],
+     "_note": "407-418"
+    },
+    {
+     "case": "period d=0 / 100",
+     "max": 2,
+     "cyc": "192 / 192",
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ]
+    },
+    {
+     "case": "period d=200 / 400",
+     "max": 2,
+     "cyc": "247 / 445",
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ]
+    },
+    {
+     "case": "period d=800 / 1600",
+     "max": 2,
+     "cyc": "841 / 1642",
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ]
+    },
+    {
+     "case": "period d=200, RISC poll",
+     "max": 2,
+     "cyc": 242,
+     "_ev": "meas",
+     "_src": [
+      "hp"
+     ],
+     "_note": "234-260, alternating"
+    },
+    {
+     "case": "model",
+     "max": "1 / 2",
+     "cyc": "max(192, d + ~145) / max(192, d + ~42)",
+     "_ev": "derived",
+     "_src": [
+      "hp"
+     ],
+     "_note": "fit to the rows above"
+    }
+   ],
+   "notes": [
+    "Double buffering (max 2) hides ~100 cyc of handoff per tile; with max 1 math and pack serialise."
+   ],
+   "sources": {
+    "hl": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff-lat-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hp": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h",
+      "probes/k_pack_math.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k handoff-pipe-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "pack-contention",
+   "title": "Packer → L1 under NoC and unpacker traffic",
+   "lede": "MOP tile pack with ADC address advance while BRISC (k_pack_noc.c, 4 KiB commands) or TRISC0 (k_pack_unp.c) loads the same L1.",
+   "columns": [
+    {
+     "key": "load",
+     "label": "Companion"
+    },
+    {
+     "key": "bf",
+     "label": "f32 → bf16",
+     "unit": "cyc/tile"
+    },
+    {
+     "key": "f32",
+     "label": "f32 → fp32",
+     "unit": "cyc/tile"
+    }
+   ],
+   "rows": [
+    {
+     "load": "none",
+     "bf": 34.29,
+     "f32": 34.43,
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "own-NIU NoC writes, near output",
+     "bf": 35.71,
+     "f32": 41.29,
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "own-NIU NoC writes, far",
+     "bf": 36.43,
+     "f32": "-",
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "own-NIU NoC reads, near / far",
+     "bf": "34.57 / 34.57",
+     "f32": "-",
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "remote writes from (2,2), near",
+     "bf": 35.57,
+     "f32": 34.29,
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "remote writes from (2,2), far",
+     "bf": 36.71,
+     "f32": "-",
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "unpacker 0 reading L1, near / far",
+     "bf": "34.29 / 34.29",
+     "f32": 35.0,
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "unpacker + own NoC writes, near",
+     "bf": 41.0,
+     "f32": "-",
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "load": "full llama tile + own NoC writes near",
+     "bf": "184.43 (181)",
+     "f32": "184.29 (179)",
+     "_ev": "meas",
+     "_src": [
+      "pcont"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    }
+   ],
+   "notes": [
+    "Near vs far (96 KiB ranges) makes no consistent difference: no evidence of coarse L1 banking.",
+    "Packer cost of contention is ≤ +7 cyc/tile (≤ 20%); fp32 output suffers most.",
+    "Remote cases vary run to run: l0-quiet rerun gave f32 → fp32 remote near 40.0."
+   ],
+   "sources": {
+    "pcont": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h",
+      "probes/k_pack_noc.c",
+      "probes/k_pack_unp.c"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k contend-",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "format-conversion",
+   "title": "Data format conversion facts",
+   "lede": "Correctness facts for the format paths; meas rows are bit-exact verify cases, doc rows come from the older card-0 blackhole-py tests.",
+   "columns": [
+    {
+     "key": "path",
+     "label": "Path"
+    },
+    {
+     "key": "fact",
+     "label": "Behaviour"
+    }
+   ],
+   "rows": [
+    {
+     "path": "UNPACR fp8 e4m3 → SrcA/SrcB",
+     "fact": "expands to 16-bit Src; 1 B/datum in L1, counts stay in datums",
+     "_ev": "meas",
+     "_src": [
+      "uv"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "UNPACR bfp8 / bfp4 → Src",
+     "fact": "decoded to bf16 values (BFP8ToBF16)",
+     "_ev": "meas",
+     "_src": [
+      "uv"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "observed via MOVA2D/MOVB2D"
+    },
+    {
+     "path": "UNPACR fp32 → SrcA",
+     "fact": "matches fp32 truncated to bf16",
+     "_ev": "meas",
+     "_src": [
+      "uv"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "observed via MOVA2D copy"
+    },
+    {
+     "path": "UNPACR bf16 with transpose",
+     "fact": "per-face transpose, bit-exact",
+     "_ev": "meas",
+     "_src": [
+      "uv"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    },
+    {
+     "path": "PACR f16 → e4m3",
+     "fact": "exact for normal values; needs 32-bit Dst + Round_10b_mant + Pac_LF8_4b_exp",
+     "_ev": "meas",
+     "_src": [
+      "pv"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "path": "PACR f32 → bfp8",
+     "fact": "one shared exponent per 16-datum row, 16 B exponent section per 16 rows, then sign | 1 | 6-bit mantissa bytes",
+     "_ev": "meas",
+     "_src": [
+      "pv"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "path": "PACR f32 → bfp4",
+     "fact": "nibble layout: even element in the low nibble",
+     "_ev": "meas",
+     "_src": [
+      "pv"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "path": "PACR → e4m3 rounding",
+     "fact": "truncates mantissa, not round-to-nearest-even",
+     "_ev": "doc",
+     "_src": [
+      "fp8"
+     ],
+     "_instr": [
+      "PACR"
+     ]
+    },
+    {
+     "path": "e4m3 subnormals",
+     "fact": "do not survive the tested unpack/pack paths",
+     "_ev": "doc",
+     "_src": [
+      "fp8"
+     ],
+     "_instr": [
+      "UNPACR",
+      "PACR"
+     ]
+    },
+    {
+     "path": "FP8 descriptor",
+     "fact": "LF8 code 10 + Unp_LF8_4b_exp; pack needs Pac_LF8_4b_exp and zero exponent section",
+     "_ev": "doc",
+     "_src": [
+      "fp8"
+     ],
+     "_instr": [
+      "UNPACR",
+      "PACR"
+     ]
+    },
+    {
+     "path": "MOVA2D/MOVB2D with FP32 Dst",
+     "fact": "source read as TF32",
+     "_ev": "doc",
+     "_src": [
+      "fp8"
+     ],
+     "_instr": [
+      "MOVA2D",
+      "MOVB2D"
+     ]
+    },
+    {
+     "path": "E2M1 nibbles via BFP4 unpacker (exp 128)",
+     "fact": "0..7 → 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5; 0x8 → −∞; 0x9-0xf negatives",
+     "_ev": "doc",
+     "_src": [
+      "fp8"
+     ],
+     "_instr": [
+      "UNPACR"
+     ],
+     "_note": "not E2M1: codes 5-7 differ"
+    },
+    {
+     "path": "bfp4 run crossing a 256-datum exponent group mid 16 B word",
+     "fact": "breaks later unpacks until card reset",
+     "_ev": "doc",
+     "_src": [
+      "risk"
+     ],
+     "_instr": [
+      "UNPACR"
+     ]
+    }
+   ],
+   "notes": [
+    "All 18 unpack verify cases and 147 pack verify cases pass on fw3."
+   ],
+   "sources": {
+    "uv": {
+     "probe": [
+      "probes/k_unpack.c",
+      "probes/k_unpack_math.c",
+      "probes/unpack.h",
+      "probes/k_unpack_pack.c"
+     ],
+     "driver": "probes/unpack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-unpack-card1.jsonl.gz"
+     ],
+     "cases": "-k verify-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "pv": {
+     "probe": [
+      "probes/k_pack.c",
+      "probes/k_pack_math.c",
+      "probes/pack.h"
+     ],
+     "driver": "probes/pack.py",
+     "results": [
+      "results/unpack-pack/2026-11-18-fw3-pack-card1.jsonl.gz"
+     ],
+     "cases": "-k fmt-,l1acc-",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fp8": {
+     "doc": "legacy/hardware/fp8-and-fp4.md (deleted; blackhole-py tests, card 0, 2026-09-15)"
+    },
+    "risk": {
+     "doc": "ttrv_pack_unpack.md §12 (via notes/UNPACK.md)"
+    }
+   }
+  },
+  {
+   "id": "open",
+   "title": "Not measured",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    },
+    {
+     "key": "why",
+     "label": "Status"
+    }
+   ],
+   "rows": [
+    {
+     "item": "unpack fp16, int8, e5m2, bfp2; 8-bit tilize; upsample; compressed input",
+     "why": "out of llama scope",
+     "_ev": "open"
+    },
+    {
+     "item": "unpack/pack contexts 1-3, per-context formats, second config state",
+     "why": "llama uses ctx 0",
+     "_ev": "open"
+    },
+    {
+     "item": "pack untilize / DstAccessMode / strided row-band output, ReadIntfSel=1 gather, ReLU, stochastic rounding, compression, PACR_SETREG",
+     "why": "not probed",
+     "_ev": "open",
+     "_instr": [
+      "PACR_SETREG"
+     ]
+    },
+    {
+     "item": "edge-mask pack values",
+     "why": "timed only (34.0), not checked",
+     "_ev": "open"
+    },
+    {
+     "item": "full packer → NoC write and NoC → unpacker CB pipelines (latency + rate)",
+     "why": "only contention and visibility probed",
+     "_ev": "open"
+    },
+    {
+     "item": "throttle x8 with override; bfp4/fp32 under any override",
+     "why": "known hang risk; not run",
+     "_ev": "open"
+    }
+   ]
+  }
+ ]
+}

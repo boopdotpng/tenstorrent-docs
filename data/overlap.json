@@ -1,0 +1,2726 @@
+{
+ "id": "overlap",
+ "title": "FPU & SFPU overlap",
+ "blurb": "FPU and SFPU sharing Dst: half arbitration, one vs two threads, switch and RWC costs, gaps, scheduling rules.",
+ "sections": [
+  {
+   "id": "dst-halves",
+   "title": "Dst halves: the unit of FPU/SFPU arbitration",
+   "lede": "Dst is split into two halves; one client at a time may access a half. Interference between FPU and SFPU follows the half, not the row.",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Quantity"
+    },
+    {
+     "key": "v",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "q": "Half boundary (16-bit DstBits rows)",
+     "v": "0..511 | 512..1023",
+     "_ev": "doc",
+     "_src": [
+      "isa-dst"
+     ]
+    },
+    {
+     "q": "Half boundary, FP32 Dst (32-bit rows)",
+     "v": "0..255 | 256..511",
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "ovl2"
+     ],
+     "_note": "SFPU rows 128.. collide with FPU rows 0..63; rows 256.. do not"
+    },
+    {
+     "q": "Half boundary, FP32 Dst (tiles of 64 rows)",
+     "v": "tiles 0-3 | 4-7",
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ],
+     "_note": "ELWMUL dst tile vs SFPU scratch tile, card 0"
+    },
+    {
+     "q": "Tracked clients",
+     "v": "FPU Dst ops (incl. MOVD2A/B), SFPLOAD, SFPSTORE, unpack-to-Dst, PACR, RISC-V Dst",
+     "_instr": [
+      "MVMUL",
+      "ELWMUL",
+      "SFPLOAD",
+      "SFPSTORE",
+      "PACR",
+      "UNPACR"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-dst"
+     ],
+     "_note": "wait lasts until the access in progress finishes, not a fixed count"
+    },
+    {
+     "q": "Same rows vs other rows of same half",
+     "v": "identical cost",
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst"
+     ],
+     "_note": "same rows and different rows in the same half cost the same (8 / 8 / 5 / 3.5 / 2.75)"
+    },
+    {
+     "q": "SFPU op without Dst access",
+     "v": "never penalized",
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst"
+     ],
+     "_note": "ELWMUL + SFPMAD on LRegs only: 2.0 per pair at every batch"
+    }
+   ],
+   "notes": [
+    "Rows quoted here and below are Dst rows in FP32 mode (16 datums per row, 64 rows per 32x32 tile)."
+   ],
+   "sources": {
+    "isa-dst": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/Dst.md"
+    },
+    "sfpu-dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card1.jsonl.gz",
+      "results/overlap/2026-11-18-sfpu-dst-card1.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "old": {
+     "doc": "legacy/timing/fpu-sfpu-interleave.md: 2026-09-17, card 0, cores (1,2) and (1,4), blackhole-py tests/timing/test_fpu_sfpu_interleave.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    }
+   }
+  },
+  {
+   "id": "base",
+   "title": "Building blocks alone (one thread)",
+   "lede": "Loop slopes; FPU = MVMUL over 8 rotating 8-row blocks in rows 0..63 (no accumulate chain), SFPU on rows 256..",
+   "columns": [
+    {
+     "key": "stream",
+     "label": "Stream"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc/unit"
+    },
+    {
+     "key": "unit",
+     "label": "Unit"
+    }
+   ],
+   "rows": [
+    {
+     "stream": "MVMUL",
+     "cyc": 1.0,
+     "unit": "instruction",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "stream": "SFPLOAD",
+     "cyc": 1.0,
+     "unit": "instruction",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "stream": "SFPSTORE",
+     "cyc": 1.0,
+     "unit": "instruction",
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "stream": "SFPMAD, 4 independent LRegs",
+     "cyc": 1.0,
+     "unit": "instruction",
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "stream": "SFPMAD, dependent chain",
+     "cyc": 2.0,
+     "unit": "instruction",
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "stream": "LD/MAD/ST item, independent",
+     "cyc": 3.0,
+     "unit": "item",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "stage-major: 4 LD, 4 MAD, 4 ST"
+    },
+    {
+     "stream": "LD/MAD/ST item, dependent",
+     "cyc": 4.0,
+     "unit": "item",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "item-major: each instruction depends on the previous"
+    },
+    {
+     "stream": "MVMUL walk (RWC auto-increment)",
+     "cyc": 1.125,
+     "unit": "MVMUL",
+     "_instr": [
+      "MVMUL",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "8 MVMUL ADDR_MOD Dst+8, SETRWC; 18 words per 16"
+    },
+    {
+     "stream": "SFPLOAD walk (RWC auto-increment)",
+     "cyc": 1.125,
+     "unit": "SFPLOAD",
+     "_instr": [
+      "SFPLOAD",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "8 SFPLOAD ADDR_MOD Dst+4, SETRWC; 18 words per 16"
+    },
+    {
+     "stream": "One Dst face, LLK/SFPI style",
+     "cyc": 26.0,
+     "unit": "face",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "INCRWC",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "8 x (SFPLOAD, SFPMAD, INCRWC) + 2 SETRWC (SFPI dst_reg++ style)"
+    },
+    {
+     "stream": "One Dst face, immediates",
+     "cyc": 16.0,
+     "unit": "face",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "8 x (SFPLOAD, SFPMAD), rows by immediate"
+    }
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "one-thread-batch",
+   "title": "One thread: b FPU then b SFPU, per pair",
+   "lede": "Steady cycles per (FPU + SFPU) pair, loop body = 16 pairs in batches of b. Other half = issue-bound 2.0; same half pays a switch penalty.",
+   "columns": [
+    {
+     "key": "s",
+     "label": "Stream"
+    },
+    {
+     "key": "half",
+     "label": "SFPU half"
+    },
+    {
+     "key": "b1",
+     "label": "b=1",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b2",
+     "label": "b=2",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b4",
+     "label": "b=4",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b8",
+     "label": "b=8",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b16",
+     "label": "b=16",
+     "unit": "cyc/pair"
+    }
+   ],
+   "rows": [
+    {
+     "s": "MVMUL + SFPLOAD",
+     "half": "other",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "s": "MVMUL + SFPSTORE",
+     "half": "other",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "MVMUL",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "s": "MVMUL + SFPMAD",
+     "half": "none",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "MVMUL",
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "register-only SFPMAD"
+    },
+    {
+     "s": "MVMUL + SFPLOAD",
+     "half": "same",
+     "b1": 8.0,
+     "b2": "—",
+     "b4": 5.0,
+     "b8": "—",
+     "b16": 2.75,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "b=2, 8 not run"
+    },
+    {
+     "s": "MVMUL + SFPSTORE",
+     "half": "same",
+     "b1": 8.0,
+     "b2": "—",
+     "b4": 5.0,
+     "b8": "—",
+     "b16": 2.75,
+     "_instr": [
+      "MVMUL",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "b=2, 8 not run"
+    },
+    {
+     "s": "MVMUL + SFPLOAD",
+     "half": "same / other",
+     "b1": "—",
+     "b2": "—",
+     "b4": "—",
+     "b8": "3.5 / 2.0",
+     "b16": "—",
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "dep-mvmul8-sfpload8-*"
+    },
+    {
+     "s": "ELWMUL + SFPLOAD",
+     "half": "same",
+     "b1": 8.0,
+     "b2": 8.0,
+     "b4": 5.0,
+     "b8": 3.5,
+     "b16": 2.75,
+     "_instr": [
+      "ELWMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ],
+     "_note": "same rows or same half; cards 0 and 1 identical"
+    },
+    {
+     "s": "ELWMUL + SFPSTORE",
+     "half": "same",
+     "b1": 8.0,
+     "b2": 8.0,
+     "b4": 5.0,
+     "b8": 3.5,
+     "b16": 2.75,
+     "_instr": [
+      "ELWMUL",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ],
+     "_note": "same rows or same half"
+    },
+    {
+     "s": "ELWMUL + SFPLOAD or SFPSTORE",
+     "half": "other",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "ELWMUL",
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ],
+     "_note": "slopes 1.998-2.002"
+    },
+    {
+     "s": "ELWMUL + SFPMAD",
+     "half": "none",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "ELWMUL",
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ]
+    },
+    {
+     "s": "ELWMUL + (SFPLOAD, SFPMAD)",
+     "half": "same",
+     "b1": 14,
+     "b2": 8.5,
+     "b4": 5.75,
+     "b8": 4.375,
+     "b16": 3.6875,
+     "_instr": [
+      "ELWMUL",
+      "SFPLOAD",
+      "SFPMAD"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ],
+     "_note": "b=32: 3.34375, b=64: 3.171875"
+    }
+   ],
+   "notes": [
+    "MVMUL and ELWMUL behave identically; SFPLOAD and SFPSTORE behave identically.",
+    "Old card-0 data extends the same-half LD/ST row to b=32: 2.375 and b=64: 2.1875 (fits the law below)."
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "fpu-dep": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dep",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "sfpu-dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card1.jsonl.gz",
+      "results/overlap/2026-11-18-sfpu-dst-card1.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "sfpu-dst-card0": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card0.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 0,
+     "date": "2026-11-18"
+    },
+    "old": {
+     "doc": "legacy/timing/fpu-sfpu-interleave.md: 2026-09-17, card 0, cores (1,2) and (1,4), blackhole-py tests/timing/test_fpu_sfpu_interleave.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    }
+   }
+  },
+  {
+   "id": "same-half-law",
+   "title": "Same-half cost model",
+   "lede": "Fits to the one-thread batch sweep; b = pairs per batch, two engine direction changes per batch.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "f",
+     "label": "Cycles per pair"
+    },
+    {
+     "key": "per",
+     "label": "Penalty per direction change",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "FPU + SFPLOAD/SFPSTORE, same half, b >= 2",
+     "f": "(2b + 12) / b",
+     "per": 6,
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "sfpu-dst",
+      "ovl2"
+     ],
+     "_note": "fits b = 2, 4, 8, 16 exactly; old b = 32, 64 also fit"
+    },
+    {
+     "case": "same, b = 1",
+     "f": "8",
+     "per": "—",
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "ovl2"
+     ],
+     "_note": "law would give 14"
+    },
+    {
+     "case": "FPU + (SFPLOAD, SFPMAD), same half",
+     "f": "3 + 11 / b",
+     "per": "5.5",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "old"
+     ],
+     "_note": "old card-0 fit, b >= 2"
+    },
+    {
+     "case": "Other half or no Dst access, any b",
+     "f": "2",
+     "per": 0,
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "ovl2"
+     ]
+    }
+   ],
+   "notes": [
+    "Interpretation: coarse per-half ownership with a drain/turnaround when the accessing engine changes (Dst.md); the circuit is not established."
+   ],
+   "sources": {
+    "sfpu-dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card1.jsonl.gz",
+      "results/overlap/2026-11-18-sfpu-dst-card1.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "old": {
+     "doc": "legacy/timing/fpu-sfpu-interleave.md: 2026-09-17, card 0, cores (1,2) and (1,4), blackhole-py tests/timing/test_fpu_sfpu_interleave.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    }
+   }
+  },
+  {
+   "id": "fpu-sfpu-hazard",
+   "title": "FPU → SFPLOAD and SFPSTORE → FPU on the same rows",
+   "lede": "Value correctness and pair cost for back-to-back dependent accesses, one thread, FP32 Dst.",
+   "columns": [
+    {
+     "key": "seq",
+     "label": "Sequence"
+    },
+    {
+     "key": "req",
+     "label": "Gap required"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    },
+    {
+     "key": "cyc",
+     "label": "Pair cost",
+     "unit": "cyc/pair"
+    }
+   ],
+   "rows": [
+    {
+     "seq": "FPU Dst write → SFPLOAD same region (ISA)",
+     "req": "3 unrelated Tensix instructions",
+     "val": "—",
+     "cyc": "—",
+     "_instr": [
+      "SFPLOAD",
+      "SFPLOADMACRO"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-sfpload"
+     ],
+     "_note": "or STALLWAIT B8/C7; also stated for SFPLOADMACRO"
+    },
+    {
+     "seq": "ELWMUL → SFPLOAD same rows, gap 0",
+     "req": 0,
+     "val": "new (interlocked)",
+     "cyc": 8.0,
+     "_instr": [
+      "ELWMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ],
+     "_note": "ELWMUL rotating 8 blocks; reads 1/64 + 1/4096 (new) at gap 0, 3 of 3 launches"
+    },
+    {
+     "seq": "MVMUL(block 0) → SFPLOAD same rows",
+     "req": 0,
+     "val": "new",
+     "cyc": 10.5,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "MVMUL on block 0 every pair: includes the 6-cycle accumulate chain; same at gap 0, 1, 2, 3, 4, 6"
+    },
+    {
+     "seq": "ELWMUL(block 0) → SFPLOAD same rows",
+     "req": 0,
+     "val": "new",
+     "cyc": 10.5,
+     "_instr": [
+      "ELWMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "same at gap 0 and 3"
+    },
+    {
+     "seq": "MOVA2D → SFPLOAD same rows, gap 0",
+     "req": 0,
+     "val": "new",
+     "cyc": 5.5,
+     "_instr": [
+      "MOVA2D",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "gap 3: 6.5"
+    },
+    {
+     "seq": "MVMUL(block 0) → SFPLOAD other half",
+     "req": "—",
+     "val": "—",
+     "cyc": 6.0,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "MVMUL accumulate chain on block 0 dominates; not a switch cost"
+    },
+    {
+     "seq": "SFPSTORE → MVMUL same rows, gap 0",
+     "req": "> 0 or a wait (amount not measured)",
+     "val": "old (NOT interlocked)",
+     "cyc": 10.5,
+     "_instr": [
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "value check MISMATCH: MVMUL does not see the store"
+    },
+    {
+     "seq": "SFPSTORE → MVMUL(block 0) other half",
+     "req": "—",
+     "val": "—",
+     "cyc": 6.0,
+     "_instr": [
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ]
+    }
+   ],
+   "notes": [
+    "FPU → SFPU is interlocked by the half arbitration; the ISA's 3-instruction gap is not needed on this silicon (FP32, one thread).",
+    "SFPU → FPU is not: an FPU op right after an SFPSTORE to its rows reads stale data."
+   ],
+   "sources": {
+    "isa-sfpload": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPLOAD.md#instruction-scheduling"
+    },
+    "sfpu-dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card1.jsonl.gz",
+      "results/overlap/2026-11-18-sfpu-dst-card1.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "sfpu-dst-card0": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card0.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 0,
+     "date": "2026-11-18"
+    },
+    "fpu-dep": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dep",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "gap-insns",
+   "title": "Gap instructions inside a same-half pair",
+   "lede": "ELWMUL, g gap instructions, SFPLOAD of the same rows, b = 1, one thread (cycles per pair).",
+   "columns": [
+    {
+     "key": "k",
+     "label": "Gap instruction"
+    },
+    {
+     "key": "g0",
+     "label": "g=0",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "g1",
+     "label": "g=1",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "g2",
+     "label": "g=2",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "g3",
+     "label": "g=3",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "g4",
+     "label": "g=4",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "g5",
+     "label": "g=5",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "g6",
+     "label": "g=6",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "per",
+     "label": "Per gap insn",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "k": "TTNOP",
+     "g0": 8.0,
+     "g1": 8.0,
+     "g2": 8.0,
+     "g3": 8.0,
+     "g4": 8.0,
+     "g5": 8.0,
+     "g6": 8.0,
+     "per": 0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ],
+     "_note": "hidden inside the 8-cycle switch; slope unchanged"
+    },
+    {
+     "k": "SFPNOP",
+     "g0": 8.0,
+     "g1": 8.5,
+     "g2": 9.0,
+     "g3": 9.5,
+     "g4": 10.0,
+     "g5": 10.5,
+     "g6": 11.0,
+     "per": 0.5,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "sfpu-dst-card0"
+     ],
+     "_note": "each SFPNOP adds 0.5"
+    },
+    {
+     "k": "TTNOP (MVMUL block 0)",
+     "g0": 10.5,
+     "g1": 10.5,
+     "g2": 10.5,
+     "g3": 10.5,
+     "g4": 10.5,
+     "g5": "—",
+     "g6": 10.5,
+     "per": 0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fpu-dep"
+     ],
+     "_note": "MVMUL on block 0 (chain), gap 5 not run"
+    }
+   ],
+   "notes": [
+    "Old card-0 data, b = 8: up to 5 TTNOPs after the FPU burst or 7 after the SFPU burst are free; more add time.",
+    "Use TTNOP, not SFPNOP, for padding: SFPNOP occupies the SFPU and is not absorbed by the switch."
+   ],
+   "sources": {
+    "sfpu-dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card1.jsonl.gz",
+      "results/overlap/2026-11-18-sfpu-dst-card1.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "sfpu-dst-card0": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card0.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 0,
+     "date": "2026-11-18"
+    },
+    "fpu-dep": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dep",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "switch-cost",
+   "title": "One thread: counter re-pointing and the LLK switch",
+   "lede": "b MVMUL (ADDR_MOD Dst+8) then b SFPLOAD (ADDR_MOD Dst+4) on the other half, one shared RWC.Dst; cycles per pair.",
+   "columns": [
+    {
+     "key": "sw",
+     "label": "Per-switch words"
+    },
+    {
+     "key": "b1",
+     "label": "b=1",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b2",
+     "label": "b=2",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b4",
+     "label": "b=4",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b8",
+     "label": "b=8",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "b16",
+     "label": "b=16",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "law",
+     "label": "Fit"
+    }
+   ],
+   "rows": [
+    {
+     "sw": "SETRWC before each batch (2 per pair-batch)",
+     "b1": 6.0,
+     "b2": 3.0,
+     "b4": 2.5,
+     "b8": 2.25,
+     "b16": "—",
+     "law": "(2b + 2) / b, b >= 2",
+     "_instr": [
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "b=1 is 2 above the fit"
+    },
+    {
+     "sw": "LLK without STALLWAIT (4 words)",
+     "b1": 6.0,
+     "b2": 4.0,
+     "b4": 3.0,
+     "b8": 2.5,
+     "b16": "—",
+     "law": "(2b + 4) / b",
+     "_instr": [
+      "SETC16",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "SETC16 Dst offset + SETRWC on both sides"
+    },
+    {
+     "sw": "LLK sfpu_start: SETC16 + STALLWAIT(SFPU, MATH) + SETRWC",
+     "b1": 11.0,
+     "b2": 6.5,
+     "b4": 4.25,
+     "b8": 3.125,
+     "b16": 2.625,
+     "law": "(2b + 4 + 5) / b",
+     "_instr": [
+      "SETC16",
+      "SETRWC",
+      "STALLWAIT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "b=16 body: 5 extra words + stall"
+    },
+    {
+     "sw": "STALLWAIT(SFPU, MATH) alone",
+     "b1": 5.0,
+     "b2": 2.5,
+     "b4": 1.25,
+     "b8": 0.625,
+     "b16": "—",
+     "law": "5 / b",
+     "_instr": [
+      "STALLWAIT"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "ovl2",
+      "llk"
+     ],
+     "_note": "llk minus llk-nostall = 5/b at every b"
+    }
+   ],
+   "notes": [
+    "SETC16 and SETRWC cost one issue slot each and no stall; the shared counter is not itself a switch penalty.",
+    "STALLWAIT(SFPU, MATH) drains the FPU pipe (+5 per switch); it is only needed when the SFPU reads the FPU's result.",
+    "FPU ADDR_MOD increments and SFPU dst_reg++ move the same per-thread RWC.Dst; SFPU immediates can absorb a known FPU position (Addr wraps mod 1024).",
+    "First ovl run gave SETRWC 8 / 5 / 3.5 at b = 2 / 4 / 8 (the same-half law): a prior case left the Dst offset at 256; ovl2 restores it and supersedes."
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "llk": {
+     "doc": "tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_unary_sfpu.h:62 (_llk_math_eltwise_unary_sfpu_start_)"
+    },
+    "ovl1": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl-card1.jsonl.gz"
+     ],
+     "cases": "ovl (first run, no Dst-offset restore between cases)",
+     "card": 1,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "one-thread-fill",
+   "title": "One thread: FPU work in SFPU latency bubbles",
+   "lede": "In one thread FPU and SFPU instructions add at issue; the only overlap is an MVMUL in an SFPU dependency bubble.",
+   "columns": [
+    {
+     "key": "body",
+     "label": "Body"
+    },
+    {
+     "key": "cyc",
+     "label": "Cost",
+     "unit": "cyc/unit"
+    },
+    {
+     "key": "alone",
+     "label": "SFPU alone",
+     "unit": "cyc/unit"
+    },
+    {
+     "key": "unit",
+     "label": "Unit"
+    },
+    {
+     "key": "free",
+     "label": "MVMUL free?"
+    }
+   ],
+   "rows": [
+    {
+     "body": "dependent SFPMAD, 1 MVMUL after each",
+     "cyc": 2.0,
+     "alone": 2.0,
+     "unit": "SFPMAD",
+     "free": "yes",
+     "_instr": [
+      "SFPMAD",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "body": "dependent SFPMAD, 2 MVMUL after each",
+     "cyc": 3.0,
+     "alone": 2.0,
+     "unit": "SFPMAD",
+     "free": "one of two",
+     "_instr": [
+      "SFPMAD",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "body": "dep item LD, MAD, MVMUL, ST",
+     "cyc": 4.0,
+     "alone": 4.0,
+     "unit": "item",
+     "free": "yes (MAD→ST slot)",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "body": "dep item LD, MVMUL, MAD, ST",
+     "cyc": 5.0,
+     "alone": 4.0,
+     "unit": "item",
+     "free": "no (LD→MAD slot)",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "body": "8 dep items, then 8 MVMUL",
+     "cyc": 4.875,
+     "alone": 4.0,
+     "unit": "item",
+     "free": "no",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "24 SFPU then 8 MVMUL"
+    },
+    {
+     "body": "8 indep items, then 8 MVMUL",
+     "cyc": 4.0,
+     "alone": 3.0,
+     "unit": "item",
+     "free": "no",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "stage-major, no bubbles"
+    },
+    {
+     "body": "indep items, MVMUL interleaved",
+     "cyc": 4.0,
+     "alone": 3.0,
+     "unit": "item",
+     "free": "no",
+     "_instr": [
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE",
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "MVMUL after every third SFPU word"
+    }
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "two-threads",
+   "title": "One thread vs two threads (T1 FPU, T0 SFPU)",
+   "lede": "Cycles per loop iteration; two-thread figure is the union span slope. FPU = MVMUL rows 0..63, SFPU rows 256.. unless same half.",
+   "columns": [
+    {
+     "key": "work",
+     "label": "Per iteration"
+    },
+    {
+     "key": "one",
+     "label": "One thread",
+     "unit": "cyc"
+    },
+    {
+     "key": "two",
+     "label": "Two threads",
+     "unit": "cyc"
+    },
+    {
+     "key": "sfpu",
+     "label": "SFPU alone",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "work": "16 MVMUL + 16 SFPLOAD, other half",
+     "one": 32,
+     "two": 16,
+     "sfpu": 16,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "work": "16 MVMUL + 16 SFPSTORE, other half",
+     "one": 32,
+     "two": 16,
+     "sfpu": 16,
+     "_instr": [
+      "MVMUL",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "work": "16 MVMUL + 16 SFPLOAD, same half",
+     "one": "128 / 80 / 44",
+     "two": 32,
+     "sfpu": 16,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "one thread at b = 1 / 4 / 16"
+    },
+    {
+     "work": "8 MVMUL + 8 indep LD/MAD/ST items",
+     "one": 32,
+     "two": 24,
+     "sfpu": 24,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "work": "32 MVMUL + 8 indep items",
+     "one": "—",
+     "two": 32,
+     "sfpu": 24,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "FPU-bound"
+    },
+    {
+     "work": "8 MVMUL + 8 dep items",
+     "one": "39 / 32",
+     "two": 32,
+     "sfpu": 32,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPMAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "one thread: 39 appended, 32 with MVMULs in MAD→ST bubbles"
+    },
+    {
+     "work": "16 MVMUL + one face, SFPI style",
+     "one": 42,
+     "two": 34,
+     "sfpu": 26,
+     "_instr": [
+      "MVMUL",
+      "INCRWC",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "8 x (LD, MAD, INCRWC) + 2 SETRWC"
+    },
+    {
+     "work": "16 MVMUL + one face, immediates",
+     "one": 32,
+     "two": 16,
+     "sfpu": 16,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "work": "16 MVMUL walk + 16 SFPLOAD walk",
+     "one": "—",
+     "two": 20,
+     "sfpu": 18,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "both threads walk with ADDR_MOD + 2 SETRWC each; 18 alone"
+    },
+    {
+     "work": "16 MVMUL + 16 SFPLOAD other / same half, 16 SFPMAD",
+     "one": "—",
+     "two": "16 / 32 / 16",
+     "sfpu": 16,
+     "_instr": [
+      "MVMUL",
+      "SFPLOAD",
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_note": "fpu.py mt-mvmul-t1-*: other half 1.0, same half 2.0, SFPMAD 1.0 per op"
+    },
+    {
+     "work": "16 MVMUL on T1 + 16 MVMUL on T0",
+     "one": "—",
+     "two": 32,
+     "sfpu": "—",
+     "_instr": [
+      "MVMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "fmt"
+     ],
+     "_note": "two threads share one FPU"
+    }
+   ],
+   "notes": [
+    "Two threads give union = max(FPU-port words, SFPU words), where FPU-port words include every RWC instruction from either thread.",
+    "Same half still serializes across threads (32 = 16 + 16).",
+    "ovl first run measured 32 for the other-half SFPLOAD pair (Dst offset left at 256 by an earlier case); ovl2 = 16 supersedes."
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "fmt": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k mt-mvmul-t1",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ovl1": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl-card1.jsonl.gz"
+     ],
+     "cases": "ovl (first run, no Dst-offset restore between cases)",
+     "card": 1,
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "fpu-port",
+   "title": "Two threads: which T0 words take the FPU's issue slot",
+   "lede": "T1 issues 16 MVMUL per iteration (1.0/op alone); T0 issues 16 of the listed word. Union cycles per MVMUL.",
+   "columns": [
+    {
+     "key": "w",
+     "label": "T0 word"
+    },
+    {
+     "key": "cyc",
+     "label": "Union",
+     "unit": "cyc/MVMUL"
+    },
+    {
+     "key": "slots",
+     "label": "FPU slots per word"
+    }
+   ],
+   "rows": [
+    {
+     "w": "TTNOP",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "NOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "w": "SFPNOP",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "w": "SETC16",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "SETC16"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "w": "SFPLOAD / SFPSTORE (other half, ADDR_MOD increments)",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "w": "SETRWC",
+     "cyc": 2.0,
+     "slots": 1,
+     "_instr": [
+      "SETRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "w": "INCRWC",
+     "cyc": 3.0,
+     "slots": 2,
+     "_instr": [
+      "INCRWC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ],
+     "_note": "INCRWC alone issues at 1/cycle"
+    },
+    {
+     "w": "SFPI dst_reg++",
+     "cyc": "—",
+     "slots": "= INCRWC",
+     "_instr": [
+      "INCRWC"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "sfpi"
+     ]
+    },
+    {
+     "w": "SFPMUL, SFPLOADI, SFPABS, SFPIADD, SFPSHFT, SFPEXEXP, SFPSETEXP, SFPSETSGN, SFPDIVP2, SFPARECIP, SFPTRANSP, SFPCAST, SFP_STOCH_RND",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "SFPMUL",
+      "SFPLOADI",
+      "SFPABS",
+      "SFPIADD",
+      "SFPSHFT",
+      "SFPEXEXP",
+      "SFPSETEXP",
+      "SFPSETSGN",
+      "SFPDIVP2",
+      "SFPARECIP",
+      "SFPTRANSP",
+      "SFPCAST",
+      "SFP_STOCH_RND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "w": "SFPSETCC, SFPCOMPC, SFPENCC, SFPPUSHC + SFPPOPC (lane predication)",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "SFPSETCC",
+      "SFPCOMPC",
+      "SFPENCC",
+      "SFPPUSHC",
+      "SFPPOPC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "w": "SFPLOADMACRO, all four macro units, other half",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "w": "REPLAY of 16 SFPLOAD (one word per 16 MVMUL)",
+     "cyc": 1.0,
+     "slots": 0,
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "w": "SFPLUTFP32, SFPSWAP",
+     "cyc": 2.0,
+     "slots": 0,
+     "_instr": [
+      "SFPLUTFP32",
+      "SFPSWAP"
+     ],
+     "_note": "each issues at 2.0 alone, so the union is the word's own rate",
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    }
+   ],
+   "notes": [
+    "An LLK/SFPI face costs 18 FPU-port cycles (8 INCRWC x 2 + 2 SETRWC) on a busy FPU.",
+    "Address SFPU work by immediates or ADDR_MOD when it shares the core with a busy FPU thread.",
+    "Rows from epi.py (card 0, 2026-11-30): every SFPU word tried, predication and SFPLOADMACRO included, leaves the FPU slot alone."
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "sfpi": {
+     "doc": "sfpi/include/sfpi_classes.h:406 (dst_reg++ = __builtin_rvtt_ttincrwc)"
+    },
+    "epi": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/epi.py",
+     "results": [
+      "results/overlap/2026-11-30-epi-card0.jsonl.gz"
+     ],
+     "cases": "epi",
+     "card": 0,
+     "date": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "epilogue",
+   "title": "Full SiLU epilogue on a second thread vs MVMUL",
+   "lede": "One SiLU face per iteration (tt-llk BH _calculate_silu_ shape: abs, piecewise linear or POLYVAL5 under nested predication, 1 - r under x < 0, x * r; 118 SFPU words, rows by immediate) on the other Dst half, against N MVMUL on trisc1. Cycles per iteration.",
+   "columns": [
+    {
+     "key": "fpu",
+     "label": "trisc1 per iteration"
+    },
+    {
+     "key": "fa",
+     "label": "FPU alone",
+     "unit": "cyc"
+    },
+    {
+     "key": "sa",
+     "label": "SFPU face alone",
+     "unit": "cyc"
+    },
+    {
+     "key": "two",
+     "label": "Two threads",
+     "unit": "cyc"
+    },
+    {
+     "key": "sum",
+     "label": "Sum (one-thread bound)",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "fpu": "32 MVMUL",
+     "fa": 32,
+     "sa": 130,
+     "two": 130,
+     "sum": 162,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "64 MVMUL",
+     "fa": 64,
+     "sa": 130,
+     "two": 130,
+     "sum": 194,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "96 MVMUL",
+     "fa": 96,
+     "sa": 130,
+     "two": 130,
+     "sum": 226,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "128 MVMUL",
+     "fa": 128,
+     "sa": 130,
+     "two": 130,
+     "sum": 258,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "160 MVMUL",
+     "fa": 178,
+     "sa": 130,
+     "two": 178,
+     "sum": 308,
+     "_note": "inline 160-word body: the loop itself costs 178",
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "256 MVMUL",
+     "fa": 278,
+     "sa": 130,
+     "two": 278,
+     "sum": 408,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "4 MOP x 16 MVMUL",
+     "fa": 68,
+     "sa": 130,
+     "two": 130,
+     "sum": 198,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "8 MOP x 16 MVMUL",
+     "fa": 136,
+     "sa": 130,
+     "two": 136,
+     "sum": 266,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "128 MVMUL, face as 4 REPLAY + SETRWC",
+     "fa": 128,
+     "sa": 130,
+     "two": 130,
+     "sum": 258,
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "fpu": "128 MVMUL, face on the same half (control)",
+     "fa": 128,
+     "sa": 130,
+     "two": 258,
+     "sum": 258,
+     "_note": "same half serializes",
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    }
+   ],
+   "notes": [
+    "Every row is identical with the face on trisc0 or on trisc2.",
+    "Two threads = max(FPU alone, SFPU alone) to the cycle in every other-half row; the sum column is what one thread can at best do (derived, ignores switch costs).",
+    "Timing only: no SiLU value check, no T1 to T2 Dst handoff, no unpacker or packer running."
+   ],
+   "sources": {
+    "epi": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/epi.py",
+     "results": [
+      "results/overlap/2026-11-30-epi-card0.jsonl.gz"
+     ],
+     "cases": "epi",
+     "card": 0,
+     "date": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "thread-state",
+   "title": "Per-thread vs shared Tensix state (two threads, one SFPU)",
+   "lede": "What one TRISC's setup does to another TRISC's instructions.",
+   "columns": [
+    {
+     "key": "state",
+     "label": "State"
+    },
+    {
+     "key": "scope",
+     "label": "Scope"
+    },
+    {
+     "key": "how",
+     "label": "Evidence"
+    }
+   ],
+   "rows": [
+    {
+     "state": "REPLAY buffer",
+     "scope": "per thread",
+     "how": "both threads load index 0 in either order; each replays its own words (values checked)",
+     "_instr": [
+      "REPLAY"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "state": "MOP template (MOP_CFG)",
+     "scope": "per thread",
+     "how": "trisc1 and trisc2 run different MOP templates at once; all values correct",
+     "_instr": [
+      "MOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "state": "SFPLOADMACRO templates and sequence",
+     "scope": "shared",
+     "how": "trisc0 rewrites template 0 after trisc2 configured it; trisc2's macro then runs trisc0's SFPABS",
+     "_instr": [
+      "SFPLOADMACRO",
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "state": "LRegs",
+     "scope": "shared",
+     "how": "trisc0 writes L5 = 3.0 after trisc2 wrote 2.0; trisc2 stores 3.0",
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "state": "RWCs, ADDR_MODs, Dst offset (SETC16 1)",
+     "scope": "per thread",
+     "how": "two threads walk their own RWC and Dst offset in every handoff case",
+     "_instr": [
+      "SETRWC",
+      "SETC16"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "state": "Config bank (Dst format, ALU formats)",
+     "scope": "shared",
+     "how": "trisc1's math_setup switching Dst to 16-bit while trisc2 stores to Dst zeroed SrcA/SrcB (an ordering bug in the probe until trisc2 waited)",
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "state": "Lane flags, flag stack (SFPENCC/SETCC/PUSHC)",
+     "scope": "shared (one SFPU)",
+     "how": "ISA doc: one Vector Unit; not probed separately",
+     "_ev": "doc",
+     "_src": [
+      "isa-vu"
+     ]
+    }
+   ],
+   "notes": [
+    "Rule: one thread owns the SFPU for a whole kernel; LRegs, lane flags and macro config are not per thread.",
+    "Config bank writes from one thread change the others: only write config while the other threads are idle or synced."
+   ],
+   "sources": {
+    "episync": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/episync.py",
+     "results": [
+      "results/overlap/2026-11-30-episync-card0.jsonl.gz"
+     ],
+     "cases": "episync (one case per process)",
+     "card": 0,
+     "date": "2026-11-30"
+    },
+    "isa-vu": {
+     "doc": "tt-isa-documentation BlackholeA0/TensixTile/TensixCoprocessor/SFPLOADMACRO.md (LoadMacroConfig per lane, one Vector Unit)"
+    }
+   }
+  },
+  {
+   "id": "epilogue-sync",
+   "title": "T1 -> T2 Dst handoff for a fused SiLU epilogue (values checked)",
+   "lede": "trisc1: SEMWAIT(not full), REPLAY of MVMULs into G 8x16 faces of one half, STALLWAIT(SYNC, MATH), SEMPOST. trisc2: SEMWAIT(not empty), 4G REPLAYs of a 32-word SiLU footprint (x saved, silu(x), input zeroed), STALLWAIT(SYNC, SFPU), SEMGET; semaphore max 2, halves alternate.",
+   "columns": [
+    {
+     "key": "g",
+     "label": "Faces per handoff (G)"
+    },
+    {
+     "key": "vals",
+     "label": "Values"
+    },
+    {
+     "key": "sync",
+     "label": "Synced",
+     "unit": "cyc/handoff"
+    },
+    {
+     "key": "nosync",
+     "label": "Same bodies, no sync",
+     "unit": "cyc/handoff"
+    },
+    {
+     "key": "face",
+     "label": "Synced per face",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "g": "1",
+     "vals": "bit-exact (+ and - x)",
+     "sync": 145,
+     "nosync": 136.3,
+     "face": 145,
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "g": "2",
+     "vals": "bit-exact (+ and - x)",
+     "sync": 277,
+     "nosync": 290.3,
+     "face": 138.5,
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "g": "4",
+     "vals": "bit-exact (+ and - x)",
+     "sync": 541,
+     "nosync": 591.2,
+     "face": 135.25,
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "g": "2, both threads MOP-driven",
+     "vals": "bit-exact",
+     "sync": 277,
+     "nosync": "—",
+     "face": 138.5,
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    },
+    {
+     "g": "4, both threads MOP-driven",
+     "vals": "bit-exact",
+     "sync": 541,
+     "nosync": "—",
+     "face": 135.25,
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    }
+   ],
+   "notes": [
+    "Values compare against a float32 model with bf16-truncated SFPLOADI constants: every read datum matches exactly, so x reached trisc2 complete and the SFPU's zeroing reached the FPU's next accumulate.",
+    "STALLWAIT(SYNC, MATH) before SEMPOST and STALLWAIT(SYNC, SFPU) before SEMGET are enough in both directions; no NOP padding.",
+    "SEMWAIT blocks across threads: trisc2 waited 200,086-200,109 cycles for a SEMPOST trisc1 issued 200k cycles late (all three stall masks).",
+    "No-sync bodies are slower at G = 2, 4: both threads then hit the same Dst half; this run is SFPU-bound, so the per-handoff cost is about 10 cycles at G = 1.",
+    "Probe harness caveat: run one value-checked case per process (its firmware resets the Src banks only at boot)."
+   ],
+   "sources": {
+    "episync": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/episync.py",
+     "results": [
+      "results/overlap/2026-11-30-episync-card0.jsonl.gz"
+     ],
+     "cases": "episync (one case per process)",
+     "card": 0,
+     "date": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "half-buffer",
+   "title": "Dependent FPU → SFPU pipeline with half buffering (old data)",
+   "lede": "T1 ELWMUL produces tiles 0 and 4 alternately; T0 SFPLOAD/SFPMAD consumes each section; a semaphore counts outstanding sections. Cycles per work item.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "Items per section"
+    },
+    {
+     "key": "c1",
+     "label": "Capacity 1",
+     "unit": "cyc/item"
+    },
+    {
+     "key": "c2",
+     "label": "Capacity 2 (half buffer)",
+     "unit": "cyc/item"
+    }
+   ],
+   "rows": [
+    {
+     "n": 8,
+     "c1": 5.26,
+     "c2": 3.26,
+     "_ev": "doc",
+     "_src": [
+      "oldpipe"
+     ]
+    },
+    {
+     "n": 16,
+     "c1": 4.13,
+     "c2": 2.62,
+     "_ev": "doc",
+     "_src": [
+      "oldpipe"
+     ]
+    },
+    {
+     "n": 32,
+     "c1": 3.5625,
+     "c2": 2.3125,
+     "_ev": "doc",
+     "_src": [
+      "oldpipe"
+     ]
+    },
+    {
+     "n": 64,
+     "c1": 3.28125,
+     "c2": 2.15625,
+     "_ev": "doc",
+     "_src": [
+      "oldpipe"
+     ]
+    },
+    {
+     "n": 128,
+     "c1": 3.140625,
+     "c2": 2.078125,
+     "_ev": "doc",
+     "_src": [
+      "oldpipe"
+     ]
+    }
+   ],
+   "notes": [
+    "Capacity 2 approaches the SFPU's 2 instructions per item as sections grow; capacity 1 serializes.",
+    "LLK DstSync::SyncHalf is the same ping-pong idea for math → pack."
+   ],
+   "sources": {
+    "oldpipe": {
+     "doc": "legacy/timing/fpu-sfpu-interleave.md (half-buffer follow-up): 2026-09-17, card 0, blackhole-py tests/timing/test_dst_half_pipeline.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    }
+   }
+  },
+  {
+   "id": "thread-sync-old",
+   "title": "Thread split and sync overhead, small jobs (old data)",
+   "lede": "Median total cycles, ELWMUL + SFPLOAD/SFPMAD, batch 32, core (1,2), card 0.",
+   "columns": [
+    {
+     "key": "s",
+     "label": "Placement / schedule"
+    },
+    {
+     "key": "n64",
+     "label": "64 items",
+     "unit": "cyc"
+    },
+    {
+     "key": "n128",
+     "label": "128 items",
+     "unit": "cyc"
+    },
+    {
+     "key": "n256",
+     "label": "256 items",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "s": "Same half, one thread",
+     "n64": 236,
+     "n128": 450,
+     "n256": 878,
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ]
+    },
+    {
+     "s": "Same half, FPU T1 / SFPU T0",
+     "n64": 318,
+     "n128": 521,
+     "n256": 901,
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ]
+    },
+    {
+     "s": "Opposite halves, one thread",
+     "n64": 235,
+     "n128": 433,
+     "n256": 821,
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ]
+    },
+    {
+     "s": "Opposite halves, FPU T1 / SFPU T0",
+     "n64": 294,
+     "n128": 431,
+     "n256": 685,
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ]
+    },
+    {
+     "s": "Opposite halves, semaphore round trip per burst",
+     "n64": 362,
+     "n128": 593,
+     "n256": 1055,
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ],
+     "_note": "deliberate per-burst handshake; cost control"
+    }
+   ],
+   "notes": [
+    "Two threads lose at 64 items: one start/finish rendezvous costs more than the overlap saves."
+   ],
+   "sources": {
+    "old": {
+     "doc": "legacy/timing/fpu-sfpu-interleave.md: 2026-09-17, card 0, cores (1,2) and (1,4), blackhole-py tests/timing/test_fpu_sfpu_interleave.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    }
+   }
+  },
+  {
+   "id": "rmsnorm-old",
+   "title": "Applied: hybrid RMSNorm compute interval (old data)",
+   "lede": "FPU products in Dst tiles 0..3, SFPU scratch in tile 7, T1 FPU / T2 SFPU with semaphore handoff (half_sync=True). Median cycles, card 0, core (1,2).",
+   "columns": [
+    {
+     "key": "n",
+     "label": "Elements"
+    },
+    {
+     "key": "qc",
+     "label": "Queued compute",
+     "unit": "cyc"
+    },
+    {
+     "key": "oc",
+     "label": "Overlap compute",
+     "unit": "cyc"
+    },
+    {
+     "key": "qt",
+     "label": "Queued total",
+     "unit": "cyc"
+    },
+    {
+     "key": "ot",
+     "label": "Overlap total",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "n": 1024,
+     "qc": 223,
+     "oc": 190,
+     "qt": 810,
+     "ot": 780.5,
+     "_ev": "doc",
+     "_src": [
+      "oldrms"
+     ]
+    },
+    {
+     "n": 2048,
+     "qc": 356,
+     "oc": 291,
+     "qt": 1051,
+     "ot": 995.5,
+     "_ev": "doc",
+     "_src": [
+      "oldrms"
+     ]
+    },
+    {
+     "n": 3072,
+     "qc": 490,
+     "oc": 392,
+     "qt": 1291,
+     "ot": 1204.5,
+     "_ev": "doc",
+     "_src": [
+      "oldrms"
+     ]
+    },
+    {
+     "n": 4096,
+     "qc": 624,
+     "oc": 494,
+     "qt": 1538.5,
+     "ot": 1423.5,
+     "_ev": "doc",
+     "_src": [
+      "oldrms"
+     ]
+    }
+   ],
+   "notes": [
+    "Interleaved one-thread schedule with scratch moved from tile 0 to tile 7 (other half): compute 1141 → 472 at n = 2048.",
+    "Totals include unpack, reduction and pack; L1 to L1 only, no DRAM."
+   ],
+   "sources": {
+    "oldrms": {
+     "doc": "legacy/measurements/rmsnorm/dst-half-pipeline.md: 2026-09-17, card 0, core (1,2), blackhole-py tests/timing/test_rmsnorm_half_pipeline.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    }
+   }
+  },
+  {
+   "id": "rules",
+   "title": "Scheduling rules for real overlap",
+   "columns": [
+    {
+     "key": "rule",
+     "label": "Rule"
+    },
+    {
+     "key": "why",
+     "label": "Effect"
+    }
+   ],
+   "rows": [
+    {
+     "rule": "Keep FPU and SFPU Dst accesses in different halves",
+     "why": "same half: 8 / 5 / 2.75 per pair at b = 1 / 4 / 16 vs 2.0",
+     "_ev": "meas",
+     "_src": [
+      "ovl2",
+      "sfpu-dst"
+     ]
+    },
+    {
+     "rule": "Put FPU and SFPU on different TRISCs for overlap",
+     "why": "one thread adds (2.0 per pair); two threads take the max (16 vs 32)",
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "rule": "In one thread, place MVMULs in SFPU dependency bubbles (after a dependent SFPMAD, MAD→ST slot)",
+     "why": "those MVMULs are free",
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "rule": "Address SFPU rows by immediates or ADDR_MOD, not INCRWC/SETRWC, next to a busy FPU",
+     "why": "INCRWC 2 FPU slots, SETRWC 1; face 34 → 16",
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "rule": "Drop STALLWAIT(SFPU, MATH) when the SFPU does not read the FPU's result",
+     "why": "+5 cycles per switch",
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "rule": "FPU → SFPLOAD needs no gap; SFPU write → FPU read needs a wait",
+     "why": "FPU→SFPU interlocked; SFPSTORE→MVMUL reads stale",
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst",
+      "fpu-dep"
+     ]
+    },
+    {
+     "rule": "If one thread must share a half, batch b >= 16",
+     "why": "(2b + 12)/b → 2.75 at 16",
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst"
+     ]
+    },
+    {
+     "rule": "Pad with TTNOP, never SFPNOP",
+     "why": "SFPNOP +0.5 each; TTNOP free up to 6",
+     "_ev": "meas",
+     "_src": [
+      "sfpu-dst"
+     ]
+    },
+    {
+     "rule": "Use half buffering (2 sections) for dependent FPU → SFPU work",
+     "why": "b = 32: 3.5625 → 2.3125 per item",
+     "_ev": "doc",
+     "_src": [
+      "old"
+     ]
+    },
+    {
+     "rule": "Restore SETC16(1) Dst offset after LLK-style switches",
+     "why": "firmware does not reset Tensix between launches; leftover offset 256 moved later cases into the same half",
+     "_ev": "meas",
+     "_src": [
+      "ovl2"
+     ]
+    },
+    {
+     "rule": "Run a fused epilogue's SFPU work on trisc2 (or trisc0) against the other Dst half",
+     "why": "SiLU face + 128 MVMUL: 130 cycles vs 258 on one thread; union = max of the two sides",
+     "_ev": "meas",
+     "_src": [
+      "epi"
+     ]
+    },
+    {
+     "rule": "Start every TRISC launch from a reset Tensix (Src bank sync, semaphores, thread config)",
+     "why": "state carries across launches: math keeping its Src banks makes the third launch block in UNPACR_NOP and the second read zeroed Src; blackhole-py worker.c now resets per launch (+0.14 us per 5-role launch)",
+     "_ev": "meas",
+     "_src": [
+      "epi",
+      "episync"
+     ]
+    },
+    {
+     "rule": "Hand a Dst half to another thread with STALLWAIT(SYNC, MATH or SFPU) then SEMPOST/SEMGET",
+     "why": "values bit-exact at 1, 2 and 4 faces per handoff; ~10 cycles per handoff",
+     "_ev": "meas",
+     "_src": [
+      "episync"
+     ]
+    }
+   ],
+   "sources": {
+    "ovl2": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/ovl.py",
+     "results": [
+      "results/overlap/2026-11-19-ovl2-card1.jsonl.gz"
+     ],
+     "cases": "ovl",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "sfpu-dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/overlap/2026-11-18-c-sfpu-dst-card1.jsonl.gz",
+      "results/overlap/2026-11-18-sfpu-dst-card1.jsonl.gz"
+     ],
+     "cases": "sfpu -k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "fpu-dep": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/fpu.py",
+     "results": [
+      "results/fpu/2026-11-18-fw3-fpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dep",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "old": {
+     "doc": "legacy/timing/fpu-sfpu-interleave.md: 2026-09-17, card 0, cores (1,2) and (1,4), blackhole-py tests/timing/test_fpu_sfpu_interleave.py; raw evidence not in uarch/results",
+     "card": 0,
+     "date": "2026-09-17"
+    },
+    "epi": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/epi.py",
+     "results": [
+      "results/overlap/2026-11-30-epi-card0.jsonl.gz"
+     ],
+     "cases": "epi",
+     "card": 0,
+     "date": "2026-11-30"
+    },
+    "episync": {
+     "probe": [
+      "probes/k_fpu.c"
+     ],
+     "driver": "probes/episync.py",
+     "results": [
+      "results/overlap/2026-11-30-episync-card0.jsonl.gz"
+     ],
+     "cases": "episync (one case per process)",
+     "card": 0,
+     "date": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "open",
+   "title": "Not measured",
+   "columns": [
+    {
+     "key": "q",
+     "label": "Question"
+    }
+   ],
+   "rows": [
+    {
+     "q": "16-bit Dst (FP16/BF16) half boundary and same-half penalty",
+     "_ev": "open"
+    },
+    {
+     "q": "Same-half penalty for SFPU → FPU direction in isolation (switch cost split per direction)",
+     "_ev": "open"
+    },
+    {
+     "q": "Minimum gap or wait for SFPSTORE → FPU read of the same rows",
+     "_ev": "open"
+    },
+    {
+     "q": "FPU → SFPLOAD gap 0 with two threads (only one thread probed)",
+     "_ev": "open"
+    },
+    {
+     "q": "SFPLOADMACRO on a half the FPU is using",
+     "_ev": "open"
+    },
+    {
+     "q": "Packer (PACR) or unpack-to-Dst contending with FPU/SFPU on a half",
+     "_ev": "open"
+    },
+    {
+     "q": "One-thread same-half MVMUL at b = 2, 8 (ELWMUL measured; assumed equal)",
+     "_ev": "open"
+    },
+    {
+     "q": "SFPSTORE to PACR gap on trisc2, and PACR on trisc2 against MVMUL on trisc1",
+     "_ev": "open"
+    }
+   ]
+  }
+ ]
+}

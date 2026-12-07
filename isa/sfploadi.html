@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPLOADI: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfploadi.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfploadi.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPLOADI</h1><div class=isa>
+<p class=meta><span>opcode 0x71</span><span>latency 1, load unit</span></p>
+<p>Load an immediate into an LReg: broadcasts a 16-bit immediate to the enabled lanes.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x71</td><td colspan=4><i>23:20</i>lreg</td><td colspan=4><i>19:16</i>mode</td><td colspan=16><i>15:0</i>imm</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>lreg</code></td><td>23:20</td><td>Destination L0..L7 (isa.LReg).</td></tr>
+<tr><td><code>mode</code></td><td>19:16</td><td>isa.LoadImm:
+<table>
+<tr><th class=n>mode</th><th>result</th></tr>
+<tr><td class=n>0</td><td>BF16 bits into the high half (low half 0)</td></tr>
+<tr><td class=n>1</td><td>FP16 converted to FP32</td></tr>
+<tr><td class=n>2</td><td>uint16 zero-extended</td></tr>
+<tr><td class=n>4</td><td>int16 sign-extended</td></tr>
+<tr><td class=n>8</td><td>replace the upper 16 bits (UPPER)</td></tr>
+<tr><td class=n>10</td><td>replace the lower 16 bits (LOWER)</td></tr>
+</table></td></tr>
+<tr><td><code>imm</code></td><td>15:0</td><td>The 16-bit pattern.</td></tr>
+</table>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>R in the half-register modes (8 UPPER / 10 LOWER), else none</td><td>R</td><td><span class=mute>none</span></td><td>1, load</td><td>UPPER / LOWER (8 / 10) right after a 2-cycle (MAD-column) write to R: corrupts the whole register, not only the preserved half. Put one SFPNOP or unrelated instruction in between.</td></tr>
+</table>
+<h4>Recipes</h4>
+<p>An exact FP32 or 32-bit constant is two instructions, UPPER then LOWER (or the reverse):</p>
+<pre>SFPLOADI lreg, mode=8,  imm=value &gt;&gt; 16
+SFPLOADI lreg, mode=10, imm=value &amp; 0xFFFF</pre>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r1"><code>SFPLOADI</code></a></td><td>0x71</td><td>load</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note> <small>[matrix, hazards]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r37 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r37"><code>SFPLOADI</code></a></td><td>mod0 8/10 (UPPER/LOWER)</td><td>VD (kept half)</td><td>-</td><td>VD</td><td class=note>half write: whole LReg corrupted <small>[matrix, hazard-values]</small></td></tr><tr id=r38 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r38"><code>SFPLOAD</code>/<code>SFPLOADI</code></a></td><td>full-width modes</td><td>-</td><td>-</td><td>VD</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/undetected.html">SFPU / Undetected hazards (stale reads)</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th>Missed read</th><th class=n>Wrong at gap 0 (of 2-cycle producers)</th><th>Gap 0 result (slot)</th><th>Gap 1 result</th><th>note</th></tr><tr id=r17 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r17">LOADI.lower</a></td><td>0x710a1234</td><td>mod0 10: kept upper half</td><td class=n>8 / 10</td><td>other (L0)</td><td>new</td><td class=note>other producers left the value unchanged (insensitive)</td></tr><tr id=r18 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r18">LOADI.upper</a></td><td>0x71084110</td><td>mod0 8: kept lower half</td><td class=n>7 / 10</td><td>insensitive/other (L0)</td><td>new</td><td class=note>other producers left the value unchanged (insensitive)</td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r31 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r31">LOADI</a></td><td>0x71004321</td><td class=n>1</td><td class=n>1.0</td><td class=n>65 / 7 / 0</td><td class=n>0 / 65 / 7</td><td class=n>0</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r66 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r66">LOADI.lower</a></td><td>0x710a1234</td><td class=n>1.0</td><td class=n>2.001</td><td class=n>2.999</td><td>other</td><td class=n>2.0</td><td class=n>2.0</td><td class=n>8</td></tr><tr id=r67 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r67">LOADI.upper</a></td><td>0x71084110</td><td class=n>1.0</td><td class=n>2.0</td><td class=n>3.0</td><td>other</td><td class=n>2.0</td><td class=n>2.0</td><td class=n>7</td></tr><tr id=r70 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r70">LOADI.full</a></td><td>0x71004110</td><td class=n>1.0</td><td class=n>2.0</td><td class=n>3.0</td><td>insensitive</td><td class=n>2.0</td><td class=n>2.0</td><td class=n>0</td></tr></table><h3><a href="../sfpu/load-store.html">SFPU / SFPLOAD / SFPSTORE / SFPLOADI timing</a></h3><table class=data><tr><th>Case</th><th>Value</th><th>note</th></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../sfpu/load-store.html#r2"><code>SFPLOADI</code> hi + lo pair (32-bit constant)</a></td><td>2.0 cyc/pair</td><td class=note> <small>[hazards]</small></td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../sfpu/load-store.html#r6">Half writes (LOAD mod0 14/15, LOADI mod0 8/10) after a 2-cycle write of VD</a></td><td>gap ≥ 1 needed; whole LReg corrupted</td><td class=note>loadi_lower gap 0 reads 0x0 <small>[matrix, hazard-values]</small></td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r7"><code>SFPMUL</code>, <code>SFPLOADI</code>, <code>SFPABS</code>, SFPIADD, SFPSHFT, SFPEXEXP, SFPSETEXP, SFPSETSGN, SFPDIVP2, SFPARECIP, SFPTRANSP, SFPCAST, SFP_STOCH_RND</a></td><td class=n>1.0</td><td class=n>0</td><td class=note> <small>[epi]</small></td></tr></table><h3><a href="../overlap/thread-state.html">FPU &amp; SFPU overlap / Per-thread vs shared Tensix state (two threads, one SFPU)</a></h3><table class=data><tr><th>State</th><th>Scope</th><th>Evidence</th><th>note</th></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../overlap/thread-state.html#r3">LRegs</a></td><td>shared</td><td>trisc0 writes L5 = 3.0 after trisc2 wrote 2.0; trisc2 stores 3.0</td><td class=note> <small>[episync]</small></td></tr></table><hr><p class=pn><a href="sfpload.html">&larr; SFPLOAD</a><a href="sfpstore.html">SFPSTORE &rarr;</a></p>
+</body>
+</html>

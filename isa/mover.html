@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>MOVER: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="mover.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="mover.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>MOVER</h1><div class=isa>
+<p class=meta><span>cfg.MOVER</span><span>4 fields</span></p>
+<p>Parameters for the mover <a href="xmov.html">XMOV</a> starts: an asynchronous L1 copy or zero-fill in 16-byte units.</p>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>src_addr</code></td><td>C 88</td><td>31:0</td><td>L1 source address, 16-byte units.</td></tr>
+<tr><td><code>dst_addr</code></td><td>C 89</td><td>31:0</td><td>Destination address, 16-byte units.</td></tr>
+<tr><td><code>size</code></td><td>C 90</td><td>29:0</td><td>Length in 16-byte units (16 bits are read).</td></tr>
+<tr><td><code>direction</code></td><td>C 90</td><td>31:30</td><td>0 = zero-fill L1, 3 = L1 to L1 (both measured). 1 and 2 target config / NCRISC code memory; not used.</td></tr>
+</table>
+<h4>Timing</h4>
+<p>Copy and zero-fill are exact, with no overrun.</p>
+<table>
+<tr><th>size</th><th class=n>copy (B/cycle)</th><th class=n>zero-fill (B/cycle)</th></tr>
+<tr><td>64 KB</td><td class=n>11.3</td><td class=n>14.1</td></tr>
+<tr><td>4 KB</td><td class=n>10.2</td><td class=n>13.1</td></tr>
+</table>
+</div><hr><p class=pn><a href="global.html">&larr; GLOBAL</a><a href="stall.html">Stall &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPU overview: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpu-overview.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpu-overview.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPU overview</h1><div class=isa>
+<p>The SFPU is a 32-lane, 32-bit vector unit working on LRegs. Measured on Blackhole A0 card 1.</p>
+
+<h4>Registers and lanes</h4>
+<ul>
+  <li>An LReg holds 32 lanes of 32 bits: 4 rows of 8, covering the even or the odd columns of 4 consecutive Dst rows (see <a href="lreg.html">LReg</a>).</li>
+  <li>Register operands (a, b, c, src, dest, lreg) take isa.LReg numbers.</li>
+  <li>Results are written only to L0..L7, and only in enabled lanes: a lane is enabled unless predication is on (<a href="sfpencc.html">SFPENCC</a>) and its condition flag is clear.</li>
+  <li>A destination of 12..15 does not execute the instruction: it records the instruction word as <a href="sfploadmacro.html">SFPLOADMACRO</a> template (destination - 12) instead. <a href="sfpconfig.html">SFPCONFIG</a> and SFPLOADMACRO are the exceptions.</li>
+</ul>
+
+<h4>Operand positions</h4>
+<p>The register-usage tables on each instruction name operands by encoding position:</p>
+<table>
+<tr><th>name</th><th>bits</th><th>field</th></tr>
+<tr><td><code>VD</code></td><td>7:4</td><td>dest</td></tr>
+<tr><td><code>VC</code></td><td>11:8</td><td>src / c</td></tr>
+<tr><td><code>VB</code></td><td>15:12</td><td>b</td></tr>
+<tr><td><code>VA</code></td><td>19:16</td><td>a</td></tr>
+<tr><td><code>mod</code></td><td>3:0</td><td>mode</td></tr>
+<tr><td><code>R</code></td><td>23:20</td><td>lreg of <a href="sfpload.html">SFPLOAD</a>, <a href="sfploadi.html">SFPLOADI</a>, <a href="sfpstore.html">SFPSTORE</a>, <a href="sfplut.html">SFPLUT</a>, <a href="sfploadmacro.html">SFPLOADMACRO</a></td></tr>
+</table>
+<p>&quot;stall logic sees&quot; = what the hardware waits on; a read it does not see is an undetected hazard (the &quot;missed hazards&quot; column).</p>
+
+<h4>Timing</h4>
+<table>
+<tr><th>class</th><th>instructions</th><th class=n>latency</th></tr>
+<tr><td>default</td><td>everything else</td><td class=n>1</td></tr>
+<tr><td>MAD column</td><td><a href="sfpmad.html">SFPMAD</a>, <a href="sfpmul.html">SFPMUL</a>, <a href="sfpadd.html">SFPADD</a>, <a href="sfpmuli.html">SFPMULI</a>, <a href="sfpaddi.html">SFPADDI</a>, <a href="sfpmul24.html">SFPMUL24</a>, <a href="sfplut.html">SFPLUT</a>, <a href="sfplutfp32.html">SFPLUTFP32</a></td><td class=n>2</td></tr>
+<tr><td>holds issue slot +1 cycle</td><td><a href="sfpswap.html">SFPSWAP</a> (all modes), <a href="sfpshft2.html">SFPSHFT2</a> (modes 2, 3, 4): the hardware stalls the next non-SFPNOP SFPU op</td><td class=n>&ndash;</td></tr>
+</table>
+<p>Issue rate: one instruction per cycle.</p>
+
+<h4>Hazards</h4>
+<table>
+<tr><th>hazard</th><th>handling</th></tr>
+<tr><td>RAW after a 2-cycle producer</td><td>The hardware stalls most of them. The ones it misses are listed per instruction; fix with one <a href="sfpnop.html">SFPNOP</a> or unrelated instruction in between.</td></tr>
+<tr><td>WAW</td><td>Needs nothing: the later write wins.</td></tr>
+</table>
+<p class=mute>Measured on Blackhole A0 card 1 across 46 producers x 70 consumers (boop-docs/probes/model.py).</p>
+</div><hr><p class=pn><a href="incrwc.html">&larr; INCRWC</a><a href="sfpload.html">SFPLOAD &rarr;</a></p>
+</body>
+</html>

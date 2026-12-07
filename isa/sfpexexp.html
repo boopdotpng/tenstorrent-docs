@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPEXEXP: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpexexp.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpexexp.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPEXEXP</h1><div class=isa>
+<p class=meta><span>opcode 0x77</span><span>latency 1, simple unit</span></p>
+<p>Extract the exponent: VD = the FP32 exponent field of VC as an integer.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x77</td><td colspan=12><i>23:12</i>imm</td><td colspan=4><i>11:8</i>src</td><td colspan=4><i>7:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>imm</code></td><td>23:12</td><td class=mute>–</td></tr>
+<tr><td><code>src</code></td><td>11:8</td><td>VC (isa.LReg).</td></tr>
+<tr><td><code>dest</code></td><td>7:4</td><td>VD (isa.LReg).</td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td><ul>
+  <li>0: exponent minus 127.</li>
+  <li>1: the raw biased exponent.</li>
+  <li>2: also set each lane&#x27;s condition flag from the sign of the result.</li>
+  <li>8: invert that flag.</li>
+</ul></td></tr>
+</table>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>VC</td><td>VD</td><td>VC</td><td>1 (simple)</td><td><span class=mute>none</span></td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r7"><code>SFPEXEXP</code></a></td><td>0x77</td><td>simple</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r7"><code>SFPMOV</code>/ABS/NOT/LZ/EXEXP/EXMAN/CAST/DIVP2</a></td><td>all tested</td><td>VC</td><td>VC</td><td>VD</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r20 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r20">EXEXP</a></td><td>0x77000100</td><td class=n>1</td><td class=n>1.0</td><td class=n>64 / 8 / 0</td><td class=n>0 / 64 / 8</td><td class=n>0</td><td class=n>0</td><td class=n>5</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r31 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r31">EXEXP.vc</a></td><td>0x77000040</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r7"><code>SFPMUL</code>, <code>SFPLOADI</code>, <code>SFPABS</code>, SFPIADD, SFPSHFT, SFPEXEXP, SFPSETEXP, SFPSETSGN, SFPDIVP2, SFPARECIP, SFPTRANSP, SFPCAST, SFP_STOCH_RND</a></td><td class=n>1.0</td><td class=n>0</td><td class=note> <small>[epi]</small></td></tr></table><hr><p class=pn><a href="sfpdivp2.html">&larr; SFPDIVP2</a><a href="sfpexman.html">SFPEXMAN &rarr;</a></p>
+</body>
+</html>

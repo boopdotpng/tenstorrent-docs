@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Baby RISC-V cores: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="baby-risc-v-cores.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="baby-risc-v-cores.md">md</a><a href="../index.html">instructions</a> / Baby RISC-V</p><h1 class=mono>Baby RISC-V cores</h1><div class=isa>
+<p class=meta><span>BRISC</span><span>NCRISC</span><span>TRISC0..2</span></p>
+<p>The five RV32 cores per Tensix tile. Source: tt-isa-documentation BabyRISCV/InstructionSet.md plus a probe on a p150a (2026-11-14) that ran on every core.</p>
+
+<h4>ISA support</h4>
+<table>
+<tr><th>extension / instruction</th><th>BRISC</th><th>NCRISC</th><th>TRISC0</th><th>TRISC1</th><th>TRISC2</th></tr>
+<tr><td>RV32IM</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Zba</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Zbb</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>pack / brev8 / grevi</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Zaamo (see below)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>F (subset)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Zfh (subset)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>ebreak (pauses the core for the debugger)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>mret</td><td>yes</td><td>yes</td><td class=mute>no</td><td class=mute>no</td><td class=mute>no</td></tr>
+<tr><td>V (subset; see below)</td><td>hangs</td><td>hangs</td><td>hangs</td><td>hangs</td><td>yes</td></tr>
+</table>
+<div class=bad><p>V on any core but TRISC2: <code>vsetvli</code> still returns a VL, but the first vector load, ALU op or store hangs the core until <code>tt-smi -r</code>.</p></div>
+
+<h4>Unimplemented instructions</h4>
+<p>Unimplemented encodings are UndefinedBehavior, not a trap.</p>
+<table>
+<tr><th>group</th><th>instructions</th></tr>
+<tr><td>F</td><td><code>fdiv</code>, <code>fsqrt</code></td></tr>
+<tr><td>A</td><td><code>lr.w</code>, <code>sc.w</code></td></tr>
+<tr><td>bitmanip</td><td>Zbs, Zbc, <code>packh</code>, <code>zip</code>, <code>unzip</code></td></tr>
+<tr><td>RVV</td><td><code>vdiv</code>, <code>vdivu</code>, <code>vrem</code>, <code>vremu</code>, <code>vfdiv</code>, <code>vfrdiv</code>, <code>vfsqrt</code>, <code>vfrsqrt7</code>, <code>vfrec7</code></td></tr>
+<tr><td>RV32I</td><td><code>ecall</code> does nothing on every core: no trap, no hang <span class="tag p">probed</span>. <code>mtvec</code> always reads 0.</td></tr>
+</table>
+
+<h4>Floating-point behaviour</h4>
+<table>
+<tr><th>topic</th><th>behaviour</th></tr>
+<tr><td>Rounding mode</td><td><code>rm</code> is encoded but ignored: always round to nearest even (<code>fcvt.w.s</code> 3.75 with rtz gives 4).</td></tr>
+<tr><td>FP CSRs</td><td><code>fcsr</code> exists; <code>fflags</code> and <code>frm</code> do not.</td></tr>
+<tr><td>Denormals</td><td>Arithmetic and fused ops treat denormal inputs as zero and flush denormal results <span class="tag p">probed</span>.</td></tr>
+<tr><td>Fused ops</td><td><code>fmadd</code> / <code>fmsub</code> / <code>fnmsub</code> / <code>fnmadd</code> are not IEEE fused: the rounding sits between separate mul+add and a true FMA.</td></tr>
+<tr><td>Zfh in BF16 mode</td><td>See <code>cfg0</code> bit 30 below.</td></tr>
+</table>
+
+<h4>CSRs</h4>
+<table>
+<tr><th class=n>CSR</th><th>name</th><th>notes</th></tr>
+<tr><td class=n>0x003</td><td><code>fcsr</code></td><td>Exists; rounding-mode bits ignored (number per tt-isa-documentation CSRs.md).</td></tr>
+<tr><td class=n>0x7C0</td><td><code>cfg0</code></td><td>
+  <ul>
+    <li>bit 30: Zfh (<code>.h</code>) arithmetic is BF16 instead of FP16. RVV FP ops at SEW=16 and <code>vfwcvt.f.f.v</code> follow it too.</li>
+    <li>bit 31: in that mode, 1 = RTNE, 0 = RTZ.</li>
+  </ul>
+</td></tr>
+<tr><td class=n>0xC00</td><td><code>cycle</code></td><td>Read with <code>csrrs rd, 0xC00, x0</code>.</td></tr>
+<tr><td class=n>0xC02</td><td><code>instret</code></td><td>Read with <code>csrrs rd, 0xC02, x0</code>.</td></tr>
+<tr><td class=n>-</td><td><code>time</code></td><td>Not implemented: <code>csrrs rd, 0xC01, x0</code> reads 0 on every core, no trap <span class="tag p">probed</span>.</td></tr>
+</table>
+<div class=warn><p>With <code>cfg0</code> bit 30 set, <code>fcvt.s.h</code> / <code>fcvt.h.s</code> still convert as FP16 (0x3FC0 -&gt; 0x77C00000 <span class="tag p">probed</span>). Convert bf16 &lt;-&gt; f32 with a 16-bit shift instead.</p></div>
+
+<h4>Zaamo atomics</h4>
+<table>
+<tr><th>topic</th><th>behaviour</th></tr>
+<tr><td>Targets</td><td>Local L1 only. Not MMIO, not other tiles (use NoC atomics for those).</td></tr>
+<tr><td>Ordering</td><td>aq/rl ignored; always run as aq+rl.</td></tr>
+<tr><td>LR/SC</td><td>No <code>lr.w</code> / <code>sc.w</code>.</td></tr>
+<tr><td>Probed</td><td><code>amoadd.w</code>, <code>amoswap.w</code>, <code>amoor.w</code>, <code>amomaxu.w</code> <span class="tag p">probed</span></td></tr>
+</table>
+
+<h4>RVV on TRISC2</h4>
+<table>
+<tr><th>topic</th><th>behaviour</th></tr>
+<tr><td>Sizes</td><td>VLEN = 128 bits, ELEN = 32: SEW is 8, 16 or 32.</td></tr>
+<tr><td>e64</td><td><div class=bad><p>A <code>vsetvli</code> with e64 hung TRISC2.</p></div></td></tr>
+<tr><td>Tail / mask policy</td><td>ta/ma ignored (always undisturbed); there is no vill bit.</td></tr>
+<tr><td>Performance quirks</td><td>Most ops carry a false dependency on vd; fractional LMUL behaves like LMUL&gt;1; LMUL&gt;1 is split into micro-ops (camel-cdr's rvv-bench).</td></tr>
+</table>
+<table>
+<tr><th>benchmark (cycles)</th><th class=n>RVV</th><th class=n>scalar</th></tr>
+<tr><td>copy 4 KiB of L1 (vle32/vse32 at m8 vs 8x-unrolled lw/sw)</td><td class=n>1298</td><td class=n>3349</td></tr>
+<tr><td>sum 1024 words</td><td class=n>1372</td><td class=n>4092</td></tr>
+</table>
+
+<h4>What blackhole-py tinybh/compiler/isa.py encodes</h4>
+<p>RV32IM only (plus fence). The extensions above (Zba, Zbb, Zbkb/grevi, Zaamo, F, Zfh, RVV) are not used by codegen, so their encoders were removed.</p>
+</div><hr><p class=pn><a href="dataformat.html">&larr; DataFormat</a><a href="noc-overview.html">NoC overview &rarr;</a></p>
+</body>
+</html>

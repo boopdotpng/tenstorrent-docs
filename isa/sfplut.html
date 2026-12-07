@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPLUT: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfplut.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfplut.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPLUT</h1><div class=isa>
+<p class=meta><span>opcode 0x73</span><span>latency 2, mad unit</span></p>
+<p>Three-segment piecewise-linear function with 8-bit coefficients: VD = a * |L3| + b. <a href="sfplutfp32.html">SFPLUTFP32</a> is the precise version.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x73</td><td colspan=4><i>23:20</i>lreg</td><td colspan=4><i>19:16</i>mode</td><td colspan=16><i>15:0</i>addr</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>lreg</code></td><td>23:20</td><td>VD (isa.LReg).</td></tr>
+<tr><td><code>mode</code></td><td>19:16</td><td>Flags: 4 give the result the sign of L3; 8 destination register number from L7.</td></tr>
+<tr><td><code>addr</code></td><td>15:0</td><td>Keep 0.</td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py>x = abs(L3)
+seg = L0 <span class=k>if</span> x &lt; 1 <span class=k>else</span> L1 <span class=k>if</span> x &lt; 2 <span class=k>else</span> L2     <span class=c># [0, 1), [1, 2), 2 and up</span>
+a, b = fp8(seg &gt;&gt; 8 &amp; 0xFF), fp8(seg &amp; 0xFF)   <span class=c># bits 15:8, 7:0</span>
+r = a * x + b                                  <span class=c># fused: one rounding</span>
+<span class=k>if</span> mode &amp; 4: r = copysign(r, L3)               <span class=c># sign of L3</span>
+vd = L7 &amp; 15 <span class=k>if</span> mode &amp; 8 <span class=k>else</span> lreg             <span class=c># per lane; only vd &lt; 8 is written</span>
+LReg[vd] = r
+
+<span class=k>def</span> fp8(v):   <span class=c># bit 7 sign, 6:4 exponent e, 3:0 mantissa m</span>
+  <span class=k>if</span> v == 0xFF: <span class=k>return</span> 0.0
+  <span class=k>return</span> (-1)**(v &gt;&gt; 7) * (1 + (v &amp; 15) / 16) * 2**-(v &gt;&gt; 4 &amp; 7)   <span class=c># magnitudes 0.0078 .. 1.9375</span></code></pre>
+<p>Matches hardware bit for bit, including both flags. <span class="tag p">probed</span></p>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>L0..L3, + L7 if mod &amp; 8</td><td>L0..L7 if mod &amp; 8, else R</td><td>= reads</td><td>2, mad (timing as <a href="sfpmad.html">SFPMAD</a>)</td><td><span class=mute>none</span></td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r3"><code>SFPLUT</code></a></td><td>0x73</td><td>mad</td><td class=n>2</td><td class=n>1</td><td>-</td><td class=note>reads L0-L3 implicitly <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r4"><code>SFPLUT</code></a></td><td>default</td><td>L0-L3</td><td>L0-L3</td><td>VD</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r7">LUT</a></td><td>0x73000000</td><td class=n>2</td><td class=n>2.0</td><td class=n>19 / 50 / 3</td><td class=n>0 / 62 / 10</td><td class=n>15</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r11">LUT.impl</a></td><td>0x73400000</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>4.0</td><td class=n>0</td></tr></table><hr><p class=pn><a href="sfpstore.html">&larr; SFPSTORE</a><a href="sfpmuli.html">SFPMULI &rarr;</a></p>
+</body>
+</html>

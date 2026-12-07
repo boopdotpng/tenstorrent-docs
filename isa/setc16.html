@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SETC16: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="setc16.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="setc16.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Configuration</p><h1 class=mono>SETC16</h1><div class=isa>
+<p class=meta><span>opcode 0xB2</span><span>configuration unit</span></p>
+<p>Write a ThreadConfig word. Replaces the whole word; ThreadConfig fields are at most 16 bits.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0xB2</td><td colspan=8><i>23:16</i>word</td><td colspan=16><i>15:0</i>value</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>word</code></td><td>23:16</td><td>ThreadConfig word index (cfg <code>Space.THREAD</code>, see <a href="thread.html">ThreadConfig</a>).</td></tr>
+<tr><td><code>value</code></td><td>15:0</td><td>New value of the word.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py>thread_config[thread][word] = value    <span class=c># whole word replaced</span></code></pre>
+</div><h2>Timing</h2><h3><a href="../sync/stallwait.html">Tensix stalls, drains &amp; semaphores / STALLWAIT cost in context</a></h3><table class=data><tr><th>STALLWAIT (block, wait)</th><th>Context</th><th class=n>Added <small>cyc</small></th><th>note</th></tr><tr id=r2 class=ev-derived title="derived"><td><a href="../sync/stallwait.html#r2">SFPU, MATH</a></td><td>per FPU → SFPU switch after b MVMULs</td><td class=n>5</td><td class=note>ovl-rwc-llk-b* − ovl-rwc-llk-nostall-b*, b = 1, 2, 4, 8 all give 5 <small>[ovl]</small></td></tr></table><h3><a href="../sync/config.html">Tensix stalls, drains &amp; semaphores / Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)</a></h3><table class=data><tr><th>Op</th><th>Context</th><th class=n>Cost <small>cyc</small></th><th>note</th></tr><tr id=r2 class=ev-derived title="derived"><td><a href="../sync/config.html#r2"><code>SETC16</code></a></td><td>before each UNPACR</td><td class=n>1</td><td class=note>extra-setc16 11 vs 10 (SETC16 41) <small>[unpack-extra]</small></td></tr><tr id=r7 class=ev-derived title="derived"><td><a href="../sync/config.html#r7"><code>SETC16</code> (DEST_TARGET offset)</a></td><td>before each of 4 MOPs</td><td class=n>1</td><td class=note>ovh-setc16-dest-mop 36 vs ovh-mop4 32 <small>[fpu-ovh]</small></td></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../sync/config.html#r8"><code>SETC16</code></a></td><td>issue rate, other thread busy on FPU</td><td class=n>1.0</td><td class=note>ovl-mt-setc16: T0 SETC16 stream beside a T1 MVMUL stream, both 1.0 <small>[ovl]</small></td></tr><tr id=r12 class=ev-doc title="documented"><td><a href="../sync/config.html#r12"><code>SETC16</code></a></td><td>ISA latency, IPC 3</td><td class=n>1</td><td class=note>separate ThreadConfig group, one per thread <small>[doc-cfg]</small></td></tr></table><h3><a href="../unpack-pack/unpack-extra-ops.html">Unpacker &amp; Packer / Cost of ops llama emits between UNPACRs</a></h3><table class=data><tr><th>Extra op</th><th class=n>n=16 <small>cyc</small></th><th class=n>n=256 <small>cyc</small></th><th>Delta n16 / n256 <small>cyc</small></th></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../unpack-pack/unpack-extra-ops.html#r9"><code>SETC16</code> 41</a></td><td class=n>11.0</td><td class=n>11.0</td><td>+1 / +1</td></tr></table><h3><a href="../overlap/switch-cost.html">FPU &amp; SFPU overlap / One thread: counter re-pointing and the LLK switch</a></h3><table class=data><tr><th>Per-switch words</th><th class=n>b=1 <small>cyc/pair</small></th><th class=n>b=2 <small>cyc/pair</small></th><th class=n>b=4 <small>cyc/pair</small></th><th class=n>b=8 <small>cyc/pair</small></th><th>b=16 <small>cyc/pair</small></th><th>Fit</th><th>note</th></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../overlap/switch-cost.html#r1">LLK without STALLWAIT (4 words)</a></td><td class=n>6.0</td><td class=n>4.0</td><td class=n>3.0</td><td class=n>2.5</td><td>—</td><td>(2b + 4) / b</td><td class=note>SETC16 Dst offset + SETRWC on both sides <small>[ovl2]</small></td></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../overlap/switch-cost.html#r2">LLK sfpu_start: <code>SETC16</code> + <code>STALLWAIT</code>(SFPU, MATH) + <code>SETRWC</code></a></td><td class=n>11.0</td><td class=n>6.5</td><td class=n>4.25</td><td class=n>3.125</td><td class=n>2.625</td><td>(2b + 4 + 5) / b</td><td class=note>b=16 body: 5 extra words + stall <small>[ovl2]</small></td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r2"><code>SETC16</code></a></td><td class=n>1.0</td><td class=n>0</td><td class=note> <small>[ovl2]</small></td></tr></table><h3><a href="../overlap/thread-state.html">FPU &amp; SFPU overlap / Per-thread vs shared Tensix state (two threads, one SFPU)</a></h3><table class=data><tr><th>State</th><th>Scope</th><th>Evidence</th><th>note</th></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../overlap/thread-state.html#r4">RWCs, ADDR_MODs, Dst offset (<code>SETC16</code> 1)</a></td><td>per thread</td><td>two threads walk their own RWC and Dst offset in every handoff case</td><td class=note> <small>[episync]</small></td></tr></table><hr><p class=pn><a href="rdcfg.html">&larr; RDCFG</a><a href="rmwcib0.html">RMWCIB0 &rarr;</a></p>
+</body>
+</html>

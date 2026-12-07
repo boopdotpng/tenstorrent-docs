@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>MATH: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="math.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="math.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>MATH</h1><div class=isa>
+<p class=meta><span>cfg.MATH</span><span>8 fields</span></p>
+<p>Shared FPU / SFPU formats, Dst accumulation width, the packer's ReLU, and the Config bank reset.</p>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>srca_fmt</code></td><td>C 1</td><td>20:17</td><td>SrcA DataFormat for the FPU. Read only when <code>THREAD.disable_implied_srca=1</code>; otherwise the FPU uses the format the unpacker handed over, for both operands.</td></tr>
+<tr><td><code>srcb_fmt</code></td><td>C 1</td><td>24:21</td><td>Ignored by the FPU (it follows SrcA). Only picks FP16 vs BF16 decoding for <a href="sfpload.html">SFPLOAD</a> DEFAULT mode when <code>sfpu_fp32_acc=0</code> and <code>sfpu_dst_fmt_en=0</code>, and <code>srcb_fmt_ovrd</code> replaces it there when set <span class="tag p">probed</span>.</td></tr>
+<tr><td><code>dst_fmt</code></td><td>C 1</td><td>28:25</td><td>Dst accumulator DataFormat (FLOAT32 or FLOAT16_B).</td></tr>
+<tr><td><code>fp32_dst_acc</code></td><td>C 1</td><td>29</td><td>1 = FPU accumulates into 32-bit Dst rows (8 tiles per Dst half).</td></tr>
+<tr><td><code>sfpu_fp32_acc</code></td><td>C 1</td><td>30</td><td>1 = SFPU reads and writes 32-bit Dst rows.</td></tr>
+<tr><td><code>fpu_srnd_en</code></td><td>C 1</td><td>0</td><td>1 = stochastic rounding of FPU writes into a 16-bit Dst. Turn on for long bf16 accumulations; leave off with <code>fp32_dst_acc=1</code>. See <a href="math.html#math-stochastic-rounding">Stochastic rounding</a> below.</td></tr>
+<tr><td><code>relu_mode</code></td><td>C 2</td><td>3:2</td><td>ReLU the packer applies to the datums it reads (Dst unchanged):
+  <ul>
+    <li>0 off</li>
+    <li>1 <code>max(x, 0)</code></li>
+    <li>2 zero where <code>x &lt;= threshold</code></li>
+    <li>3 <code>min(x, threshold)</code></li>
+  </ul>
+  The register field is 4 bits ([5:2]); only these low 2 bits are read.</td></tr>
+<tr><td><code>relu_threshold</code></td><td>C 2</td><td>21:6</td><td>16-bit threshold in the packer's <code>in_fmt</code>: a BF16 pattern for in_fmt FLOAT16_B and FLOAT32, an FP16 pattern for FLOAT16. NaNs seen in a mode-2 FP16 run were not the ReLU <span class="tag p">probed</span>: that run told the packer its input was FP16 while Dst held 32-bit values, which alone turns |x| in [1, 2) into NaN with ReLU off (see <a href="pack.html">PACK</a>).</td></tr>
+<tr><td><code>state_reset</code></td><td>C 4</td><td>0</td><td>Any MMIO write to this word (any value) instantly zeroes words 0..179 of the Config bank its address selects (word 4 bank 0, word 228 bank 1); words 180+ and the other bank are kept. Boot uses it. An RMWCIB to the word only stores the bit and resets nothing.</td></tr>
+</table>
+<h4 id=math-stochastic-rounding>Stochastic rounding</h4>
+<p>Default rounding of FPU results into a 16-bit Dst is nearest, ties away from zero. A sum of two bf16 values often lands exactly on a tie, so long bf16 accumulations creep upward <span class="tag p">probed</span>. <code>fpu_srnd_en=1</code> fixes that at no cycle cost (1.125 cycles per ELWADD either way).</p>
+<table>
+<tr><th class=n>N(0,1) tiles summed</th><th class=n>default: bias</th><th class=n>default: RMS error</th><th class=n>stochastic: bias</th><th class=n>stochastic: RMS error</th></tr>
+<tr><td class=n>64</td><td class=n>+1.3%</td><td class=n>1.8%</td><td class=n>&minus;0.2%</td><td class=n>1.2%</td></tr>
+<tr><td class=n>256</td><td class=n>+4.8%</td><td class=n>6.0%</td><td class=n>&minus;0.6%</td><td class=n>2.4%</td></tr>
+<tr><td class=n>512</td><td class=n>+10.1%</td><td class=n>12.3%</td><td class=n>&minus;0.2%</td><td class=n>3.2%</td></tr>
+</table>
+<p class=mute>Each step adds a bf16 tile into Dst with 8 ELWADDs; compared against an fp64 sum. Source: blackhole-py test/probe_srnd.py, card 0.</p>
+<table>
+<tr><th>rule</th><th>why</th></tr>
+<tr><td>Only with a 16-bit Dst (<code>fp32_dst_acc=0</code>).</td><td>With an fp32 Dst it still applies and makes the error about 15&times; worse <span class="tag p">probed</span>.</td></tr>
+<tr><td>Expect small addends to be slightly off.</td><td>Addends of 1/4 .. 1/64 ULP are kept at only 0.8&ndash;0.9&times; their value; below 1/256 ULP there is a floor of about 2<sup>-10</sup> per add, so tiny values are over-counted <span class="tag p">probed</span>.</td></tr>
+<tr><td>Seed <a href="global.html"><code>GLOBAL.prng_seed</code></a> for reproducible output (recipe below).</td><td>Without a reseed the generator's state carries over from the previous launch.</td></tr>
+<tr><td>Seed each core differently if their rounding should be independent.</td><td>Cores with the same seed make identical rounding choices <span class="tag p">probed</span>.</td></tr>
+</table>
+<h4>Recipe: bitwise-reproducible stochastic rounding</h4>
+<pre>RMWCIB  fpu_srnd_en = 1            # C1[0]
+WRCFG   C186 = seed                # or a RISC store; NOT RMWCIB (that doesn't reseed)
+wait &gt;= 2000 cycles before the first rounded FPU write
+... FPU work ...                   # output now identical across launches</pre>
+<div class=warn><p>tt-llk's <code>init_prng_seed</code> waits 600 SFPNOPs (about 700 cycles): too short. 84&ndash;172 of 1024 outputs still differed between launches <span class="tag p">probed</span>. The generator advances per use, not with time, so once seeded and settled, timing jitter doesn't affect the result.</p></div>
+
+</div><hr><p class=pn><a href="pack-addr-mod.html">&larr; PACK_ADDR_MOD</a><a href="unpack.html">UNPACK &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Thread split and sync overhead, small jobs (old data): Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="thread-sync-old.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="thread-sync-old.md">md</a><a href="../bench.html">benchmarks</a> / FPU &amp; SFPU overlap</p><h1>Thread split and sync overhead, small jobs (old data)</h1><p class=lede>Median total cycles, ELWMUL + SFPLOAD/SFPMAD, batch 32, core (1,2), card 0.</p><div class=scroll><table class=data><tr><th>Placement / schedule</th><th class=n>64 items <small>cyc</small></th><th class=n>128 items <small>cyc</small></th><th class=n>256 items <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-doc title="documented"><td>Same half, one thread</td><td class=n>236</td><td class=n>450</td><td class=n>878</td><td class=note></td></tr><tr id=r1 class=ev-doc title="documented"><td>Same half, FPU T1 / SFPU T0</td><td class=n>318</td><td class=n>521</td><td class=n>901</td><td class=note></td></tr><tr id=r2 class=ev-doc title="documented"><td>Opposite halves, one thread</td><td class=n>235</td><td class=n>433</td><td class=n>821</td><td class=note></td></tr><tr id=r3 class=ev-doc title="documented"><td>Opposite halves, FPU T1 / SFPU T0</td><td class=n>294</td><td class=n>431</td><td class=n>685</td><td class=note></td></tr><tr id=r4 class=ev-doc title="documented"><td>Opposite halves, semaphore round trip per burst</td><td class=n>362</td><td class=n>593</td><td class=n>1055</td><td class=note>deliberate per-burst handshake; cost control</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>Two threads lose at 64 items: one start/finish rendezvous costs more than the overlap saves.</li></ul><h2>Sources</h2><ul class=src><li><b>old</b>: card 0 2026-09-17; doc <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/legacy/timing/fpu-sfpu-interleave.md">legacy/timing/fpu-sfpu-interleave.md</a>: 2026-09-17, card 0, cores (1,2) and (1,4), blackhole-py tests/timing/test_fpu_sfpu_interleave.py; raw evidence not in uarch/results</li></ul><hr><p class=pn><a href="../overlap/half-buffer.html">&larr; Dependent FPU → SFPU pipeline with half buffering (old data)</a><a href="../overlap/rmsnorm-old.html">Applied: hybrid RMSNorm compute interval (old data) &rarr;</a></p>
+</body>
+</html>

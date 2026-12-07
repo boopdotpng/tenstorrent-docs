@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>THREAD: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="thread.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="thread.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>THREAD</h1><div class=isa>
+<p class=meta><span>cfg.THREAD</span><span>12 fields</span><span>ThreadConfig</span></p>
+<p>Per-thread control registers.</p>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>cfg_bank</code></td><td>T 0</td><td>0</td><td>Which of the two shared Config banks this thread reads (0 or 1).</td></tr>
+<tr><td><code>dst_offset</code></td><td>T 1</td><td>11:0</td><td>Dst row offset added to every FPU and SFPU Dst address (picks the Dst half). Not applied by the packer.</td></tr>
+<tr><td><code>disable_implied_srca</code></td><td>T 2</td><td>0</td><td>0: FPU uses the SrcA format the unpacker handed over with the bank; <code>MATH.srca_fmt</code> ignored. 1: FPU uses <code>MATH.srca_fmt</code>.</td></tr>
+<tr><td><code>sfpu_dst_fmt_en</code></td><td>T 4</td><td>0</td><td>1 = SFPLOAD/SFPSTORE in DEFAULT mode use <code>sfpu_dst_fmt</code>. ttrv always sets it.</td></tr>
+<tr><td><code>sfpu_dst_fmt</code></td><td>T 4</td><td>4:1</td><td>SFPU Dst DataFormat when <code>sfpu_dst_fmt_en=1</code>.</td></tr>
+<tr><td><code>srca_override_addr</code></td><td>T 5</td><td>2</td><td>
+  <ul>
+    <li>1: unpacker 0 takes its SrcA row from the output address (row &amp; 63). Required for every unpack to SrcA (0 corrupts it). Default.</li>
+    <li>0: row comes from the SrcRow counter. Required for unpack straight to Dst, so toggle to 0 around each unpack to Dst.</li>
+  </ul>
+</td></tr>
+<tr><td><code>disable_clr_dvalid_a</code></td><td>T 7</td><td>0</td><td>1: a clear-dvalid of SrcA still flips the bank but leaves it with math, so later passes reuse the data without waiting (98 vs ~46k cycles). The unpacker then blocks on that bank until it is really released.</td></tr>
+<tr><td><code>disable_clr_dvalid_b</code></td><td>T 7</td><td>1</td><td>Same for SrcB.</td></tr>
+<tr><td><code>fidelity_phase</code></td><td>T 11</td><td>1:0</td><td>Added to the FPU's fidelity counter (0..3).</td></tr>
+<tr><td><code>unpack_ctx_offset[i]</code></td><td>T 41</td><td>3:0 / 11:8</td><td>Added to the config context an <a href="unpacr.html">UNPACR</a> selects.</td></tr>
+<tr><td><code>unpack_ctx_reset[i]</code></td><td>T 41</td><td>4 / 12</td><td>Pulse: reset the context counter to 0 (also <code>unpack[i].context_reset</code>).</td></tr>
+<tr><td><code>unpack_ctx_inc[i]</code></td><td>T 41</td><td>5 / 13</td><td>Increment the context counter.</td></tr>
+</table>
+</div><hr><p class=pn><a href="config-overview.html">&larr; Config overview</a><a href="addr-mod.html">ADDR_MOD &rarr;</a></p>
+</body>
+</html>

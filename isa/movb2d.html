@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>MOVB2D: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="movb2d.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="movb2d.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / FPU</p><h1 class=mono>MOVB2D</h1><div class=isa>
+<p class=meta><span>opcode 0x13</span><span>latency 4</span></p>
+<p>Move SrcB to Dst. Waits for the SrcB bank, then copies rows of 16 columns, optionally broadcasting.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x13</td><td colspan=1><i>23</i>lo16</td><td colspan=6><i>22:17</i>src</td><td colspan=3><i>16:14</i>addr_mod</td><td colspan=3><i>13:11</i>mode</td><td colspan=11><i>10:0</i>dst</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>lo16</code></td><td>23</td><td>Keep 0 (as <a href="mova2d.html">MOVA2D</a>).</td></tr>
+<tr><td><code>src</code></td><td>22:17</td><td>SrcB row (6 bits), added to the SrcB RWC.</td></tr>
+<tr><td><code>addr_mod</code></td><td>16:14</td><td>Address-modifier slot applied afterwards (0..7).</td></tr>
+<tr><td><code>mode</code></td><td>13:11</td><td>Flags (OR together):
+<ul>
+  <li>4: move an aligned 4 rows instead of one</li>
+  <li>2: broadcast one SrcB row to an aligned 8 Dst rows</li>
+  <li>1: broadcast column 0 to all 16 columns</li>
+</ul></td></tr>
+<tr><td><code>dst</code></td><td>10:0</td><td>Dst row (10 bits), added to THREAD.dst_offset and the Dst RWC.</td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py>wait_until(SrcB bank owned by math)
+b = src + RWC.SrcB; d = dst + THREAD.dst_offset + RWC.Dst
+n = 8 <span class=k>if</span> mode &amp; 2 <span class=k>else</span> 4 <span class=k>if</span> mode &amp; 4 <span class=k>else</span> 1
+<span class=k>for</span> r <span class=k>in</span> <span class=k>range</span>(n):
+  row = SrcB[b] <span class=k>if</span> mode &amp; 2 <span class=k>else</span> SrcB[b+r]
+  Dst[d+r][:] = [row[0]] * 16 <span class=k>if</span> mode &amp; 1 <span class=k>else</span> row[:]
+apply(addr_mod)</code></pre>
+<p>32-bit Dst write and the 3-cycle read rule: as <a href="mova2d.html">MOVA2D</a>.</p>
+</div><h2>Timing</h2><h3><a href="../unpack-pack/format-conversion.html">Unpacker &amp; Packer / Data format conversion facts</a></h3><table class=data><tr><th>Path</th><th>Behaviour</th><th>note</th></tr><tr id=r10 class=ev-doc title="documented"><td><a href="../unpack-pack/format-conversion.html#r10"><code>MOVA2D</code>/<code>MOVB2D</code> with FP32 Dst</a></td><td>source read as TF32</td><td class=note> <small>[fp8]</small></td></tr></table><h3><a href="../fpu/issue.html">FPU (matrix unit) / Independent issue rate</a></h3><table class=data><tr><th>Instruction</th><th>Form</th><th class=n>Issue interval <small>cyc</small></th></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r9"><code>MOVB2D</code></a></td><td>4-row</td><td class=n>1.0</td></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r10"><code>MOVB2D</code></a></td><td>broadcast 8</td><td class=n>1.0</td></tr></table><h3><a href="../fpu/moves.html">FPU (matrix unit) / Move-instruction hazards</a></h3><table class=data><tr><th>Sequence</th><th>Per pair <small>cyc</small></th><th>note</th></tr><tr id=r5 class=ev-doc title="documented"><td><a href="../fpu/moves.html#r5"><code>MOVA2D</code>/<code>MOVB2D</code> -&gt; consumer</a></td><td>lat 4</td><td class=note>MatrixUnit.md; consumer-specific auto-stall <small>[isa]</small></td></tr><tr id=r6 class=ev-open title="not measured"><td><a href="../fpu/moves.html#r6"><code>MOVB2D</code> -&gt; MVMUL</a></td><td>open</td><td class=note></td></tr></table><h3><a href="../fpu/gaps.html">FPU (matrix unit) / Not measured</a></h3><table class=data><tr><th>Item</th></tr><tr id=r4 class=ev-open title="not measured"><td><a href="../fpu/gaps.html#r4"><code>MOVB2D</code> / MOVD2x -&gt; arithmetic consumer stalls</a></td></tr></table><hr><p class=pn><a href="mova2d.html">&larr; MOVA2D</a><a href="trnspsrcb.html">TRNSPSRCB &rarr;</a></p>
+</body>
+</html>

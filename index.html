@@ -1,39 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang=en>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blackhole device functions</title>
-<meta name="description" content="Tenstorrent Blackhole device functions, the blackhole-py tests that exercise them, and annotated disassembly of the Llama 3.2 1B decode kernels.">
-<link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231b1b1a'/%3E%3C/svg%3E">
-<script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Blackhole Tensix: instructions</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="site.js" defer></script>
+<link rel=alternate type=text/markdown href="llms.txt">
 </head>
 <body>
-<header class="top">
-  <button class="plain menu" id="menu" aria-label="Toggle navigation">Menu</button>
-  <a class="brand" href="#/">Blackhole <span>device functions</span></a>
-  <button class="search-trigger" id="searchOpen"><span>Search</span><kbd>/</kbd></button>
-  <div class="export">
-    <button class="plain" id="exportBtn" aria-haspopup="true">Export</button>
-    <div class="export-menu" id="exportMenu" hidden>
-      <button data-export="md">Markdown<span>Functions, tests, quirks, instruction index</span></button>
-      <button data-export="json">JSON<span>The same plus every test's source</span></button>
-    </div>
-  </div>
-  <button class="plain" id="theme" aria-label="Toggle theme">Theme</button>
-</header>
-<div class="shell">
-  <nav class="side" id="side"></nav>
-  <main id="main" tabindex="-1"></main>
-</div>
-<div class="palette" id="palette" hidden>
-  <div class="palette-box">
-    <input id="q" placeholder="Search functions, tests, kernels, quirks, instructions" autocomplete="off" spellcheck="false">
-    <div id="results"></div>
-  </div>
-</div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<header><a class=site href="index.html">Blackhole Tensix</a> <nav><a href="index.html" class=on>instructions</a> <a href="bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<input id=f type=search placeholder=filter autocomplete=off spellcheck=false><section class=g><h2>Control</h2><div class="wall mono"><a href="isa/mop.html">MOP<sup>29</sup></a><a href="isa/nop.html">NOP<sup>17</sup></a><a href="isa/mop-cfg.html">MOP_CFG<sup>1</sup></a><a href="isa/replay.html">REPLAY<sup>26</sup></a><a href="isa/stallwait.html">STALLWAIT<sup>35</sup></a><a href="isa/seminit.html">SEMINIT<sup>1</sup></a><a href="isa/sempost.html">SEMPOST<sup>19</sup></a><a href="isa/semget.html">SEMGET<sup>19</sup></a><a href="isa/semwait.html">SEMWAIT<sup>13</sup></a></div></section><section class=g><h2>Configuration</h2><div class="wall mono"><a href="isa/configuration-overview.html">Configuration overview</a><a href="isa/wrcfg.html">WRCFG<sup>4</sup></a><a href="isa/rdcfg.html">RDCFG<sup>1</sup></a><a href="isa/setc16.html">SETC16<sup>10</sup></a><a href="isa/rmwcib0.html">RMWCIB0<sup>15</sup></a><a href="isa/rmwcib1.html">RMWCIB1<sup>1</sup></a><a href="isa/rmwcib2.html">RMWCIB2<sup>1</sup></a><a href="isa/rmwcib3.html">RMWCIB3<sup>1</sup></a><a href="isa/cfgshiftmask.html">CFGSHIFTMASK<sup>1</sup></a></div></section><section class=g><h2>Scalar unit</h2><div class="wall mono"><a href="isa/scalar-unit-overview.html">Scalar unit overview</a><a href="isa/setdmareg.html">SETDMAREG<sup>1</sup></a><a href="isa/loadind.html">LOADIND<sup>1</sup></a><a href="isa/adddmareg.html">ADDDMAREG<sup>2</sup></a><a href="isa/subdmareg.html">SUBDMAREG<sup>2</sup></a><a href="isa/muldmareg.html">MULDMAREG<sup>2</sup></a><a href="isa/shiftdmareg.html">SHIFTDMAREG<sup>2</sup></a><a href="isa/storeind.html">STOREIND<sup>1</sup></a><a href="isa/storereg.html">STOREREG<sup>1</sup></a><a href="isa/loadreg.html">LOADREG<sup>1</sup></a></div></section><section class=g><h2>Address counters</h2><div class="wall mono"><a href="isa/address-counters-overview.html">Address counters overview</a><a href="isa/setadc.html">SETADC</a><a href="isa/setadcxy.html">SETADCXY</a><a href="isa/incadcxy.html">INCADCXY</a><a href="isa/addrcrxy.html">ADDRCRXY</a><a href="isa/setadczw.html">SETADCZW<sup>16</sup></a><a href="isa/incadczw.html">INCADCZW</a><a href="isa/addrcrzw.html">ADDRCRZW</a><a href="isa/setadcxx.html">SETADCXX<sup>14</sup></a></div></section><section class=g><h2>Unpack / pack / mover</h2><div class="wall mono"><a href="isa/xmov.html">XMOV</a><a href="isa/pacr.html">PACR<sup>64</sup></a><a href="isa/unpacr.html">UNPACR<sup>236</sup></a><a href="isa/unpacr-nop.html">UNPACR_NOP<sup>12</sup></a></div></section><section class=g><h2>FPU</h2><div class="wall mono"><a href="isa/fpu-overview.html">FPU overview</a><a href="isa/movd2a.html">MOVD2A<sup>3</sup></a><a href="isa/movd2b.html">MOVD2B<sup>3</sup></a><a href="isa/movb2a.html">MOVB2A<sup>1</sup></a><a href="isa/zeroacc.html">ZEROACC<sup>1</sup></a><a href="isa/zerosrc.html">ZEROSRC<sup>1</sup></a><a href="isa/mova2d.html">MOVA2D<sup>14</sup></a><a href="isa/movb2d.html">MOVB2D<sup>6</sup></a><a href="isa/trnspsrcb.html">TRNSPSRCB</a><a href="isa/mvmul.html">MVMUL<sup>126</sup></a><a href="isa/elwmul.html">ELWMUL<sup>26</sup></a><a href="isa/elwadd.html">ELWADD<sup>7</sup></a><a href="isa/elwsub.html">ELWSUB<sup>2</sup></a><a href="isa/gmpool.html">GMPOOL<sup>3</sup></a><a href="isa/gapool.html">GAPOOL<sup>3</sup></a><a href="isa/cleardvalid.html">CLEARDVALID</a><a href="isa/setrwc.html">SETRWC<sup>26</sup></a><a href="isa/incrwc.html">INCRWC<sup>5</sup></a></div></section><section class=g><h2>SFPU</h2><div class="wall mono"><a href="isa/sfpu-overview.html">SFPU overview</a><a href="isa/sfpload.html">SFPLOAD<sup>85</sup></a><a href="isa/sfploadi.html">SFPLOADI<sup>13</sup></a><a href="isa/sfpstore.html">SFPSTORE<sup>51</sup></a><a href="isa/sfplut.html">SFPLUT<sup>4</sup></a><a href="isa/sfpmuli.html">SFPMULI<sup>4</sup></a><a href="isa/sfpaddi.html">SFPADDI<sup>4</sup></a><a href="isa/sfpdivp2.html">SFPDIVP2<sup>5</sup></a><a href="isa/sfpexexp.html">SFPEXEXP<sup>5</sup></a><a href="isa/sfpexman.html">SFPEXMAN<sup>4</sup></a><a href="isa/sfpiadd.html">SFPIADD<sup>12</sup></a><a href="isa/sfpshft.html">SFPSHFT<sup>11</sup></a><a href="isa/sfpsetcc.html">SFPSETCC<sup>4</sup></a><a href="isa/sfpmov.html">SFPMOV<sup>5</sup></a><a href="isa/sfpabs.html">SFPABS<sup>5</sup></a><a href="isa/sfpand.html">SFPAND<sup>8</sup></a><a href="isa/sfpor.html">SFPOR<sup>7</sup></a><a href="isa/sfpnot.html">SFPNOT<sup>4</sup></a><a href="isa/sfplz.html">SFPLZ<sup>4</sup></a><a href="isa/sfpsetexp.html">SFPSETEXP<sup>10</sup></a><a href="isa/sfpsetman.html">SFPSETMAN<sup>8</sup></a><a href="isa/sfpmad.html">SFPMAD<sup>35</sup></a><a href="isa/sfpadd.html">SFPADD<sup>8</sup></a><a href="isa/sfpmul.html">SFPMUL<sup>9</sup></a><a href="isa/sfppushc.html">SFPPUSHC<sup>2</sup></a><a href="isa/sfppopc.html">SFPPOPC<sup>2</sup></a><a href="isa/sfpsetsgn.html">SFPSETSGN<sup>9</sup></a><a href="isa/sfpencc.html">SFPENCC<sup>2</sup></a><a href="isa/sfpcompc.html">SFPCOMPC<sup>2</sup></a><a href="isa/sfptransp.html">SFPTRANSP<sup>5</sup></a><a href="isa/sfpxor.html">SFPXOR<sup>5</sup></a><a href="isa/sfp-stoch-rnd.html">SFP_STOCH_RND<sup>8</sup></a><a href="isa/sfpnop.html">SFPNOP<sup>16</sup></a><a href="isa/sfpcast.html">SFPCAST<sup>5</sup></a><a href="isa/sfpconfig.html">SFPCONFIG<sup>12</sup></a><a href="isa/sfpswap.html">SFPSWAP<sup>21</sup></a><a href="isa/sfploadmacro.html">SFPLOADMACRO<sup>33</sup></a><a href="isa/sfpshft2.html">SFPSHFT2<sup>26</sup></a><a href="isa/sfplutfp32.html">SFPLUTFP32<sup>10</sup></a><a href="isa/sfple.html">SFPLE<sup>4</sup></a><a href="isa/sfpgt.html">SFPGT<sup>5</sup></a><a href="isa/sfpmul24.html">SFPMUL24<sup>8</sup></a><a href="isa/sfparecip.html">SFPARECIP<sup>11</sup></a></div></section><section class=g><h2>Config registers</h2><div class="wall mono"><a href="isa/config-overview.html">Config overview</a><a href="isa/thread.html">THREAD</a><a href="isa/addr-mod.html">ADDR_MOD</a><a href="isa/pack-addr-mod.html">PACK_ADDR_MOD</a><a href="isa/math.html">MATH</a><a href="isa/unpack.html">UNPACK</a><a href="isa/pack.html">PACK</a><a href="isa/global.html">GLOBAL</a><a href="isa/mover.html">MOVER</a></div></section><section class=g><h2>Enums</h2><div class="wall mono"><a href="isa/stall.html">Stall</a><a href="isa/wait.html">Wait</a><a href="isa/semwait-enum.html">SemWait</a><a href="isa/adc.html">Adc</a><a href="isa/lreg.html">LReg</a><a href="isa/sfpuformat.html">SfpuFormat</a><a href="isa/loadimm.html">LoadImm</a><a href="isa/broadcast.html">Broadcast</a><a href="isa/dataformat.html">DataFormat</a></div></section><section class=g><h2>Baby RISC-V</h2><div class="wall mono"><a href="isa/baby-risc-v-cores.html">Baby RISC-V cores</a></div></section><section class=g><h2>NoC</h2><div class="wall mono"><a href="isa/noc-overview.html">NoC overview</a><a href="isa/noc-issue.html">Issuing and waiting</a><a href="isa/noc-throughput.html">Throughput and latency</a><a href="isa/noc-pacing.html">Pacing, backpressure and arbitration</a><a href="isa/noc-contention.html">Contention and placement</a><a href="isa/noc-multicast.html">Multicast</a></div></section><section class=g><h2>DRAM</h2><div class="wall mono"><a href="isa/dram-topology.html">DRAM topology</a><a href="isa/dram-throughput.html">DRAM throughput</a><a href="isa/dram-recipes.html">DRAM recipes</a></div></section><section class=g><h2>Left out</h2><div class="wall mono"><a href="isa/left-out-instructions.html">Left-out instructions</a><a href="isa/left-out-config-fields.html">Left-out config fields</a></div></section>
 </body>
 </html>

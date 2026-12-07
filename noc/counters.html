@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>NIU counter latency: sent counters: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="counters.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="counters.md">md</a><a href="../bench.html">benchmarks</a> / NoC &amp; DRAM</p><h1>NIU counter latency: sent counters</h1><p class=lede>Strobe (after fence) to counter change, polled on the issuing tile. Same for NoC0/NoC1 and all four targets.</p><div class=scroll><table class=data><tr><th>Counter</th><th class=n>64 B <small>cyc</small></th><th class=n>256 B <small>cyc</small></th><th class=n>1 KiB <small>cyc</small></th><th class=n>4 KiB <small>cyc</small></th><th class=n>16 KiB <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td>posted write data sent</td><td class=n>20</td><td class=n>20</td><td class=n>39</td><td class=n>89</td><td class=n>279</td><td class=note></td></tr><tr id=r1 class=ev-meas title="measured"><td>non-posted write sent</td><td class=n>20</td><td class=n>20</td><td class=n>39</td><td class=n>89</td><td class=n>279</td><td class=note></td></tr><tr id=r2 class=ev-meas title="measured"><td>read request sent</td><td class=n>20</td><td class=n>20</td><td class=n>20</td><td class=n>20</td><td class=n>20</td><td class=note></td></tr><tr id=r3 class=ev-derived title="derived"><td>slope above 256 B</td><td></td><td></td><td>≈ 1 / 64 B flit</td><td></td><td></td><td class=note>(279 − 20) / 252 flits</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>Timing resolution is one bounded NIU poll, about 5–10 cycles.</li></ul><h2>Sources</h2><ul class=src><li><b>events-single</b>: probe <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/k_events.c">k_events.c</a>; driver <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/probes/events.py">events.py</a>; results <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz">results/noc/2026-11-18-fw3-noc-events-card1.jsonl.gz</a>; cases <code>single-*</code>; card 1 2026-11-18</li></ul><hr><p class=pn><a href="../noc/cmd-accept.html">&larr; Command-buffer acceptance after a strobe</a><a href="../noc/l1-rtt.html">L1 ↔ L1 round trips (ack, read response) &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>MOVD2A: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="movd2a.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="movd2a.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / FPU</p><h1 class=mono>MOVD2A</h1><div class=isa>
+<p class=meta><span>opcode 0x08</span><span>latency 2</span></p>
+<p>Move Dst to SrcA: 1 row or an aligned 4 rows of 16 columns, so a result can feed the next FPU instruction without a pack / unpack through L1.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x08</td><td colspan=1><i>23</i>lo16</td><td colspan=6><i>22:17</i>src</td><td colspan=3><i>16:14</i>addr_mod</td><td colspan=2><i>13:12</i>rows</td><td colspan=12><i>11:0</i>dst</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>lo16</code></td><td>23</td><td>1 takes the low 16 bits of a 32-bit Dst datum. Normally 0.</td></tr>
+<tr><td><code>src</code></td><td>22:17</td><td>SrcA row written (6 bits), added to the SrcA RWC. Must be a multiple of 4 for a 4-row move.</td></tr>
+<tr><td><code>addr_mod</code></td><td>16:14</td><td>Address-modifier slot applied afterwards (0..7).</td></tr>
+<tr><td><code>rows</code></td><td>13:12</td><td>0 moves one row, 2 moves 4 rows.</td></tr>
+<tr><td><code>dst</code></td><td>11:0</td><td>Dst row read (10 bits), added to THREAD.dst_offset and the Dst RWC.</td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py>d = dst + THREAD.dst_offset + RWC.Dst
+a = src + RWC.SrcA                       <span class=c># multiple of 4 for the 4-row form</span>
+n = 1 <span class=k>if</span> rows == 0 <span class=k>else</span> 4                <span class=c># rows == 2: aligned 4 rows</span>
+<span class=k>for</span> r <span class=k>in</span> <span class=k>range</span>(n):
+  SrcA[a+r][:] = convert(Dst[d+r][:])    <span class=c># FP32 / BF16 Dst -&gt; BF16 (or TF32), see Formats</span>
+apply(addr_mod)</code></pre>
+<h4>Formats</h4>
+<ul>
+  <li>FP32 and BF16 Dst data arrive in SrcA as BF16 (or TF32): the format the unpacker last handed over with that bank, unless <code>cfg.THREAD.disable_implied_srca=1</code> selects <code>cfg.MATH.srca_fmt</code>.</li>
+  <li>Sixteen 4-row moves from an FP32 Dst followed by <a href="elwadd.html">ELWADD</a> were exact with disable_implied_srca 0 and 1 <span class="tag p">probed</span>.</li>
+</ul>
+<div class=warn><p>It does not wait for the bank: <code>STALLWAIT(Stall.MATH, Wait.SRCA_VLD)</code> first, or it races the unpacker.</p></div>
+</div><h2>Timing</h2><h3><a href="../fpu/issue.html">FPU (matrix unit) / Independent issue rate</a></h3><table class=data><tr><th>Instruction</th><th>Form</th><th class=n>Issue interval <small>cyc</small></th><th>note</th></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r11"><code>MOVD2A</code></a></td><td>4-row</td><td class=n>1.0</td><td class=note>timing only, no value check</td></tr></table><h3><a href="../fpu/moves.html">FPU (matrix unit) / Move-instruction hazards</a></h3><table class=data><tr><th>Sequence</th><th>Per pair <small>cyc</small></th><th>note</th></tr><tr id=r3 class=ev-doc title="documented"><td><a href="../fpu/moves.html#r3"><code>MOVD2A</code> -&gt; next non-<code>MOVD2A</code>/MOVB2A</a></td><td>lat 2</td><td class=note>only MOVD2A/MOVB2A may follow on the next cycle <small>[isa]</small></td></tr></table><h3><a href="../fpu/gaps.html">FPU (matrix unit) / Not measured</a></h3><table class=data><tr><th>Item</th></tr><tr id=r4 class=ev-open title="not measured"><td><a href="../fpu/gaps.html#r4"><code>MOVB2D</code> / MOVD2x -&gt; arithmetic consumer stalls</a></td></tr></table><hr><p class=pn><a href="fpu-overview.html">&larr; FPU overview</a><a href="movd2b.html">MOVD2B &rarr;</a></p>
+</body>
+</html>

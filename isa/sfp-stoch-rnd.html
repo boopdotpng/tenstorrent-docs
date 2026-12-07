@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFP_STOCH_RND: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfp-stoch-rnd.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfp-stoch-rnd.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFP_STOCH_RND</h1><div class=isa>
+<p class=meta><span>opcode 0x8E</span><span>latency 1, round unit</span></p>
+<p>Round to a narrower format: VD = VC reduced in precision or converted to a small integer.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x8E</td><td colspan=3><i>23:21</i>rounding</td><td colspan=5><i>20:16</i>imm</td><td colspan=4><i>15:12</i>b</td><td colspan=4><i>11:8</i>src</td><td colspan=4><i>7:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>rounding</code></td><td>23:21</td><td>0 nearest (ties away from zero), 1 stochastic, 2 toward zero.</td></tr>
+<tr><td><code>imm</code></td><td>20:16</td><td>Right-shift amount for the int-to-int forms, with mode bit 3.</td></tr>
+<tr><td><code>b</code></td><td>15:12</td><td>VB: the shift amount otherwise. For the float forms pass <code>LReg.ZERO</code>, or the stall logic waits on whatever register number is here.</td></tr>
+<tr><td><code>src</code></td><td>11:8</td><td>VC.</td></tr>
+<tr><td><code>dest</code></td><td>7:4</td><td>VD.</td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td>Low 3 bits pick the conversion (table below). Bit 3 (8): shift by the immediate instead of VB.</td></tr>
+</table>
+<h4>Conversions (mode &amp; 7)</h4>
+<table>
+<tr><th class=n>mode &amp; 7</th><th>from</th><th>to</th><th>saturates at</th></tr>
+<tr><td class=n>0</td><td>FP32</td><td>FP16 precision</td><td class=mute>-</td></tr>
+<tr><td class=n>1</td><td>FP32</td><td>BF16 precision (result stays an FP32 value with the low mantissa bits cleared)</td><td class=mute>-</td></tr>
+<tr><td class=n>2</td><td>FP32</td><td>uint8</td><td>255</td></tr>
+<tr><td class=n>3</td><td>FP32</td><td>int8</td><td>+-127</td></tr>
+<tr><td class=n>4</td><td>int32</td><td>uint8</td><td>255</td></tr>
+<tr><td class=n>5</td><td>int32</td><td>int8</td><td>+-127</td></tr>
+<tr><td class=n>6</td><td>FP32</td><td>uint16</td><td>65535</td></tr>
+<tr><td class=n>7</td><td>FP32</td><td>int16</td><td>+-32767</td></tr>
+</table>
+<p>Integer results are sign-magnitude and saturate. Float forms turn NaN into infinity, and denormals and -0 into +0.</p>
+<h4>Errata</h4>
+<table>
+<tr><th>case</th><th>behaviour</th></tr>
+<tr><td>stochastic (rounding 1)</td><td>Biased upward; can change values that were already exact.</td></tr>
+<tr><td>toward zero (rounding 2)</td><td>Rounds away when every discarded bit is 1, and the carry reaches the exponent: ±0x7f7fffff becomes ±inf (mode 1) <span class="tag p">probed</span>. tt-isa-documentation: clearing the input's two low bits first (SFPAND with 0xfffffffc) avoids it.</td></tr>
+<tr><td>float to int, |x| &lt; 0.5</td><td>Always gives 0.</td></tr>
+</table>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>VC; + VB if mode &amp; 7 in (4, 5) and not mode &amp; 8</td><td>VD</td><td>VC; + VB unless mode &amp; 8</td><td>1, round</td><td>none (float forms over-stall on VB)</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r30 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r30"><code>SFPSTOCHRND</code></a></td><td>0x8e</td><td>round</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r20 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r20"><code>SFPSTOCHRND</code></a></td><td>mod1 4,5 without imm5</td><td>VC,VB</td><td>VC,VB</td><td>VD</td><td class=note> <small>[matrix]</small></td></tr><tr id=r21 class=ev-hyp title="hypothesis"><td><a href="../sfpu/lreg-sets.html#r21"><code>SFPSTOCHRND</code></a></td><td>other modes without UseImm5</td><td>VC</td><td>VC,VB</td><td>VD</td><td class=note>model.py: VB seen in every mode <small>[model]</small></td></tr></table><h3><a href="../sfpu/conservative.html">SFPU / Conservative (extra) stalls</a></h3><table class=data><tr><th>Case</th><th>Effect</th><th>Evidence</th><th>note</th></tr><tr id=r6 class=ev-hyp title="hypothesis"><td><a href="../sfpu/conservative.html#r6"><code>SFPSTOCHRND</code> without UseImm5, FP modes</a></td><td>VB treated as read</td><td>model.py claim; no current case isolates it</td><td class=note> <small>[model]</small></td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r29 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r29">STOCHRND.f16b</a></td><td>0x8e000101</td><td class=n>1</td><td class=n>1.0</td><td class=n>62 / 10 / 0</td><td class=n>0 / 62 / 10</td><td class=n>0</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr><tr id=r30 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r30">STOCHRND.u8</a></td><td>0x8e01050c</td><td class=n>1</td><td class=n>1.0</td><td class=n>64 / 8 / 0</td><td class=n>0 / 64 / 8</td><td class=n>0</td><td class=n>0</td><td class=n>5</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r45 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r45">STOCHRND.vc</a></td><td>0x8e000041</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr><tr id=r46 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r46">STOCHRND.vb</a></td><td>0x8e000544</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr></table><hr><p class=pn><a href="sfpxor.html">&larr; SFPXOR</a><a href="sfpnop.html">SFPNOP &rarr;</a></p>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>MOP: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="mop.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="mop.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Control</p><h1 class=mono>MOP</h1><div class=isa>
+<p class=meta><span>opcode 0x01</span><span>MOP expander (frontend)</span></p>
+<p>Expand a macro-op template. The thread's MOP expander replaces this one word with a looped sequence of instructions built from the 9 MOP_CFG words, emitting one instruction per cycle.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x01</td><td colspan=1><i>23</i>template</td><td colspan=7><i>22:16</i>loop_count</td><td colspan=16><i>15:0</i>mask_lo</td></tr></table>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>template</code></td><td>23</td><td>0 mask-driven, 1 nested loop.</td></tr>
+<tr><td><code>loop_count</code></td><td>22:16</td><td>Template 0: iterations minus 1.</td></tr>
+<tr><td><code>mask_lo</code></td><td>15:0</td><td>Template 0: low 16 bits of the skip mask (the high 16 come from <a href="mop-cfg.html">MOP_CFG</a>). Template 1: keep 0.</td></tr>
+</table>
+
+<h4>MOP_CFG words</h4>
+<p>Per thread, MMIO at <code>0xFFB80000</code> (<code>uint32_t[9]</code>, blackhole-py <code>tinybh/compiler/tensix.py</code> <code>MOP_CFG_BASE</code>), written by that thread's RISC. Write-only.</p>
+<table>
+<tr><th class=n>word</th><th>template 0</th><th>template 1</th></tr>
+<tr><td class=n>0</td><td class=mute>unused</td><td><code>outer</code>: outer count (10 bits)</td></tr>
+<tr><td class=n>1</td><td><code>flags</code>: bit 0 has_b, bit 1 has_a123</td><td><code>inner</code>: inner count (10 bits)</td></tr>
+<tr><td class=n>2</td><td><code>b</code></td><td><code>start</code></td></tr>
+<tr><td class=n>3</td><td><code>a0</code></td><td><code>end0</code></td></tr>
+<tr><td class=n>4</td><td><code>a1</code></td><td><code>end1</code> (only if end0 is not NOP)</td></tr>
+<tr><td class=n>5</td><td><code>a2</code></td><td><code>loop0</code></td></tr>
+<tr><td class=n>6</td><td><code>a3</code></td><td><code>loop1</code> (NOP = no alternation)</td></tr>
+<tr><td class=n>7</td><td><code>skip_a</code></td><td><code>last_final</code>: last inner instruction of the final outer pass</td></tr>
+<tr><td class=n>8</td><td><code>skip_b</code></td><td><code>last_other</code>: last inner instruction of every other outer pass</td></tr>
+</table>
+
+<h4>Template 0: mask-driven</h4>
+<pre><code class=py>mask = (mop_cfg_hi &lt;&lt; 16) | mask_lo        <span class=c># mop_cfg_hi: set by MOP_CFG</span>
+<span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(loop_count + 1):
+  <span class=k>if</span> <span class=k>not</span> (mask &gt;&gt; i) &amp; 1:                <span class=c># bit clear: the "a" path</span>
+    emit(a0)
+    <span class=k>if</span> flags &amp; 2: emit(a1); emit(a2); emit(a3)
+    <span class=k>if</span> flags &amp; 1: emit(b)
+  <span class=k>else</span>:                                    <span class=c># bit set: the "skip" path</span>
+    emit(skip_a)
+    <span class=k>if</span> flags &amp; 1: emit(skip_b)</code></pre>
+
+<h4>Template 1: nested loop</h4>
+<pre><code class=py>is_nop = lambda w: w &gt;&gt; 24 == 0x02            <span class=c># only plain NOP, not SFPNOP / DMANOP</span>
+n_inner = inner * (1 <span class=k>if</span> is_nop(loop1) <span class=k>else</span> 2)  <span class=c># loop1 present: alternate loop0, loop1, loop0, ...</span>
+<span class=k>for</span> j <span class=k>in</span> <span class=k>range</span>(outer):
+  <span class=k>if</span> <span class=k>not</span> is_nop(start): emit(start)
+  op = loop0
+  <span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(n_inner):
+    <span class=k>if</span> i &lt; n_inner - 1: emit(op)
+    <span class=k>elif</span> j &lt; outer - 1: emit(last_other)        <span class=c># word 8</span>
+    <span class=k>else</span>:               emit(last_final)        <span class=c># word 7</span>
+    op = loop1 <span class=k>if</span> op is loop0 <span class=k>and</span> <span class=k>not</span> is_nop(loop1) <span class=k>else</span> loop0
+  <span class=k>if</span> <span class=k>not</span> is_nop(end0):
+    emit(end0)
+    <span class=k>if</span> <span class=k>not</span> is_nop(end1): emit(end1)</code></pre>
+<p>Example: <code>outer=2, inner=3</code>, loop1 = NOP, everything else set:</p>
+<pre>start loop0 loop0 last_other end0 end1   start loop0 loop0 last_final end0 end1</pre>
+<p><span class="tag p">probed</span> Word 7 (<code>last_final</code>) is emitted once, as the last inner instruction of the final outer pass; word 8 (<code>last_other</code>) ends every other outer pass. This matches tt-isa-documentation (<code>Loop0Last</code>).</p>
+
+<h4>Rules</h4>
+<table>
+<tr><th>rule</th><th>why</th></tr>
+<tr><td>Before rewriting MOP_CFG words, load from <code>0xFFE80008</code>.</td><td>The load returns once the expander is idle. The expander reads the words while it runs.</td></tr>
+<tr><td>Template 1: don't use start = NOP with inner = 0.</td><td>Hardware bug: the outer count comes out wrong.</td></tr>
+<tr><td>Counts are 10 bits (template 1), 7 bits (template 0 <code>loop_count</code>).</td><td>Higher bits are ignored.</td></tr>
+<tr><td>A MOP followed by a non-MOP costs one idle cycle.</td><td>Put a <a href="replay.html">REPLAY</a> of 2+ instructions in the template if every cycle matters.</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sync/mop-replay.html">Tensix stalls, drains &amp; semaphores / MOP expander and REPLAY buffer</a></h3><table class=data><tr><th>What</th><th class=n>Rate <small>cyc/instr</small></th><th>note</th></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r1">2 x <code>MOP</code> (inner 8, EndOp SETRWC)</a></td><td class=n>1.0</td><td class=note>issue-mop: MOP → MOP has no transition cost <small>[fpu-issue]</small></td></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r2"><code>MOP</code>, then 9 direct</a></td><td class=n>1.0556</td><td class=note>issue-mop-then-direct: +1 cycle per MOP → non-MOP transition <small>[fpu-issue]</small></td></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r3"><code>MOP</code> whose loop op is <code>REPLAY</code>(8)</a></td><td class=n>1.0</td><td class=note>issue-mop-replay <small>[fpu-issue]</small></td></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r4"><code>MOP</code>-of-<code>REPLAY</code>, then 9 direct</a></td><td class=n>1.0</td><td class=note>issue-mop-replay-then-direct: a REPLAY inside the MOP hides the transition <small>[fpu-issue]</small></td></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r5"><code>MOP</code> alternating two <code>REPLAY</code>(8)</a></td><td class=n>1.0</td><td class=note>issue-mop-alt-replay (llama attention shape), unit 34 <small>[fpu-issue]</small></td></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r10">llama-o HiFi2 <code>ELWMUL</code> <code>MOP</code> (outer 2 x inner 2)</a></td><td class=n>1.9412</td><td class=note>issue-llama-o-elwmul-mop: 4 MOPs + SETRWC per 17 instructions = 8 cyc per MOP <small>[fpu-issue]</small></td></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../sync/mop-replay.html#r11">16-datum <code>UNPACR</code> from a <code>MOP</code></a></td><td class=n>2.0</td><td class=note>issue-unpacr-a/b-mop; UNPACR_NOP the same <small>[unpack-issue]</small></td></tr></table><h3><a href="../sync/stallwait.html">Tensix stalls, drains &amp; semaphores / STALLWAIT cost in context</a></h3><table class=data><tr><th>STALLWAIT (block, wait)</th><th>Context</th><th class=n>Added <small>cyc</small></th><th>note</th></tr><tr id=r0 class=ev-derived title="derived"><td><a href="../sync/stallwait.html#r0">MATH, SRCA_VLD|SRCB_VLD</a></td><td>before each HiFi2 ELWMUL MOP, banks already valid</td><td class=n>2</td><td class=note>ovh-stallvld-mop4 40 − ovh-mop4 32, over 4 waits <small>[fpu-ovh]</small></td></tr></table><h3><a href="../sync/drain.html">Tensix stalls, drains &amp; semaphores / Drain and completion latency per unit</a></h3><table class=data><tr><th>Unit</th><th>What</th><th class=n>Cycles <small>cyc</small></th><th>note</th></tr><tr id=r4 class=ev-derived title="derived"><td><a href="../sync/drain.html#r4">math (FPU)</a></td><td>FPU → SFPU drain</td><td class=n>5 - 5.5</td><td class=note>STALLWAIT(SFPU, MATH) cost after an FPU burst: 5.5 (ovh), 5 (ovl) <small>[fpu-ovh, ovl]</small></td></tr></table><h3><a href="../sync/config.html">Tensix stalls, drains &amp; semaphores / Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)</a></h3><table class=data><tr><th>Op</th><th>Context</th><th class=n>Cost <small>cyc</small></th><th>note</th></tr><tr id=r7 class=ev-derived title="derived"><td><a href="../sync/config.html#r7"><code>SETC16</code> (DEST_TARGET offset)</a></td><td>before each of 4 MOPs</td><td class=n>1</td><td class=note>ovh-setc16-dest-mop 36 vs ovh-mop4 32 <small>[fpu-ovh]</small></td></tr></table><h3><a href="../unpack-pack/rowmajor-pipe.html">Unpacker &amp; Packer / Steady state unpack (T0) -&gt; MVMUL (T1): pre-tiled vs row-major</a></h3><table class=data><tr><th>T0 feed</th><th>L1 -&gt; Src</th><th class=n>release <small>cyc/pair</small></th><th class=n>2 MVMUL, 1 C tile <small>cyc/pair</small></th><th class=n>2 MVMUL, 4 C tiles <small>cyc/pair</small></th><th class=n>Dst mismatches (all K)</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r0">pre-tiled A and B, one <code>MOP</code> per sample (no per-tile RISC work)</a></td><td>bf16</td><td class=n>4.00-4.04</td><td class=n>5.96-6.08</td><td class=n>5.04-5.08</td><td class=n>0</td></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r1">pre-tiled A and B, one <code>MOP</code> per sample (no per-tile RISC work)</a></td><td>fp32 -&gt; TF32</td><td class=n>8.00-8.08</td><td class=n>7.96-8.08</td><td class=n>8.00-8.04</td><td class=n>0</td></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r2">tinygrad _unpack words per tile (SETDMAREG x2, STALLWAIT, WRCFG, NOP x2, SETADCXX/ZW, STALLWAIT, <code>UNPACR</code>), constant part replayed</a></td><td>bf16</td><td class=n>32.00-32.05</td><td class=n>32.00</td><td class=n>32.00-32.05</td><td class=n>0</td></tr><tr id=r3 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r3">tinygrad _unpack words per tile (SETDMAREG x2, STALLWAIT, WRCFG, NOP x2, SETADCXX/ZW, STALLWAIT, <code>UNPACR</code>), constant part replayed</a></td><td>fp32 -&gt; TF32</td><td class=n>32.04-32.09</td><td class=n>32.00</td><td class=n>32.00-32.09</td><td class=n>0</td></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r4">the same 20 words per pair, all pushed by the RISC</a></td><td>bf16</td><td class=n>67.33</td><td class=n>67.33</td><td class=n>67.33</td><td class=n>0</td></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r5">the same 20 words per pair, all pushed by the RISC</a></td><td>fp32 -&gt; TF32</td><td class=n>67.33</td><td class=n>67.33</td><td class=n>67.33</td><td class=n>0</td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r6">A row-major (16 row UNPACRs per tile, one <code>MOP</code> per tile), B pre-tiled</a></td><td>bf16</td><td class=n>37.03-37.26</td><td class=n>37.03-37.26</td><td class=n>37.03-37.26</td><td class=n>0</td></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r7">A row-major (16 row UNPACRs per tile, one <code>MOP</code> per tile), B pre-tiled</a></td><td>fp32 -&gt; TF32</td><td class=n>37.03-37.26</td><td class=n>37.03-37.26</td><td class=n>37.03-37.26</td><td class=n>0</td></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r8">A and B row-major (B rows via <code>REPLAY</code>), <code>MOP</code> + <code>REPLAY</code> per pair</a></td><td>bf16</td><td class=n>70.06-70.50</td><td class=n>70.06-70.50</td><td class=n>70.06-70.50</td><td class=n>0</td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../unpack-pack/rowmajor-pipe.html#r9">A and B row-major (B rows via <code>REPLAY</code>), <code>MOP</code> + <code>REPLAY</code> per pair</a></td><td>fp32 -&gt; TF32</td><td class=n>70.06-70.50</td><td class=n>70.06-70.50</td><td class=n>70.06-70.50</td><td class=n>0</td></tr></table><h3><a href="../fpu/frontend.html">FPU (matrix unit) / MOP, REPLAY and loop overhead</a></h3><table class=data><tr><th>Delivery</th><th class=n>Per instruction <small>cyc</small></th><th>note</th></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../fpu/frontend.html#r5"><code>MOP</code> (inner 8, EndOp SETRWC), <code>MOP</code> -&gt; <code>MOP</code></a></td><td class=n>1.0</td><td class=note></td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../fpu/frontend.html#r6"><code>MOP</code> then the same stream direct</a></td><td class=n>1.0556</td><td class=note>+1 cyc per MOP -&gt; non-MOP transition (19/18)</td></tr><tr id=r7 class=ev-meas title="measured"><td><a href="../fpu/frontend.html#r7"><code>MOP</code> whose loop op is <code>REPLAY</code>(8)</a></td><td class=n>1.0</td><td class=note></td></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../fpu/frontend.html#r8"><code>MOP</code>-of-<code>REPLAY</code> then direct</a></td><td class=n>1.0</td><td class=note>no transition cost</td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../fpu/frontend.html#r9"><code>MOP</code> alternating two <code>REPLAY</code>(8) (llama attention)</a></td><td class=n>1.0</td><td class=note></td></tr><tr id=r10 class=ev-meas title="measured"><td><a href="../fpu/frontend.html#r10">llama-o HiFi2 <code>ELWMUL</code> <code>MOP</code> (outer 2 x inner 2) x4 + SETRWC</a></td><td class=n>1.9412</td><td class=note>8 cyc per MOP of 4 ELWMUL; phases on the same block</td></tr></table><h3><a href="../fpu/matmul.html">FPU (matrix unit) / Matmul and kernel-level throughput</a></h3><table class=data><tr><th>Quantity</th><th>Value</th><th>note</th></tr><tr id=r4 class=ev-doc title="documented"><td><a href="../fpu/matmul.html#r4">rmsnorm <code>ELWMUL</code>: explicit vs <code>MOP</code> (2048 elem)</a></td><td>1055 vs 1102 cyc</td><td class=note>MOP 4.45% slower from setup/template updates per tile <small>[rms]</small></td></tr></table><h3><a href="../fpu/gaps.html">FPU (matrix unit) / Not measured</a></h3><table class=data><tr><th>Item</th></tr><tr id=r3 class=ev-open title="not measured"><td><a href="../fpu/gaps.html#r3">MOP_CFG writes + PC_BUF_MOP_SYNC cost from the RISC</a></td></tr></table><h3><a href="../overlap/thread-state.html">FPU &amp; SFPU overlap / Per-thread vs shared Tensix state (two threads, one SFPU)</a></h3><table class=data><tr><th>State</th><th>Scope</th><th>Evidence</th><th>note</th></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../overlap/thread-state.html#r1"><code>MOP</code> template (MOP_CFG)</a></td><td>per thread</td><td>trisc1 and trisc2 run different MOP templates at once; all values correct</td><td class=note> <small>[episync]</small></td></tr></table><hr><p class=pn><span></span><a href="nop.html">NOP &rarr;</a></p>
+</body>
+</html>

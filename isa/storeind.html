@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>STOREIND: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="storeind.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="storeind.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Scalar unit</p><h1 class=mono>STOREIND</h1><div class=isa>
+<p class=meta><span>opcode 0x66</span><span>scalar unit</span></p>
+<p>Store Tensix GPRs to L1, to MMIO, or into a Src bank; word bits 23:21 (<code>mmio</code>, <code>size</code>, <code>reg_size</code>) pick the form.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x66</td><td colspan=1><i>23</i>mmio</td><td colspan=1><i>22</i>size</td><td colspan=1><i>21</i>reg_size</td><td colspan=7><i>20:14</i>offset_reg</td><td colspan=2><i>13:12</i>inc</td><td colspan=6><i>11:6</i>data_reg</td><td colspan=6><i>5:0</i>addr_reg</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>mmio</code></td><td>23</td><td>Form select (see Forms).</td></tr>
+<tr><td><code>size</code></td><td>22</td><td>Form select / size.</td></tr>
+<tr><td><code>reg_size</code></td><td>21</td><td>Size / Src select.</td></tr>
+<tr><td><code>offset_reg</code></td><td>20:14</td><td>Half-GPR holding the 16-bit offset (<code>2 * gpr</code>, + 1 for the high half).</td></tr>
+<tr><td><code>inc</code></td><td>13:12</td><td>Add 0, 2, 4 or 16 to the offset afterwards (codes 0..3), in every form.</td></tr>
+<tr><td><code>data_reg</code></td><td>11:6</td><td>Data GPR.</td></tr>
+<tr><td><code>addr_reg</code></td><td>5:0</td><td>Address GPR: L1 address in 16-byte units, or the MMIO word offset.</td></tr>
+</table>
+
+<h4>Forms</h4>
+<table>
+<tr><th>mmio</th><th>size</th><th>reg_size</th><th>form</th><th>writes</th><th>L1 address aligned down to <span class="tag p">probed</span></th></tr>
+<tr><td>1</td><td>0</td><td>0</td><td>L1</td><td>128 bits from the four GPRs at <code>data &amp; 0x3C</code></td><td>16 bytes</td></tr>
+<tr><td>1</td><td>0</td><td>1</td><td>L1</td><td>16 bits</td><td>2 bytes</td></tr>
+<tr><td>1</td><td>1</td><td>0</td><td>L1</td><td>32 bits</td><td>4 bytes</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>L1</td><td>8 bits</td><td>1 byte (none)</td></tr>
+<tr><td>0</td><td>1</td><td>0</td><td>MMIO</td><td>whole GPR (32 bits)</td><td class=mute>-</td></tr>
+<tr><td>0</td><td>0</td><td>0</td><td>Src</td><td>4 BF16 into SrcA (broken, see below)</td><td class=mute>-</td></tr>
+<tr><td>0</td><td>0</td><td>1</td><td>Src</td><td>meant to write 4 BF16 into SrcB; no write observed from TRISC0. Don't use.</td><td class=mute>-</td></tr>
+</table>
+<div class=warn><p>The ISA docs swap the 16-bit and 32-bit L1 codes. The table above is the measured one.</p></div>
+
+<h4>Address</h4>
+<pre><code class=py>off = half_gpr[offset_reg]                        <span class=c># 16-bit</span>
+half_gpr[offset_reg] = off + (0, 2, 4, 16)[inc]   <span class=c># every form</span>
+
+<span class=c># L1 (mmio=1); sz = size &lt;&lt; 1 | reg_size</span>
+align = (16, 2, 4, 1)[sz]                         <span class=c># bytes</span>
+l1_addr = (gpr[addr_reg] * 16 + off) &amp; ~(align - 1)
+
+<span class=c># MMIO (mmio=0, size=1, reg_size=0)</span>
+mmio_addr = 0xFFB00000 + ((gpr[addr_reg] + (off &gt;&gt; 4)) &amp; 0xFFFFC)   <span class=c># off low 4 bits ignored</span>
+<span class=c># mmio_addr &lt; 0xFFB11000: undefined</span>
+
+<span class=c># Src (mmio=0, size=0); reg_size 0 SrcA (1 SrcB: no write observed); bank = the one the unpacker owns</span>
+a = gpr[addr_reg] + (off &gt;&gt; 4)
+cols = <span class=k>range</span>(4 * (a &amp; 3), 4 * (a &amp; 3) + 4)
+row = ((a &gt;&gt; 2) - 4) % 64   <span class=c># SrcA: rows below 0 wrap; no per-thread row offset from any TRISC</span>
+d = data_reg &amp; 0x3C
+src[row][cols] = [lo16(gpr[d]), hi16(gpr[d]), lo16(gpr[d + 1]), hi16(gpr[d + 1])]</code></pre>
+
+<h4>Measured</h4>
+<table>
+<tr><th>form</th><th>result</th></tr>
+<tr><td>L1</td><td>Four back-to-back stores all landed exactly. <span class="tag p">probed</span></td></tr>
+<tr><td>L1 then <a href="unpacr.html">UNPACR</a></td><td>An UNPACR issued right after a store, with no STALLWAIT, reads the new data (300 of 300); one issued before it reads the old data. <span class="tag p">probed</span></td></tr>
+<tr><td>MMIO</td><td>Offset's low 4 bits are ignored. <span class="tag p">probed</span></td></tr>
+<tr><td>Src (SrcA)</td><td>Row and columns as stated, but see below. <span class="tag p">probed</span></td></tr>
+<tr><td>Src (SrcA), row</td><td>No per-thread row offset, from any TRISC. Rows below 0 (<code>a &gt;&gt; 2 &lt; 4</code>) wrap mod 64 instead of being dropped. <span class="tag p">probed</span></td></tr>
+<tr><td>Src (SrcB)</td><td>No write showed up from TRISC0; the TRISC1 / TRISC2 runs were spoiled by stale SrcA data. Not observed to work: don't use. <span class="tag p">probed</span></td></tr>
+<tr><td>L1 alignment</td><td>Sizes 128 / 16 / 32 / 8 bits align the address down to 16 / 2 / 4 / 1 bytes (Forms table). <span class="tag p">probed</span></td></tr>
+</table>
+<div class=bad><p>Do not use the Src form (probed on SrcA): the first of back-to-back stores is dropped, and each low-half datum <code>v</code> arrives as <code>(v &gt;&gt; 8) | ((v &amp; 0xFE) &lt;&lt; 7)</code>. Only the high halves are exact.</p></div>
+
+<h4>Rules</h4>
+<table>
+<tr><th>rule</th><th>why</th></tr>
+<tr><td>MMIO form: keep the address at or above <code>0xFFB11000</code>.</td><td>Addresses below are undefined.</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sync/scalar.html">Tensix stalls, drains &amp; semaphores / Tensix scalar unit (THCON / DMA registers)</a></h3><table class=data><tr><th>Op</th><th class=n>Cycles per op <small>cyc</small></th><th>note</th></tr><tr id=r5 class=ev-doc title="documented"><td><a href="../sync/scalar.html#r5"><code>LOADIND</code>, <code>STOREIND</code>, <code>LOADREG</code>, STOREREG, ATINCGET, ATSWAP</a></td><td class=n>≥ 3</td><td class=note>memory visibility can be later <small>[doc-scalar]</small></td></tr></table><hr><p class=pn><a href="shiftdmareg.html">&larr; SHIFTDMAREG</a><a href="storereg.html">STOREREG &rarr;</a></p>
+</body>
+</html>

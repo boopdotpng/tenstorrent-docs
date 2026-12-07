@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>NoC overview: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="noc-overview.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="noc-overview.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / NoC</p><h1 class=mono>NoC overview</h1><div class=isa>
+<p class=meta><span>2 NoCs</span><span>2 NIUs per tile</span><span>~62-64 B/cycle per link</span><span>AICLK 1350 MHz</span></p>
+<p>Two independent NoCs (opposite directions) reach every tile. Each tile has one NIU per NoC, and the two NIUs do not share ingress or egress bandwidth.</p>
+<p class=mute>Not repeated here (tt-isa-documentation BlackholeA0/NoC): register map MemoryMap.md, coordinates and translation Coordinates.md, counters Counters.md, routes RoutingPaths.md, VC classes and nominal hop costs README.md, ordering Ordering.md, atomics Atomics.md.</p>
+
+<h4>Per-tile resources</h4>
+<table>
+<tr><th>resource</th><th>count</th><th>notes</th></tr>
+<tr><td>NIU</td><td class=n>2</td><td>NoC 0 at <code>0xFFB20000</code>, NoC 1 at <code>0xFFB30000</code>. Any RISC can program either one.</td></tr>
+<tr><td>Command buffers (request initiators) per NIU</td><td class=n>4</td><td><code>0x800</code> apart. blackhole-py firmware uses 0 multicast, 1 read, 2 write, 3 atomic (tinybh/fw/noc.h).</td></tr>
+<tr><td>Transaction IDs per NIU</td><td class=n>16</td><td>Each TID has its own OUTSTANDING and OUTGOING counter. These counters are 8 bits wide.</td></tr>
+<tr><td>Max packet payload</td><td class=n>16 KiB</td><td><code>NOC_MAX_BURST = 0x4000</code>: 1 header flit plus 256 data flits of 64 B.</td></tr>
+</table>
+<div class=note><p>In blackhole-py firmware, BRISC drives NIU 0 and NCRISC drives NIU 1 (tinybh/fw/hw.h). <b>This is a firmware convention, not a hardware rule.</b> The DRAM traffic-pattern runs used both RISCs on both NoCs, each RISC with its own command buffer and TID.</p></div>
+
+<h4>Routing (dimension order)</h4>
+<table>
+<tr><th>NoC</th><th>first leg</th><th>second leg</th><th>measured</th></tr>
+<tr><td>0</td><td>right (+x), along the source row</td><td>down (+y), along the destination column</td><td>X-then-Y <span class="tag p">probed</span>: an adversary on the source-row X leg cuts a diagonal victim to 0.537 (write) / 0.556 (read) of baseline. One on the source-column Y leg leaves it at 0.99.</td></tr>
+<tr><td>1</td><td>up (&minus;y), along the source column</td><td>left (&minus;x), along the destination row</td><td>mirror of NoC 0</td></tr>
+</table>
+<p>Edges wrap. A NoC 0 stream from x=14 to x=1 ran at 60.886 B/cycle, against 60.942 for a forward stream of the same hop count <span class="tag p">probed</span>. Wrapping is not a slow path.</p>
+<p>Read requests are one flit. The read data comes back on the reverse route (target &rarr; initiator) on the same NoC. Write data takes the initiator &rarr; target route. Plan link usage by which way the <i>data</i> flows.</p>
+
+<h4>Independence of the two NIUs</h4>
+<p>Each stream ran alone at about 56.5 B/cycle. 128 KiB per stream, all <span class="tag p">probed</span>:</p>
+<table>
+<tr><th>case</th><th class=n>aggregate B/cycle</th></tr>
+<tr><td>NoC 0 write + NoC 1 write, same source tile</td><td class=n>110.8</td></tr>
+<tr><td>NoC 0 write + NoC 1 write, same target tile</td><td class=n>110.0</td></tr>
+<tr><td>Disjoint tiles</td><td class=n>111.4</td></tr>
+<tr><td>One NIU, read and write active at once, separate targets (16 KiB packets)</td><td class=n>119.9..122.3</td></tr>
+<tr><td>One NIU, read and write active at once, same remote target (4 KiB packets)</td><td class=n>83.6..85.5</td></tr>
+</table>
+<p class=mute>Source: boop-docs/archive/microbenching/docs/noc/ (noc-topology.md, noc-route-tomography.md, noc-cross-endpoint-interference.md, noc-same-initiator-active.md; p100a, 2026-06); blackhole-py tinybh/fw/hw.h, fw/noc.h.</p>
+</div><hr><p class=pn><a href="baby-risc-v-cores.html">&larr; Baby RISC-V cores</a><a href="noc-issue.html">Issuing and waiting &rarr;</a></p>
+</body>
+</html>

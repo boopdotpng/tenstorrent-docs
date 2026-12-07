@@ -1,0 +1,1107 @@
+{
+ "id": "misc",
+ "title": "Clocks, links & system",
+ "blurb": "Tile wall clocks and offsets, grid topology, TT-link between cards, host PCIe, performance counters.",
+ "sections": [
+  {
+   "id": "clock",
+   "title": "AICLK and tile wall clock",
+   "lede": "Each tile has a free-running wall clock in AICLK cycles; intervals on one tile are exact, cross-tile comparisons need the per-tile offset (next table).",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "item": "AICLK (nominal)",
+     "val": "1.35 GHz",
+     "_ev": "doc",
+     "_src": [
+      "schema"
+     ]
+    },
+    {
+     "item": "ERISC1 wall clock vs host clock, 23 ms run",
+     "val": "1344.0 MHz",
+     "_ev": "meas",
+     "_src": [
+      "ttlink-clock"
+     ],
+     "_note": "0.4% below 1350 attributed to host issue/polling; ERISC wall clock runs at AICLK"
+    },
+    {
+     "item": "WALL_CLOCK_L address (Tensix and ERISC)",
+     "val": "0xFFB121F0",
+     "_ev": "meas",
+     "_src": [
+      "role-stamp",
+      "ttlink-clock"
+     ],
+     "_note": "lui 0xFFB12 + lw 0x1F0 is the entry/exit stamp used by role_cycles"
+    },
+    {
+     "item": "Offset levels vs (1,2)",
+     "val": "0 / −148 / −288 / −420 / −552 cyc",
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "item": "Offset precision (spread around each level)",
+     "val": "±0.5 cyc",
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "item": "Change across card reset (140 tiles, max / mean)",
+     "val": "1.25 / +0.03 cyc",
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ],
+     "_note": "same as run-to-run scatter (1.0 cyc); offsets survive smi reset"
+    },
+    {
+     "item": "Card 0 vs card 1 offsets (140 tiles, max |diff|)",
+     "val": "1.00 cyc",
+     "_ev": "derived",
+     "_src": [
+      "ping-clockmap",
+      "ping-clockmap-c0"
+     ],
+     "_note": "card 0 map from 2026-11-19 calibration; identical maps on both p150a"
+    },
+    {
+     "item": "Survives full power cycle",
+     "val": "not measured",
+     "_ev": "open"
+    },
+    {
+     "item": "Fixed-start skew using offsets (88 tiles)",
+     "val": "≤ 10 cyc",
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ],
+     "_note": "traffic.py synchronized start, from notes/clocks.md"
+    }
+   ],
+   "notes": [
+    "Offset = clock(tile) − clock((1,2)) = (d_ab − d_ba)/2 from inline-write pings A→B on NoC0 and B→A on NoC1, 30 pings each way.",
+    "Subtract the tile's offset before comparing timestamps taken on different tiles (one-way latency, cross-core traces, start order)."
+   ],
+   "sources": {
+    "ping-clockmap": {
+     "probe": [
+      "probes/k_ping.c"
+     ],
+     "driver": "probes/ping.py",
+     "results": [
+      "results/launch/2026-11-18-clockmap-prereset-card1.jsonl.gz",
+      "results/launch/2026-11-18-clockmap-postreset-card1.jsonl.gz"
+     ],
+     "cases": "-k clockmap",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "ping-clockmap-c0": {
+     "probe": [
+      "probes/k_ping.c"
+     ],
+     "driver": "probes/ping.py",
+     "results": [
+      "results/noc/2026-11-19-noc-calibration-card0.jsonl.gz"
+     ],
+     "cases": "id clockmap",
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "ttlink-clock": {
+     "probe": [],
+     "driver": "probes/tt_link.py",
+     "results": [
+      "results/misc/2026-11-19-tt-link.jsonl.gz"
+     ],
+     "cases": "case clock",
+     "card": 1,
+     "date": "2026-11-19"
+    },
+    "role-stamp": {
+     "probe": [],
+     "driver": "probes/role_cycles.py",
+     "results": [
+      "results/launch/2026-11-19-role-cycles-card0-boot-reset.jsonl.gz"
+     ],
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "schema": {
+     "doc": "uarch/data/SCHEMA.md; notes/noc_findings.md"
+    }
+   }
+  },
+  {
+   "id": "clock-offsets",
+   "title": "Per-tile wall-clock offset map",
+   "lede": "clock(tile) − clock((1,2)) in AICLK cycles, card 1 pre-reset, rounded to the nearest cycle; x = 8, 9 are not Tensix columns.",
+   "columns": [
+    {
+     "key": "y",
+     "label": "y \\ x"
+    },
+    {
+     "key": "x1",
+     "label": "1",
+     "unit": "cyc"
+    },
+    {
+     "key": "x2",
+     "label": "2",
+     "unit": "cyc"
+    },
+    {
+     "key": "x3",
+     "label": "3",
+     "unit": "cyc"
+    },
+    {
+     "key": "x4",
+     "label": "4",
+     "unit": "cyc"
+    },
+    {
+     "key": "x5",
+     "label": "5",
+     "unit": "cyc"
+    },
+    {
+     "key": "x6",
+     "label": "6",
+     "unit": "cyc"
+    },
+    {
+     "key": "x7",
+     "label": "7",
+     "unit": "cyc"
+    },
+    {
+     "key": "x10",
+     "label": "10",
+     "unit": "cyc"
+    },
+    {
+     "key": "x11",
+     "label": "11",
+     "unit": "cyc"
+    },
+    {
+     "key": "x12",
+     "label": "12",
+     "unit": "cyc"
+    },
+    {
+     "key": "x13",
+     "label": "13",
+     "unit": "cyc"
+    },
+    {
+     "key": "x14",
+     "label": "14",
+     "unit": "cyc"
+    },
+    {
+     "key": "x15",
+     "label": "15",
+     "unit": "cyc"
+    },
+    {
+     "key": "x16",
+     "label": "16",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "y": 2,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -148,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -288,
+     "x13": -288,
+     "x14": -148,
+     "x15": 0,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 3,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -148,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -288,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 4,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -287,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -288,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 5,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -288,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -420,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 6,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -288,
+     "x5": -288,
+     "x6": -420,
+     "x7": -552,
+     "x10": -552,
+     "x11": -420,
+     "x12": -420,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 7,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -288,
+     "x5": -287,
+     "x6": -420,
+     "x7": -552,
+     "x10": -552,
+     "x11": -420,
+     "x12": -420,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 8,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -288,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -420,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 9,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -288,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -288,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 10,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -148,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -288,
+     "x13": -288,
+     "x14": -148,
+     "x15": -148,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    },
+    {
+     "y": 11,
+     "x1": 0,
+     "x2": 0,
+     "x3": -148,
+     "x4": -148,
+     "x5": -288,
+     "x6": -420,
+     "x7": -420,
+     "x10": -552,
+     "x11": -420,
+     "x12": -288,
+     "x13": -288,
+     "x14": -148,
+     "x15": 0,
+     "x16": 0,
+     "_ev": "meas",
+     "_src": [
+      "ping-clockmap"
+     ]
+    }
+   ],
+   "notes": [
+    "Pattern is per column (edges 0, x = 10 lowest), but edge rows of x = 4, 7, 12, 15 take the neighbouring level, so use the per-tile value.",
+    "Post-reset map and card 0 map agree with this one within 1.25 cycles on every tile."
+   ],
+   "sources": {
+    "ping-clockmap": {
+     "probe": [
+      "probes/k_ping.c"
+     ],
+     "driver": "probes/ping.py",
+     "results": [
+      "results/launch/2026-11-18-clockmap-prereset-card1.jsonl.gz",
+      "results/launch/2026-11-18-clockmap-postreset-card1.jsonl.gz"
+     ],
+     "cases": "-k clockmap",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "topology",
+   "title": "Grid, harvesting and worker placement",
+   "lede": "NoC coordinates (x, y) as the host and NOC_ID_LOGICAL see them.",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "item": "Physical NoC0 grid",
+     "val": "17 × 12",
+     "_ev": "doc",
+     "_src": [
+      "topo"
+     ]
+    },
+    {
+     "item": "Tensix tiles, p150a (14 columns enabled)",
+     "val": "140: x 1–7, 10–16; y 2–11",
+     "_ev": "meas",
+     "_src": [
+      "cmap"
+     ],
+     "_note": "clock map reaches all 140 on cards 0 and 1"
+    },
+    {
+     "item": "Non-Tensix columns inside the grid",
+     "val": "x = 8, 9",
+     "_ev": "doc",
+     "_src": [
+      "ops"
+     ]
+    },
+    {
+     "item": "Harvesting source",
+     "val": "ARC telemetry TAG_ENABLED_TENSIX_COL & 0x3FFF; runtime accepts 12 or 14 columns",
+     "_ev": "doc",
+     "_src": [
+      "ops"
+     ]
+    },
+    {
+     "item": "DRAM banks",
+     "val": "8 (p150), 7 (p100A)",
+     "_ev": "doc",
+     "_src": [
+      "topo"
+     ]
+    }
+   ],
+   "notes": [
+    "Three coordinate spaces exist: physical NoC, translated/virtual (DRAM endpoints such as (18,14) lie outside the 17 × 12 grid) and logical worker index.",
+    "NoC1 has its own endpoint mapping; do not convert coordinates by swapping axes."
+   ],
+   "sources": {
+    "topo": {
+     "doc": "legacy/hardware/topology.md (Sept 2026 blackhole-py runtime)"
+    },
+    "ops": {
+     "doc": "blackhole-py/ops_blackhole.py BlackholeDevice.__init__"
+    },
+    "launchpy": {
+     "doc": "uarch/probes/launch.py, probes/traffic.py (LLAMA list)"
+    },
+    "cmap": {
+     "probe": [
+      "probes/k_ping.c"
+     ],
+     "driver": "probes/ping.py",
+     "results": [
+      "results/launch/2026-11-18-clockmap-prereset-card1.jsonl.gz",
+      "results/launch/2026-11-18-clockmap-postreset-card1.jsonl.gz"
+     ],
+     "cases": "-k clockmap",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "cs": {
+     "doc": "uarch/notes/core_scaling.md"
+    }
+   }
+  },
+  {
+   "id": "tt-link-bw",
+   "title": "TT-link bandwidth between two p150a",
+   "lede": "ERISC1 L1 → peer Ethernet L1 START_DATA transfers on TX queue 2, QSFP-DD straight across on channels 11 and 13, both links trained at 400G.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "size",
+     "label": "Transfer",
+     "unit": "B"
+    },
+    {
+     "key": "per",
+     "label": "Per stream",
+     "unit": "GB/s"
+    },
+    {
+     "key": "total",
+     "label": "Total",
+     "unit": "GB/s"
+    },
+    {
+     "key": "cyc",
+     "label": "Per transfer",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "one way, ch 11, card 1 → 0",
+     "size": 1024,
+     "per": 22.03,
+     "total": 22.03,
+     "cyc": 62.5,
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one way, ch 11, card 1 → 0",
+     "size": 4096,
+     "per": 49.11,
+     "total": 49.11,
+     "cyc": 112.1,
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one way, ch 11, card 1 → 0",
+     "size": 16384,
+     "per": 49.12,
+     "total": 49.12,
+     "cyc": 448.3,
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one way, ch 11, card 1 → 0",
+     "size": 65536,
+     "per": 49.15,
+     "total": 49.15,
+     "cyc": 1792.0,
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one way, ch 11, card 1 → 0",
+     "size": 131072,
+     "per": 49.2,
+     "total": 49.2,
+     "cyc": 3580.5,
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "duplex, ch 11",
+     "size": 16384,
+     "per": "49.12",
+     "total": 98.23,
+     "cyc": "—",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one way, ch 11 + ch 13",
+     "size": 16384,
+     "per": "49.12",
+     "total": 98.23,
+     "cyc": "—",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "duplex, ch 11 + ch 13",
+     "size": 16384,
+     "per": "49.12",
+     "total": 196.47,
+     "cyc": "—",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "duplex, ch 11",
+     "size": 65536,
+     "per": "49.15",
+     "total": 98.31,
+     "cyc": "—",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one way, ch 11 + ch 13",
+     "size": 65536,
+     "per": "49.15",
+     "total": 98.31,
+     "cyc": "—",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "duplex, ch 11 + ch 13",
+     "size": 65536,
+     "per": "49.15",
+     "total": 196.61,
+     "cyc": "—",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "case": "one link, one way, ≥ 4 KiB",
+     "size": "4096–131072",
+     "per": "49.15 (36.6 B/cyc)",
+     "total": "49.15",
+     "cyc": "—",
+     "_ev": "derived",
+     "_src": [
+      "ttlink"
+     ],
+     "_note": "49.15 GB/s / 1.344 GHz; 98.3% of 400 Gb/s"
+    }
+   ],
+   "notes": [
+    "Below 4 KiB the issuing RISC limits: 62 cycles per command (four TXQ register writes + STATUS.cmd_ongoing poll with the BH-55 dummy read).",
+    "Directions and links are independent: four concurrent streams each keep 49.1 GB/s.",
+    "Every point verified the last transfer's bytes on the receiver; vendor base firmware runs on ERISC0 and no MAC/PCS register is written."
+   ],
+   "sources": {
+    "ttlink": {
+     "probe": [],
+     "driver": "probes/tt_link.py",
+     "results": [
+      "results/misc/2026-11-19-tt-link.jsonl.gz"
+     ],
+     "card": "1 ↔ 0",
+     "date": "2026-11-19"
+    }
+   }
+  },
+  {
+   "id": "tt-link-lat",
+   "title": "TT-link latency and Ethernet tile limits",
+   "columns": [
+    {
+     "key": "item",
+     "label": "Item"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "item": "Round trip, 16 B, card 1 → 0 → 1 (ERISC1 polling L1 both ends)",
+     "val": "856 cyc (0.64 µs)",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ],
+     "_note": "10,000 round trips; includes two issues, two wire crossings, two polls"
+    },
+    {
+     "item": "One way (half round trip)",
+     "val": "~428 cyc (~0.32 µs)",
+     "_ev": "derived",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "item": "Wire time, 4 KiB transfer",
+     "val": "112 cyc",
+     "_ev": "meas",
+     "_src": [
+      "ttlink"
+     ]
+    },
+    {
+     "item": "TT-link max frame (ETH_TXQ_MAX_PKT_SIZE_BYTES)",
+     "val": "0x1012 B",
+     "_ev": "doc",
+     "_src": [
+      "ttlnote"
+     ]
+    },
+    {
+     "item": "Ethernet tile L1 free below base firmware",
+     "val": "~448 KiB",
+     "_ev": "doc",
+     "_src": [
+      "ttlnote"
+     ]
+    },
+    {
+     "item": "Worker → Ethernet L1 fill/drain rate over NoC",
+     "val": "not measured",
+     "_ev": "open"
+    }
+   ],
+   "notes": [
+    "With 0.64 µs round trip at 49 GB/s about 31 KB is in flight per round trip, so a credit ring of 4–8 × 16 KiB slots keeps one link full."
+   ],
+   "sources": {
+    "ttlink": {
+     "probe": [],
+     "driver": "probes/tt_link.py",
+     "results": [
+      "results/misc/2026-11-19-tt-link.jsonl.gz"
+     ],
+     "card": "1 ↔ 0",
+     "date": "2026-11-19"
+    },
+    "ttlnote": {
+     "doc": "uarch/notes/tt_link.md"
+    }
+   }
+  },
+  {
+   "id": "host-pcie",
+   "title": "Tile ↔ pinned host memory over PCIe",
+   "lede": "One command at a time from tile (1,2) to pinned host memory, median of 30 (k_events.c).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Op"
+    },
+    {
+     "key": "size",
+     "label": "Size",
+     "unit": "B"
+    },
+    {
+     "key": "c1",
+     "label": "Card 1 (gen3 x1 link)",
+     "unit": "cyc"
+    },
+    {
+     "key": "c0",
+     "label": "Card 0",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "op": "non-posted write (ack)",
+     "size": 16,
+     "c1": 399.0,
+     "c0": 359.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "non-posted write (ack)",
+     "size": 64,
+     "c1": 399.0,
+     "c0": 359.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "non-posted write (ack)",
+     "size": 2048,
+     "c1": 1809.0,
+     "c0": 399.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "non-posted write (ack)",
+     "size": 4096,
+     "c1": 5059.0,
+     "c0": 449.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 16,
+     "c1": 2049.0,
+     "c0": 824.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 64,
+     "c1": 2049.0,
+     "c0": 829.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 2048,
+     "c1": 2159.0,
+     "c0": 889.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "read",
+     "size": 4096,
+     "c1": 2259.0,
+     "c0": 939.0,
+     "_ev": "meas",
+     "_src": [
+      "host-c1",
+      "host-c0"
+     ]
+    },
+    {
+     "op": "host MMIO via TLB: DRAM write",
+     "size": "plateau",
+     "c1": "~7.6 GB/s",
+     "c0": "—",
+     "_ev": "doc",
+     "_src": [
+      "umd"
+     ],
+     "_note": "tt-umd benchmark, PCIe Gen5 x16; card not recorded"
+    },
+    {
+     "op": "host MMIO via TLB: L1 write",
+     "size": "plateau",
+     "c1": "~5.2 GB/s",
+     "c0": "—",
+     "_ev": "doc",
+     "_src": [
+      "umd"
+     ]
+    },
+    {
+     "op": "host MMIO via TLB: read",
+     "size": "—",
+     "c1": "~44 MB/s",
+     "c0": "—",
+     "_ev": "doc",
+     "_src": [
+      "umd"
+     ]
+    }
+   ],
+   "notes": [
+    "Card 1's PCIe link is gen3 x1, so its large-transfer numbers are link-limited and do not represent a normal slot.",
+    "Blackhole TLB windows are 2 MiB and 4 GiB only; 16 MiB allocations fail with EINVAL."
+   ],
+   "sources": {
+    "host-c1": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-18-fw3-traffic-card1.jsonl.gz"
+     ],
+     "cases": "group host",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "host-c0": {
+     "probe": [
+      "probes/k_events.c"
+     ],
+     "driver": "probes/traffic.py",
+     "results": [
+      "results/noc/2026-11-19-noc-calibration-card0.jsonl.gz"
+     ],
+     "cases": "group host",
+     "card": 0,
+     "date": "2026-11-19"
+    },
+    "umd": {
+     "doc": "legacy/hardware/pcie-and-tt-kmd.md §E (tt-umd PCIe benchmark)"
+    }
+   }
+  },
+  {
+   "id": "perf-counters",
+   "title": "Tensix performance counter groups",
+   "lede": "94 counters per Tensix tile, selected by RISCV_DEBUG_REG_PERF_CNT_MUX_CTRL; each sample gives counter_value and ref_cnt (window cycles).",
+   "columns": [
+    {
+     "key": "grp",
+     "label": "Group"
+    },
+    {
+     "key": "mux",
+     "label": "Mux bit"
+    },
+    {
+     "key": "reg",
+     "label": "Control register"
+    },
+    {
+     "key": "n",
+     "label": "Counters"
+    },
+    {
+     "key": "what",
+     "label": "Measures"
+    }
+   ],
+   "rows": [
+    {
+     "grp": "FPU",
+     "mux": 0,
+     "reg": "PERF_CNT_FPU0",
+     "n": 3,
+     "what": "FPU, SFPU, either busy cycles",
+     "_ev": "doc",
+     "_src": [
+      "pc"
+     ]
+    },
+    {
+     "grp": "PACK",
+     "mux": 1,
+     "reg": "PERF_CNT_TDMA_PACK0",
+     "n": 3,
+     "what": "packer busy, Dest read available, math available",
+     "_ev": "doc",
+     "_src": [
+      "pc"
+     ]
+    },
+    {
+     "grp": "UNPACK",
+     "mux": 2,
+     "reg": "PERF_CNT_TDMA_UNPACK0",
+     "n": 11,
+     "what": "unpacker busy per thread, SrcA/B writes, math instr started/available",
+     "_ev": "doc",
+     "_src": [
+      "pc"
+     ]
+    },
+    {
+     "grp": "L1_0",
+     "mux": 3,
+     "reg": "PERF_CNT_L1_0 (mux bit 4 = 0)",
+     "n": 8,
+     "what": "NoC ring 0 in/out, L1 arbitration grants",
+     "_ev": "doc",
+     "_src": [
+      "pc"
+     ]
+    },
+    {
+     "grp": "L1_1",
+     "mux": 4,
+     "reg": "PERF_CNT_L1_0 (mux bit 4 = 1)",
+     "n": 8,
+     "what": "NoC ring 1 in/out, TDMA bundle arbitration",
+     "_ev": "doc",
+     "_src": [
+      "pc"
+     ]
+    },
+    {
+     "grp": "INSTRN",
+     "mux": 5,
+     "reg": "PERF_CNT_INSTRN_THREAD0",
+     "n": 61,
+     "what": "per-thread instr available by type, stalls, 31 wait reasons, instr counts",
+     "_ev": "doc",
+     "_src": [
+      "pc"
+     ]
+    },
+    {
+     "grp": "Calibration of counters vs probe timing",
+     "mux": "—",
+     "reg": "—",
+     "n": "—",
+     "what": "not done",
+     "_ev": "open"
+    }
+   ],
+   "notes": [
+    "Most counters count cycles; MATH_INSTRN_STARTED, SRCA/SRCB_WRITE and THREAD_INSTRUCTIONS_[0-2] count events.",
+    "Thread suffixes _0/_1/_2 are T0 unpack, T1 math, T2 pack."
+   ],
+   "sources": {
+    "pc": {
+     "doc": "legacy/hardware/performance-counters.md (Blackhole A0, read from TRISC1 via RISCV_DEBUG_REG_PERF_CNT_*)"
+    }
+   }
+  }
+ ]
+}

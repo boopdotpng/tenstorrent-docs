@@ -1,0 +1,341 @@
+# Blackhole Tensix
+> Instruction set reference and measured cycle costs for the Tenstorrent Blackhole Tensix tile (p150a): Tensix instructions, config registers, RISC-V cores, unpack/pack, FPU, SFPU, NoC and DRAM.
+Every page is plain HTML with a Markdown twin at the same path ending in `.md`; the links below point at the Markdown. Each instruction page ends with the measured rows for that instruction. Benchmark rows carry an evidence level: measured (hardware probe), derived (computed from measurements), documented (from vendor docs), hypothesis, not measured. Cycles are AICLK at 1.35 GHz unless a column says otherwise. Everything in one file: https://boopdotpng.github.io/tenstorrent-docs/llms-full.txt
+## Instructions
+
+### Control
+- [MOP](https://boopdotpng.github.io/tenstorrent-docs/isa/mop.md): opcode 0x01, 29 measured rows
+- [NOP](https://boopdotpng.github.io/tenstorrent-docs/isa/nop.md): opcode 0x02, 17 measured rows
+- [MOP_CFG](https://boopdotpng.github.io/tenstorrent-docs/isa/mop-cfg.md): opcode 0x03, 1 measured rows
+- [REPLAY](https://boopdotpng.github.io/tenstorrent-docs/isa/replay.md): opcode 0x04, 26 measured rows
+- [STALLWAIT](https://boopdotpng.github.io/tenstorrent-docs/isa/stallwait.md): opcode 0xA2, 35 measured rows
+- [SEMINIT](https://boopdotpng.github.io/tenstorrent-docs/isa/seminit.md): opcode 0xA3, 1 measured rows
+- [SEMPOST](https://boopdotpng.github.io/tenstorrent-docs/isa/sempost.md): opcode 0xA4, 19 measured rows
+- [SEMGET](https://boopdotpng.github.io/tenstorrent-docs/isa/semget.md): opcode 0xA5, 19 measured rows
+- [SEMWAIT](https://boopdotpng.github.io/tenstorrent-docs/isa/semwait.md): opcode 0xA6, 13 measured rows
+
+### Configuration
+- [Configuration overview](https://boopdotpng.github.io/tenstorrent-docs/isa/configuration-overview.md)
+- [WRCFG](https://boopdotpng.github.io/tenstorrent-docs/isa/wrcfg.md): opcode 0xB0, 4 measured rows
+- [RDCFG](https://boopdotpng.github.io/tenstorrent-docs/isa/rdcfg.md): opcode 0xB1, 1 measured rows
+- [SETC16](https://boopdotpng.github.io/tenstorrent-docs/isa/setc16.md): opcode 0xB2, 10 measured rows
+- [RMWCIB0](https://boopdotpng.github.io/tenstorrent-docs/isa/rmwcib0.md): opcode 0xB3, 15 measured rows
+- [RMWCIB1](https://boopdotpng.github.io/tenstorrent-docs/isa/rmwcib1.md): opcode 0xB4, 1 measured rows
+- [RMWCIB2](https://boopdotpng.github.io/tenstorrent-docs/isa/rmwcib2.md): opcode 0xB5, 1 measured rows
+- [RMWCIB3](https://boopdotpng.github.io/tenstorrent-docs/isa/rmwcib3.md): opcode 0xB6, 1 measured rows
+- [CFGSHIFTMASK](https://boopdotpng.github.io/tenstorrent-docs/isa/cfgshiftmask.md): opcode 0xB8, 1 measured rows
+
+### Scalar unit
+- [Scalar unit overview](https://boopdotpng.github.io/tenstorrent-docs/isa/scalar-unit-overview.md)
+- [SETDMAREG](https://boopdotpng.github.io/tenstorrent-docs/isa/setdmareg.md): opcode 0x45, 1 measured rows
+- [LOADIND](https://boopdotpng.github.io/tenstorrent-docs/isa/loadind.md): opcode 0x49, 1 measured rows
+- [ADDDMAREG](https://boopdotpng.github.io/tenstorrent-docs/isa/adddmareg.md): opcode 0x58, 2 measured rows
+- [SUBDMAREG](https://boopdotpng.github.io/tenstorrent-docs/isa/subdmareg.md): opcode 0x59, 2 measured rows
+- [MULDMAREG](https://boopdotpng.github.io/tenstorrent-docs/isa/muldmareg.md): opcode 0x5A, 2 measured rows
+- [SHIFTDMAREG](https://boopdotpng.github.io/tenstorrent-docs/isa/shiftdmareg.md): opcode 0x5C, 2 measured rows
+- [STOREIND](https://boopdotpng.github.io/tenstorrent-docs/isa/storeind.md): opcode 0x66, 1 measured rows
+- [STOREREG](https://boopdotpng.github.io/tenstorrent-docs/isa/storereg.md): opcode 0x67, 1 measured rows
+- [LOADREG](https://boopdotpng.github.io/tenstorrent-docs/isa/loadreg.md): opcode 0x68, 1 measured rows
+
+### Address counters
+- [Address counters overview](https://boopdotpng.github.io/tenstorrent-docs/isa/address-counters-overview.md)
+- [SETADC](https://boopdotpng.github.io/tenstorrent-docs/isa/setadc.md): opcode 0x50
+- [SETADCXY](https://boopdotpng.github.io/tenstorrent-docs/isa/setadcxy.md): opcode 0x51
+- [INCADCXY](https://boopdotpng.github.io/tenstorrent-docs/isa/incadcxy.md): opcode 0x52
+- [ADDRCRXY](https://boopdotpng.github.io/tenstorrent-docs/isa/addrcrxy.md): opcode 0x53
+- [SETADCZW](https://boopdotpng.github.io/tenstorrent-docs/isa/setadczw.md): opcode 0x54, 16 measured rows
+- [INCADCZW](https://boopdotpng.github.io/tenstorrent-docs/isa/incadczw.md): opcode 0x55
+- [ADDRCRZW](https://boopdotpng.github.io/tenstorrent-docs/isa/addrcrzw.md): opcode 0x56
+- [SETADCXX](https://boopdotpng.github.io/tenstorrent-docs/isa/setadcxx.md): opcode 0x5E, 14 measured rows
+
+### Unpack / pack / mover
+- [XMOV](https://boopdotpng.github.io/tenstorrent-docs/isa/xmov.md): opcode 0x40
+- [PACR](https://boopdotpng.github.io/tenstorrent-docs/isa/pacr.md): opcode 0x41, 64 measured rows
+- [UNPACR](https://boopdotpng.github.io/tenstorrent-docs/isa/unpacr.md): opcode 0x42, 236 measured rows
+- [UNPACR_NOP](https://boopdotpng.github.io/tenstorrent-docs/isa/unpacr-nop.md): opcode 0x43, 12 measured rows
+
+### FPU
+- [FPU overview](https://boopdotpng.github.io/tenstorrent-docs/isa/fpu-overview.md)
+- [MOVD2A](https://boopdotpng.github.io/tenstorrent-docs/isa/movd2a.md): opcode 0x08, 3 measured rows
+- [MOVD2B](https://boopdotpng.github.io/tenstorrent-docs/isa/movd2b.md): opcode 0x0A, 3 measured rows
+- [MOVB2A](https://boopdotpng.github.io/tenstorrent-docs/isa/movb2a.md): opcode 0x0B, 1 measured rows
+- [ZEROACC](https://boopdotpng.github.io/tenstorrent-docs/isa/zeroacc.md): opcode 0x10, 1 measured rows
+- [ZEROSRC](https://boopdotpng.github.io/tenstorrent-docs/isa/zerosrc.md): opcode 0x11, 1 measured rows
+- [MOVA2D](https://boopdotpng.github.io/tenstorrent-docs/isa/mova2d.md): opcode 0x12, 14 measured rows
+- [MOVB2D](https://boopdotpng.github.io/tenstorrent-docs/isa/movb2d.md): opcode 0x13, 6 measured rows
+- [TRNSPSRCB](https://boopdotpng.github.io/tenstorrent-docs/isa/trnspsrcb.md): opcode 0x16
+- [MVMUL](https://boopdotpng.github.io/tenstorrent-docs/isa/mvmul.md): opcode 0x26, 126 measured rows
+- [ELWMUL](https://boopdotpng.github.io/tenstorrent-docs/isa/elwmul.md): opcode 0x27, 26 measured rows
+- [ELWADD](https://boopdotpng.github.io/tenstorrent-docs/isa/elwadd.md): opcode 0x28, 7 measured rows
+- [ELWSUB](https://boopdotpng.github.io/tenstorrent-docs/isa/elwsub.md): opcode 0x30, 2 measured rows
+- [GMPOOL](https://boopdotpng.github.io/tenstorrent-docs/isa/gmpool.md): opcode 0x33, 3 measured rows
+- [GAPOOL](https://boopdotpng.github.io/tenstorrent-docs/isa/gapool.md): opcode 0x34, 3 measured rows
+- [CLEARDVALID](https://boopdotpng.github.io/tenstorrent-docs/isa/cleardvalid.md): opcode 0x36
+- [SETRWC](https://boopdotpng.github.io/tenstorrent-docs/isa/setrwc.md): opcode 0x37, 26 measured rows
+- [INCRWC](https://boopdotpng.github.io/tenstorrent-docs/isa/incrwc.md): opcode 0x38, 5 measured rows
+
+### SFPU
+- [SFPU overview](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpu-overview.md)
+- [SFPLOAD](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpload.md): opcode 0x70, 85 measured rows
+- [SFPLOADI](https://boopdotpng.github.io/tenstorrent-docs/isa/sfploadi.md): opcode 0x71, 13 measured rows
+- [SFPSTORE](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpstore.md): opcode 0x72, 51 measured rows
+- [SFPLUT](https://boopdotpng.github.io/tenstorrent-docs/isa/sfplut.md): opcode 0x73, 4 measured rows
+- [SFPMULI](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpmuli.md): opcode 0x74, 4 measured rows
+- [SFPADDI](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpaddi.md): opcode 0x75, 4 measured rows
+- [SFPDIVP2](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpdivp2.md): opcode 0x76, 5 measured rows
+- [SFPEXEXP](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpexexp.md): opcode 0x77, 5 measured rows
+- [SFPEXMAN](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpexman.md): opcode 0x78, 4 measured rows
+- [SFPIADD](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpiadd.md): opcode 0x79, 12 measured rows
+- [SFPSHFT](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpshft.md): opcode 0x7A, 11 measured rows
+- [SFPSETCC](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpsetcc.md): opcode 0x7B, 4 measured rows
+- [SFPMOV](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpmov.md): opcode 0x7C, 5 measured rows
+- [SFPABS](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpabs.md): opcode 0x7D, 5 measured rows
+- [SFPAND](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpand.md): opcode 0x7E, 8 measured rows
+- [SFPOR](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpor.md): opcode 0x7F, 7 measured rows
+- [SFPNOT](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpnot.md): opcode 0x80, 4 measured rows
+- [SFPLZ](https://boopdotpng.github.io/tenstorrent-docs/isa/sfplz.md): opcode 0x81, 4 measured rows
+- [SFPSETEXP](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpsetexp.md): opcode 0x82, 10 measured rows
+- [SFPSETMAN](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpsetman.md): opcode 0x83, 8 measured rows
+- [SFPMAD](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpmad.md): opcode 0x84, 35 measured rows
+- [SFPADD](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpadd.md): opcode 0x85, 8 measured rows
+- [SFPMUL](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpmul.md): opcode 0x86, 9 measured rows
+- [SFPPUSHC](https://boopdotpng.github.io/tenstorrent-docs/isa/sfppushc.md): opcode 0x87, 2 measured rows
+- [SFPPOPC](https://boopdotpng.github.io/tenstorrent-docs/isa/sfppopc.md): opcode 0x88, 2 measured rows
+- [SFPSETSGN](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpsetsgn.md): opcode 0x89, 9 measured rows
+- [SFPENCC](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpencc.md): opcode 0x8A, 2 measured rows
+- [SFPCOMPC](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpcompc.md): opcode 0x8B, 2 measured rows
+- [SFPTRANSP](https://boopdotpng.github.io/tenstorrent-docs/isa/sfptransp.md): opcode 0x8C, 5 measured rows
+- [SFPXOR](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpxor.md): opcode 0x8D, 5 measured rows
+- [SFP_STOCH_RND](https://boopdotpng.github.io/tenstorrent-docs/isa/sfp-stoch-rnd.md): opcode 0x8E, 8 measured rows
+- [SFPNOP](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpnop.md): opcode 0x8F, 16 measured rows
+- [SFPCAST](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpcast.md): opcode 0x90, 5 measured rows
+- [SFPCONFIG](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpconfig.md): opcode 0x91, 12 measured rows
+- [SFPSWAP](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpswap.md): opcode 0x92, 21 measured rows
+- [SFPLOADMACRO](https://boopdotpng.github.io/tenstorrent-docs/isa/sfploadmacro.md): opcode 0x93, 33 measured rows
+- [SFPSHFT2](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpshft2.md): opcode 0x94, 26 measured rows
+- [SFPLUTFP32](https://boopdotpng.github.io/tenstorrent-docs/isa/sfplutfp32.md): opcode 0x95, 10 measured rows
+- [SFPLE](https://boopdotpng.github.io/tenstorrent-docs/isa/sfple.md): opcode 0x96, 4 measured rows
+- [SFPGT](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpgt.md): opcode 0x97, 5 measured rows
+- [SFPMUL24](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpmul24.md): opcode 0x98, 8 measured rows
+- [SFPARECIP](https://boopdotpng.github.io/tenstorrent-docs/isa/sfparecip.md): opcode 0x99, 11 measured rows
+
+### Config registers
+- [Config overview](https://boopdotpng.github.io/tenstorrent-docs/isa/config-overview.md)
+- [THREAD](https://boopdotpng.github.io/tenstorrent-docs/isa/thread.md)
+- [ADDR_MOD](https://boopdotpng.github.io/tenstorrent-docs/isa/addr-mod.md)
+- [PACK_ADDR_MOD](https://boopdotpng.github.io/tenstorrent-docs/isa/pack-addr-mod.md)
+- [MATH](https://boopdotpng.github.io/tenstorrent-docs/isa/math.md)
+- [UNPACK](https://boopdotpng.github.io/tenstorrent-docs/isa/unpack.md)
+- [PACK](https://boopdotpng.github.io/tenstorrent-docs/isa/pack.md)
+- [GLOBAL](https://boopdotpng.github.io/tenstorrent-docs/isa/global.md)
+- [MOVER](https://boopdotpng.github.io/tenstorrent-docs/isa/mover.md)
+
+### Enums
+- [Stall](https://boopdotpng.github.io/tenstorrent-docs/isa/stall.md)
+- [Wait](https://boopdotpng.github.io/tenstorrent-docs/isa/wait.md)
+- [SemWait](https://boopdotpng.github.io/tenstorrent-docs/isa/semwait-enum.md)
+- [Adc](https://boopdotpng.github.io/tenstorrent-docs/isa/adc.md)
+- [LReg](https://boopdotpng.github.io/tenstorrent-docs/isa/lreg.md)
+- [SfpuFormat](https://boopdotpng.github.io/tenstorrent-docs/isa/sfpuformat.md)
+- [LoadImm](https://boopdotpng.github.io/tenstorrent-docs/isa/loadimm.md)
+- [Broadcast](https://boopdotpng.github.io/tenstorrent-docs/isa/broadcast.md)
+- [DataFormat](https://boopdotpng.github.io/tenstorrent-docs/isa/dataformat.md)
+
+### Baby RISC-V
+- [Baby RISC-V cores](https://boopdotpng.github.io/tenstorrent-docs/isa/baby-risc-v-cores.md)
+
+### NoC
+- [NoC overview](https://boopdotpng.github.io/tenstorrent-docs/isa/noc-overview.md)
+- [Issuing and waiting](https://boopdotpng.github.io/tenstorrent-docs/isa/noc-issue.md)
+- [Throughput and latency](https://boopdotpng.github.io/tenstorrent-docs/isa/noc-throughput.md)
+- [Pacing, backpressure and arbitration](https://boopdotpng.github.io/tenstorrent-docs/isa/noc-pacing.md)
+- [Contention and placement](https://boopdotpng.github.io/tenstorrent-docs/isa/noc-contention.md)
+- [Multicast](https://boopdotpng.github.io/tenstorrent-docs/isa/noc-multicast.md)
+
+### DRAM
+- [DRAM topology](https://boopdotpng.github.io/tenstorrent-docs/isa/dram-topology.md)
+- [DRAM throughput](https://boopdotpng.github.io/tenstorrent-docs/isa/dram-throughput.md)
+- [DRAM recipes](https://boopdotpng.github.io/tenstorrent-docs/isa/dram-recipes.md)
+
+### Left out
+- [Left-out instructions](https://boopdotpng.github.io/tenstorrent-docs/isa/left-out-instructions.md)
+- [Left-out config fields](https://boopdotpng.github.io/tenstorrent-docs/isa/left-out-config-fields.md)
+
+## Benchmarks
+
+### RISC-V cores
+- [Integer and scalar FP](https://boopdotpng.github.io/tenstorrent-docs/riscv/alu.md): 7 rows
+- [Integer divide and remainder](https://boopdotpng.github.io/tenstorrent-docs/riscv/div.md): 16 rows
+- [CSRs and the wall-clock timer](https://boopdotpng.github.io/tenstorrent-docs/riscv/csr.md): 10 rows
+- [Loads](https://boopdotpng.github.io/tenstorrent-docs/riscv/loads.md): 11 rows
+- [L0 data cache](https://boopdotpng.github.io/tenstorrent-docs/riscv/l0.md): 8 rows
+- [MMIO and memory-region access](https://boopdotpng.github.io/tenstorrent-docs/riscv/mmio.md): 15 rows
+- [Stores and the L1 store queue](https://boopdotpng.github.io/tenstorrent-docs/riscv/stores.md): 10 rows
+- [Fences and store-to-load ordering](https://boopdotpng.github.io/tenstorrent-docs/riscv/fence.md): 12 rows
+- [Branches, jumps, calls](https://boopdotpng.github.io/tenstorrent-docs/riscv/branch.md): 10 rows
+- [Branch predictor](https://boopdotpng.github.io/tenstorrent-docs/riscv/predictor.md): 13 rows
+- [Instruction fetch, steady state](https://boopdotpng.github.io/tenstorrent-docs/riscv/fetch-steady.md): 8 rows
+- [Cold first pass of a loop](https://boopdotpng.github.io/tenstorrent-docs/riscv/fetch-cold-loop.md): 11 rows
+- [Cold straight-line fetch and line refill](https://boopdotpng.github.io/tenstorrent-docs/riscv/fetch-cold-line.md): 8 rows
+- [Cold taken jumps](https://boopdotpng.github.io/tenstorrent-docs/riscv/fetch-jump.md): 13 rows
+- [Tensix instruction push from TRISC](https://boopdotpng.github.io/tenstorrent-docs/riscv/tensix-push.md): 9 rows
+- [Per-role differences](https://boopdotpng.github.io/tenstorrent-docs/riscv/roles.md): 7 rows
+- [NoC command issue loop (RISC side)](https://boopdotpng.github.io/tenstorrent-docs/riscv/noc-issue.md): 6 rows
+- [Not measured](https://boopdotpng.github.io/tenstorrent-docs/riscv/open.md): 7 rows
+
+### Tensix stalls, drains & semaphores
+- [Instruction push from TRISC and the per-thread FIFO](https://boopdotpng.github.io/tenstorrent-docs/sync/push.md): 9 rows
+- [MOP expander and REPLAY buffer](https://boopdotpng.github.io/tenstorrent-docs/sync/mop-replay.md): 14 rows
+- [STALLWAIT cost in context](https://boopdotpng.github.io/tenstorrent-docs/sync/stallwait.md): 9 rows
+- [Drain and completion latency per unit](https://boopdotpng.github.io/tenstorrent-docs/sync/drain.md): 12 rows
+- [Src valid (dvalid) handshake: unpacker ↔ FPU](https://boopdotpng.github.io/tenstorrent-docs/sync/dvalid.md): 14 rows
+- [Tensix semaphores (SEMINIT / SEMPOST / SEMGET / SEMWAIT)](https://boopdotpng.github.io/tenstorrent-docs/sync/semaphores.md): 10 rows
+- [RISC MMIO access to semaphores, sync and config words](https://boopdotpng.github.io/tenstorrent-docs/sync/mmio.md): 6 rows
+- [RISC ↔ RISC handshake within one tile](https://boopdotpng.github.io/tenstorrent-docs/sync/riscsync.md): 4 rows
+- [CB (overlay stream register) handshake costs](https://boopdotpng.github.io/tenstorrent-docs/sync/cb.md): 4 rows
+- [Config register writes (WRCFG, RMWCIB, SETC16, SETDMAREG)](https://boopdotpng.github.io/tenstorrent-docs/sync/config.md): 16 rows
+- [Tensix scalar unit (THCON / DMA registers)](https://boopdotpng.github.io/tenstorrent-docs/sync/scalar.md): 7 rows
+- [Math → pack pipeline through the MATH_PACK semaphore](https://boopdotpng.github.io/tenstorrent-docs/sync/pipeline.md): 7 rows
+- [RISC L1 access while NoC and unpacker load the L1](https://boopdotpng.github.io/tenstorrent-docs/sync/l1-traffic.md): 4 rows
+- [Not measured](https://boopdotpng.github.io/tenstorrent-docs/sync/open.md): 8 rows
+
+### Unpacker & Packer
+- [UNPACR issue rate (16 datums)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpacr-issue.md): 7 rows
+- [UNPACR time vs datums per op (one unpacker)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-size.md): 26 rows
+- [Throttle override (cfg word 70 bit 3)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-throttle.md): 10 rows
+- [Both unpackers interleaved (A+B pair)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-dual.md): 13 rows
+- [L1 placement: bank conflicts and alignment](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-placement.md): 5 rows
+- [16x16 tile from a row-major band in L1 (stride W)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-band.md): 40 rows
+- [Tileize: time vs row stride](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-tileize-stride.md): 38 rows
+- [Partial-row tiles: r x 16 datums](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-partial.md): 15 rows
+- [Cost of ops llama emits between UNPACRs](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-extra-ops.md): 12 rows
+- [ttrv unpack.move per tile (full lowering)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-move.md): 12 rows
+- [Raw UNPACR with dvalid → math consumer](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-math-pipe.md): 7 rows
+- [Steady state unpack (T0) -> MVMUL (T1): pre-tiled vs row-major](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/rowmajor-pipe.md): 10 rows
+- [Startup: UNPACR issue → src-valid seen by math](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-dvalid.md): 7 rows
+- [Unpacker ← NoC and packer contention](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/unpack-contention.md): 9 rows
+- [PACR: whole tile by format](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/pack-format.md): 8 rows
+- [PACR: rows per unit and rows per PACR](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/pack-shape.md): 12 rows
+- [Pack with L1 accumulate (Pack_L1_Acc)](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/pack-l1acc.md): 8 rows
+- [Pack → L1 visible to RISC and NoC](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/pack-visibility.md): 10 rows
+- [Math → pack handoff and pipeline](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/pack-math-handoff.md): 12 rows
+- [Packer → L1 under NoC and unpacker traffic](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/pack-contention.md): 9 rows
+- [Data format conversion facts](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/format-conversion.md): 13 rows
+- [Not measured](https://boopdotpng.github.io/tenstorrent-docs/unpack-pack/open.md): 6 rows
+
+### FPU (matrix unit)
+- [Independent issue rate](https://boopdotpng.github.io/tenstorrent-docs/fpu/issue.md): 20 rows
+- [Data format and operand-value effects](https://boopdotpng.github.io/tenstorrent-docs/fpu/formats.md): 13 rows
+- [Fidelity phases (HiFi2/3/4)](https://boopdotpng.github.io/tenstorrent-docs/fpu/fidelity.md): 6 rows
+- [Dst RAW: accumulate into the same 8x16 block](https://boopdotpng.github.io/tenstorrent-docs/fpu/dst-chain.md): 18 rows
+- [Move-instruction hazards](https://boopdotpng.github.io/tenstorrent-docs/fpu/moves.md): 7 rows
+- [FPU <-> SFPU through Dst (one thread)](https://boopdotpng.github.io/tenstorrent-docs/fpu/fpu-sfpu.md): 12 rows
+- [MOP, REPLAY and loop overhead](https://boopdotpng.github.io/tenstorrent-docs/fpu/frontend.md): 14 rows
+- [Src bank flip and dvalid handoff (FPU side)](https://boopdotpng.github.io/tenstorrent-docs/fpu/src-banks.md): 11 rows
+- [Two TRISC threads sharing the FPU](https://boopdotpng.github.io/tenstorrent-docs/fpu/two-thread.md): 4 rows
+- [MVMUL with padded rows and padded K](https://boopdotpng.github.io/tenstorrent-docs/fpu/mvmul-padding.md): 27 rows
+- [Matmul and kernel-level throughput](https://boopdotpng.github.io/tenstorrent-docs/fpu/matmul.md): 7 rows
+- [Not measured](https://boopdotpng.github.io/tenstorrent-docs/fpu/gaps.md): 6 rows
+
+### SFPU
+- [Opcodes: issue, latency, sub-unit](https://boopdotpng.github.io/tenstorrent-docs/sfpu/opcodes.md): 42 rows
+- [LReg reads/writes: actual vs what the stall logic sees](https://boopdotpng.github.io/tenstorrent-docs/sfpu/lreg-sets.md): 40 rows
+- [Producer → consumer stall rule](https://boopdotpng.github.io/tenstorrent-docs/sfpu/stall-rule.md): 12 rows
+- [Hazard loop probes (prefetch on / off)](https://boopdotpng.github.io/tenstorrent-docs/sfpu/hazard-loops.md): 30 rows
+- [SFPNOP cost](https://boopdotpng.github.io/tenstorrent-docs/sfpu/sfpnop.md): 11 rows
+- [Undetected hazards (stale reads)](https://boopdotpng.github.io/tenstorrent-docs/sfpu/undetected.md): 21 rows
+- [Hazard value probes](https://boopdotpng.github.io/tenstorrent-docs/sfpu/hazard-values.md): 11 rows
+- [Conservative (extra) stalls](https://boopdotpng.github.io/tenstorrent-docs/sfpu/conservative.md): 7 rows
+- [Matrix: each producer × 72 consumers](https://boopdotpng.github.io/tenstorrent-docs/sfpu/matrix-producers.md): 44 rows
+- [Matrix: each consumer after MAD, MOV, LUTFP32](https://boopdotpng.github.io/tenstorrent-docs/sfpu/matrix-consumers.md): 72 rows
+- [SFPLOADMACRO throughput](https://boopdotpng.github.io/tenstorrent-docs/sfpu/loadmacro-throughput.md): 8 rows
+- [SFPLOADMACRO execution cycle and visibility](https://boopdotpng.github.io/tenstorrent-docs/sfpu/loadmacro-exec.md): 7 rows
+- [SFPLOADMACRO sub-unit collisions](https://boopdotpng.github.io/tenstorrent-docs/sfpu/loadmacro-collisions.md): 6 rows
+- [SFPLOADMACRO rules not probed (ISA)](https://boopdotpng.github.io/tenstorrent-docs/sfpu/loadmacro-rules.md): 5 rows
+- [SFPCONFIG rules](https://boopdotpng.github.io/tenstorrent-docs/sfpu/sfpconfig.md): 6 rows
+- [SFPLOAD / SFPSTORE / SFPLOADI timing](https://boopdotpng.github.io/tenstorrent-docs/sfpu/load-store.md): 8 rows
+- [SFPLOAD / SFPSTORE mod0 formats (ISA)](https://boopdotpng.github.io/tenstorrent-docs/sfpu/load-store-formats.md): 16 rows
+- [FPU write → SFPLOAD of the same Dst rows](https://boopdotpng.github.io/tenstorrent-docs/sfpu/dst-fpu-gap.md): 7 rows
+- [FPU and SFPU on Dst halves](https://boopdotpng.github.io/tenstorrent-docs/sfpu/dst-halves.md): 7 rows
+- [SFPSWAP min/max](https://boopdotpng.github.io/tenstorrent-docs/sfpu/minmax.md): 8 rows
+- [Prefetch, L0 cache, firmware and card variants](https://boopdotpng.github.io/tenstorrent-docs/sfpu/variants.md): 5 rows
+
+### FPU & SFPU overlap
+- [Dst halves: the unit of FPU/SFPU arbitration](https://boopdotpng.github.io/tenstorrent-docs/overlap/dst-halves.md): 6 rows
+- [Building blocks alone (one thread)](https://boopdotpng.github.io/tenstorrent-docs/overlap/base.md): 11 rows
+- [One thread: b FPU then b SFPU, per pair](https://boopdotpng.github.io/tenstorrent-docs/overlap/one-thread-batch.md): 11 rows
+- [Same-half cost model](https://boopdotpng.github.io/tenstorrent-docs/overlap/same-half-law.md): 4 rows
+- [FPU → SFPLOAD and SFPSTORE → FPU on the same rows](https://boopdotpng.github.io/tenstorrent-docs/overlap/fpu-sfpu-hazard.md): 8 rows
+- [Gap instructions inside a same-half pair](https://boopdotpng.github.io/tenstorrent-docs/overlap/gap-insns.md): 3 rows
+- [One thread: counter re-pointing and the LLK switch](https://boopdotpng.github.io/tenstorrent-docs/overlap/switch-cost.md): 4 rows
+- [One thread: FPU work in SFPU latency bubbles](https://boopdotpng.github.io/tenstorrent-docs/overlap/one-thread-fill.md): 7 rows
+- [One thread vs two threads (T1 FPU, T0 SFPU)](https://boopdotpng.github.io/tenstorrent-docs/overlap/two-threads.md): 11 rows
+- [Two threads: which T0 words take the FPU's issue slot](https://boopdotpng.github.io/tenstorrent-docs/overlap/fpu-port.md): 12 rows
+- [Full SiLU epilogue on a second thread vs MVMUL](https://boopdotpng.github.io/tenstorrent-docs/overlap/epilogue.md): 10 rows
+- [Per-thread vs shared Tensix state (two threads, one SFPU)](https://boopdotpng.github.io/tenstorrent-docs/overlap/thread-state.md): 7 rows
+- [T1 -> T2 Dst handoff for a fused SiLU epilogue (values checked)](https://boopdotpng.github.io/tenstorrent-docs/overlap/epilogue-sync.md): 5 rows
+- [Dependent FPU → SFPU pipeline with half buffering (old data)](https://boopdotpng.github.io/tenstorrent-docs/overlap/half-buffer.md): 5 rows
+- [Thread split and sync overhead, small jobs (old data)](https://boopdotpng.github.io/tenstorrent-docs/overlap/thread-sync-old.md): 5 rows
+- [Applied: hybrid RMSNorm compute interval (old data)](https://boopdotpng.github.io/tenstorrent-docs/overlap/rmsnorm-old.md): 4 rows
+- [Scheduling rules for real overlap](https://boopdotpng.github.io/tenstorrent-docs/overlap/rules.md): 13 rows
+- [Not measured](https://boopdotpng.github.io/tenstorrent-docs/overlap/open.md): 8 rows
+
+### NoC & DRAM
+- [Command issue cost (RISC → NIU command buffer)](https://boopdotpng.github.io/tenstorrent-docs/noc/issue.md): 12 rows
+- [Command-buffer acceptance after a strobe](https://boopdotpng.github.io/tenstorrent-docs/noc/cmd-accept.md): 4 rows
+- [NIU counter latency: sent counters](https://boopdotpng.github.io/tenstorrent-docs/noc/counters.md): 4 rows
+- [L1 ↔ L1 round trips (ack, read response)](https://boopdotpng.github.io/tenstorrent-docs/noc/l1-rtt.md): 7 rows
+- [One-way latency vs hops (inline 4 B write)](https://boopdotpng.github.io/tenstorrent-docs/noc/oneway-hops.md): 17 rows
+- [One-way write latency vs size](https://boopdotpng.github.io/tenstorrent-docs/noc/oneway-size.md): 7 rows
+- [L1 ↔ DRAM round trip (single request, idle)](https://boopdotpng.github.io/tenstorrent-docs/noc/dram-lat.md): 4 rows
+- [L1 ↔ host memory over PCIe](https://boopdotpng.github.io/tenstorrent-docs/noc/host.md): 4 rows
+- [Atomic increment: round trip and visibility](https://boopdotpng.github.io/tenstorrent-docs/noc/atomics.md): 6 rows
+- [Multicast](https://boopdotpng.github.io/tenstorrent-docs/noc/multicast.md): 6 rows
+- [Router arbitration: concurrent shares of one link](https://boopdotpng.github.io/tenstorrent-docs/noc/arbitration.md): 7 rows
+- [Link and injection bandwidth](https://boopdotpng.github.io/tenstorrent-docs/noc/link-bw.md): 8 rows
+- [Single-tile stream rate vs packet size](https://boopdotpng.github.io/tenstorrent-docs/noc/stream-size.md): 9 rows
+- [Command buffers, NoCs and RISCs](https://boopdotpng.github.io/tenstorrent-docs/noc/cmdbuf.md): 14 rows
+- [NIU request FIFOs: RISC cycles per enqueued read](https://boopdotpng.github.io/tenstorrent-docs/noc/niu-fifo-issue.md): 9 rows
+- [NIU request FIFOs: back-to-back reads, time per request](https://boopdotpng.github.io/tenstorrent-docs/noc/niu-fifo-drain.md): 32 rows
+- [512 KiB read stream: poll path vs request FIFOs (general loop)](https://boopdotpng.github.io/tenstorrent-docs/noc/niu-fifo-stream.md): 22 rows
+- [NoC-side tilize: 16 row reads per 16x16 fp32 tile](https://boopdotpng.github.io/tenstorrent-docs/noc/noc-tilize.md): 13 rows
+- [Packet buffering in routers](https://boopdotpng.github.io/tenstorrent-docs/noc/buffering.md): 2 rows
+- [Routes, torus and dateline](https://boopdotpng.github.io/tenstorrent-docs/noc/routes.md): 9 rows
+- [One core, one DRAM stream: rate vs outstanding cap](https://boopdotpng.github.io/tenstorrent-docs/noc/dram-core.md): 13 rows
+- [Many cores streaming DRAM (llama decode layout)](https://boopdotpng.github.io/tenstorrent-docs/noc/dram-many.md): 11 rows
+- [DRAM first read vs streaming (no cold-start penalty)](https://boopdotpng.github.io/tenstorrent-docs/noc/dram-startup.md): 8 rows
+- [Launch chain: prefetching the next kernel's first blocks](https://boopdotpng.github.io/tenstorrent-docs/noc/tail-prefetch.md): 5 rows
+- [DRAM bank service rate](https://boopdotpng.github.io/tenstorrent-docs/noc/bank-rate.md): 14 rows
+- [Bank queueing: request floor and address conflicts](https://boopdotpng.github.io/tenstorrent-docs/noc/bank-addr.md): 19 rows
+- [Bank fan-in and read credits per endpoint](https://boopdotpng.github.io/tenstorrent-docs/noc/fanin-credits.md): 20 rows
+- [DRAM refresh stalls](https://boopdotpng.github.io/tenstorrent-docs/noc/refresh.md): 14 rows
+- [Multi-page transfers and write bursts](https://boopdotpng.github.io/tenstorrent-docs/noc/multipage.md): 8 rows
+- [Same-address bursts: default port vs striped ports](https://boopdotpng.github.io/tenstorrent-docs/noc/striped.md): 6 rows
+- [Projection weight-stream patterns (88 BRISCs)](https://boopdotpng.github.io/tenstorrent-docs/noc/stream.md): 11 rows
+- [GDDR6 part and configuration](https://boopdotpng.github.io/tenstorrent-docs/noc/gddr6-part.md): 10 rows
+- [GDDR6 controller timing (Samsung rows)](https://boopdotpng.github.io/tenstorrent-docs/noc/gddr6-timing.md): 14 rows
+- [GDDR6 timing struct: all 52 words (Samsung)](https://boopdotpng.github.io/tenstorrent-docs/noc/gddr6-words.md): 52 rows
+- [GDDR6 read/write turnaround (model from timings)](https://boopdotpng.github.io/tenstorrent-docs/noc/gddr6-turnaround.md): 5 rows
+- [Full-chip DRAM bandwidth by traffic pattern](https://boopdotpng.github.io/tenstorrent-docs/noc/chip-dram.md): 19 rows
+- [Full-chip DRAM bandwidth vs workers, default endpoints](https://boopdotpng.github.io/tenstorrent-docs/noc/chip-dram-scaling.md): 10 rows
+- [DRISC GDDR ↔ DRISC L1 DMA](https://boopdotpng.github.io/tenstorrent-docs/noc/drisc-dma.md): 3 rows
+
+### Clocks, links & system
+- [AICLK and tile wall clock](https://boopdotpng.github.io/tenstorrent-docs/misc/clock.md): 9 rows
+- [Per-tile wall-clock offset map](https://boopdotpng.github.io/tenstorrent-docs/misc/clock-offsets.md): 10 rows
+- [Grid, harvesting and worker placement](https://boopdotpng.github.io/tenstorrent-docs/misc/topology.md): 5 rows
+- [TT-link bandwidth between two p150a](https://boopdotpng.github.io/tenstorrent-docs/misc/tt-link-bw.md): 12 rows
+- [TT-link latency and Ethernet tile limits](https://boopdotpng.github.io/tenstorrent-docs/misc/tt-link-lat.md): 6 rows
+- [Tile ↔ pinned host memory over PCIe](https://boopdotpng.github.io/tenstorrent-docs/misc/host-pcie.md): 11 rows
+- [Tensix performance counter groups](https://boopdotpng.github.io/tenstorrent-docs/misc/perf-counters.md): 7 rows
+
+## Raw data
+- [SCHEMA.md](https://boopdotpng.github.io/tenstorrent-docs/data/SCHEMA.md): format of the area files
+- [riscv.json](https://boopdotpng.github.io/tenstorrent-docs/data/riscv.json): RISC-V cores
+- [sync.json](https://boopdotpng.github.io/tenstorrent-docs/data/sync.json): Tensix stalls, drains & semaphores
+- [unpack-pack.json](https://boopdotpng.github.io/tenstorrent-docs/data/unpack-pack.json): Unpacker & Packer
+- [fpu.json](https://boopdotpng.github.io/tenstorrent-docs/data/fpu.json): FPU (matrix unit)
+- [sfpu.json](https://boopdotpng.github.io/tenstorrent-docs/data/sfpu.json): SFPU
+- [overlap.json](https://boopdotpng.github.io/tenstorrent-docs/data/overlap.json): FPU & SFPU overlap
+- [noc.json](https://boopdotpng.github.io/tenstorrent-docs/data/noc.json): NoC & DRAM
+- [misc.json](https://boopdotpng.github.io/tenstorrent-docs/data/misc.json): Clocks, links & system

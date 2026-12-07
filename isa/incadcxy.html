@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>INCADCXY: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="incadcxy.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="incadcxy.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Address counters</p><h1 class=mono>INCADCXY</h1><div class=isa>
+<p class=meta><span>opcode 0x52</span></p>
+<p>Increment X and Y counters: adds each 3-bit value to its counter; the CR copies are not touched.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x52</td><td colspan=3><i>23:21</i>counters</td><td colspan=6><i>20:15</i>ch1_y</td><td colspan=3><i>14:12</i>ch1_x</td><td colspan=3><i>11:9</i>ch0_y</td><td colspan=3><i>8:6</i>ch0_x</td><td colspan=6>-</td></tr></table>
+<h4>Arguments</h4>
+<p>Fields as <a href="setadcxy.html">SETADCXY</a>, without a mask: 0 leaves a counter alone.</p>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>counters</code></td><td>23:21</td><td><a href="adc.html">isa.Adc</a>: 1 unpacker 0, 2 unpacker 1, 4 packer.</td></tr>
+<tr><td><code>ch1_y</code></td><td>20:15</td><td>Channel 1 Y: only bits 2:0 are the value; bits 4:3 are thread-override bits <span class="tag p">probed</span>.</td></tr>
+<tr><td><code>ch1_x</code></td><td>14:12</td><td>Channel 1 X.</td></tr>
+<tr><td><code>ch0_y</code></td><td>11:9</td><td>Channel 0 Y.</td></tr>
+<tr><td><code>ch0_x</code></td><td>8:6</td><td>Channel 0 X.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<p>A change takes effect at the next new address.</p>
+<table>
+<tr><th>unit</th><th>step</th><th>effect</th><th></th></tr>
+<tr><td>packer</td><td><code>ch1_y += n</code></td><td>moves the L1 output by <code>n * l1_y_stride</code></td><td><span class="tag p">probed</span></td></tr>
+<tr><td>packer</td><td><code>ch0_x += k</code></td><td>shifts the Dst read by k columns</td><td><span class="tag p">probed</span></td></tr>
+<tr><td>packer</td><td><code>ch0_y</code></td><td>the Dst row a PACR starts at; step it by 4 only (below)</td><td><span class="tag p">probed</span></td></tr>
+<tr><td>unpacker</td><td><code>ch0_y += 1</code></td><td>reads the next tile (with y_dim=1, x_dim=1024)</td><td><span class="tag p">probed</span></td></tr>
+</table>
+<pre><code class=py><span class=c># packer: rows one PACR reads, from Dst row Y = channel-0 Y</span>
+rows = <span class=k>range</span>(Y, (Y | 3) + 1)   <span class=c># to the end of its aligned 4-row group</span></code></pre>
+<div class=bad><p>Keep <code>ch1_y</code> below 8: values 16..31 and 48..63 can step another thread&#x27;s counters <span class="tag p">probed</span>.</p></div>
+<div class=bad><p>Packer channel-0 Y off a multiple of 4: each PACR reads 3, 2 or 1 rows, the address modifier&#x27;s +4 keeps the misalignment, and a 16-PACR tile writes 48, 32 or 16 rows and leaves the rest empty.</p></div>
+</div><hr><p class=pn><a href="setadcxy.html">&larr; SETADCXY</a><a href="addrcrxy.html">ADDRCRXY &rarr;</a></p>
+</body>
+</html>

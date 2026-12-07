@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>ELWSUB: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="elwsub.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="elwsub.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / FPU</p><h1 class=mono>ELWSUB</h1><div class=isa>
+<p class=meta><span>opcode 0x30</span><span>latency 5</span></p>
+<p>Elementwise subtract: <code>Dst[8 x 16] = SrcA[8 x 16] - SrcB[8 x 16]</code>, or <code>Dst +=</code> that. Fields, rows and rules as <a href="elwadd.html">ELWADD</a>.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x30</td><td colspan=2><i>23:22</i>release</td><td colspan=1><i>21</i>accumulate</td><td colspan=2><i>20:19</i>broadcast</td><td colspan=5><i>18:14</i>addr_mod</td><td colspan=14><i>13:0</i>dst</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>release</code></td><td>23:22</td><td>Src banks to release afterwards: 1 SrcA, 2 SrcB, 3 both.</td></tr>
+<tr><td><code>accumulate</code></td><td>21</td><td>0 overwrites Dst, 1 adds the result to Dst.</td></tr>
+<tr><td><code>broadcast</code></td><td>20:19</td><td>SrcB broadcast (isa.Broadcast): 0 none, 1 column 0 to every column, 2 one row to all 8 rows, 3 one scalar.</td></tr>
+<tr><td><code>addr_mod</code></td><td>18:14</td><td>Address-modifier slot applied afterwards (0..7).</td></tr>
+<tr><td><code>dst</code></td><td>13:0</td><td>Dst row (10 bits), added to THREAD.dst_offset and the Dst RWC, then aligned down to 8.</td></tr>
+</table>
+<h4>Behaviour</h4>
+<pre><code class=py><span class=k>for</span> r <span class=k>in</span> <span class=k>range</span>(8):                       <span class=c># a, b, d, bcast as ELWADD</span>
+  x = SrcA[a+r][:] - bcast(SrcB, b, r)
+  Dst[d+r][:] = Dst[d+r][:] + x <span class=k>if</span> accumulate <span class=k>else</span> x</code></pre>
+</div><h2>Timing</h2><h3><a href="../fpu/issue.html">FPU (matrix unit) / Independent issue rate</a></h3><table class=data><tr><th>Instruction</th><th>Form</th><th class=n>Issue interval <small>cyc</small></th></tr><tr id=r4 class=ev-meas title="measured"><td><a href="../fpu/issue.html#r4"><code>ELWSUB</code></a></td><td></td><td class=n>1.0</td></tr></table><h3><a href="../fpu/dst-chain.html">FPU (matrix unit) / Dst RAW: accumulate into the same 8x16 block</a></h3><table class=data><tr><th>Instruction</th><th>Blocks rotating</th><th>Per op <small>cyc</small></th><th>note</th></tr><tr id=r17 class=ev-doc title="documented"><td><a href="../fpu/dst-chain.html#r17"><code>MVMUL</code>/ELW*/pool</a></td><td>-</td><td>lat 5</td><td class=note>ISA result latency; hardware re-issue on the same block is 6 <small>[isa]</small></td></tr></table><hr><p class=pn><a href="elwadd.html">&larr; ELWADD</a><a href="gmpool.html">GMPOOL &rarr;</a></p>
+</body>
+</html>

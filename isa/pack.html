@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>PACK: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="pack.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="pack.md">md</a><a href="../index.html">instructions</a> / Config registers</p><h1 class=mono>PACK</h1><div class=isa>
+<p class=meta><span>cfg.PACK</span><span>26 fields</span><span>one packer, driven by TRISC2</span></p>
+<p>Configuration for the packer (Dst -&gt; L1).</p>
+
+<h4>Datum pipeline</h4>
+<pre><code class=py><span class=c># per datum read by a PACR with packer context c</span>
+x = Dst[ctx[c].dst_target_offset + row]       <span class=c># THREAD.dst_offset etc. do NOT apply</span>
+x = convert(x, ctx[c].in_fmt)                  <span class=c># intermediate format</span>
+x = relu(x, MATH.relu_mode, MATH.relu_threshold)
+<span class=k>if</span> <span class=k>not</span> edge_mask[m] &gt;&gt; col &amp; 1:               <span class=c># m: see edge-mask selection</span>
+  x = -inf <span class=k>if</span> edge_mode <span class=k>else</span> 0.0               <span class=c># masked datums are still written</span>
+<span class=k>if</span> ctx[c].downsample_mask <span class=k>not</span> <span class=k>in</span> (0, 0xFFFF) <span class=k>and</span> <span class=k>not</span> ctx[c].downsample_mask &gt;&gt; (k % 16) &amp; 1:
+  <span class=k>continue</span>                                     <span class=c># dropped; kept datums are written back to back</span>
+x = convert(x, ctx[c].out_fmt)
+L1[out] = L1[out] + x <span class=k>if</span> ctx[c].l1_acc <span class=k>else</span> x  <span class=c># l1_acc adds after format conversion</span></code></pre>
+
+<h4>Output address</h4>
+<pre><code class=py>out = (ctx[c].l1_dest_addr + 1) * 16 + Y * l1_y_stride + Z * l1_z_stride + W * l1_w_stride   <span class=c># bytes; Y, Z, W = L1 (channel-1) ADC</span></code></pre>
+<p>Strides are read only when a PACR starts a new address (the first PACR after one with Last=1); inside a stream they are ignored.</p>
+
+<h4>Edge-mask selection</h4>
+<pre><code class=py>b = face_set_mapping[face_set_select[c]][face] <span class=k>if</span> face_set_en <span class=k>else</span> row_set_select[c]
+m = row_set_mapping[b][row]                    <span class=c># 2 bits per row 0..15</span>
+keep = edge_mask[m]                            <span class=c># bit = column</span></code></pre>
+<p class=mute>Per tt-isa-documentation Packers/EdgeMasking.md.</p>
+
+<h4>Contexts</h4>
+<table>
+<tr><th>fact</th><th>detail</th></tr>
+<tr><td><code>ctx[c]</code> block starts</td><td>C 68, 96, 116, 144 (THCON_SEC0_REG1, SEC0_REG8, SEC1_REG1, SEC1_REG8)</td></tr>
+<tr><td>Selection</td><td>All four can stay programmed and be chosen per <a href="pacr.html">PACR</a> (measured for all four in one stream).</td></tr>
+<tr><td>Constraint</td><td>Dst strides are not per context, so contexts in one stream need in_fmts of the same width.</td></tr>
+<tr><td>ttrv</td><td>Uses context 0 only.</td></tr>
+</table>
+
+<h4>Fields</h4>
+<table>
+<tr><th>field</th><th>word</th><th>bits</th><th>description</th></tr>
+<tr><td><code>lf8_e4m3</code></td><td>C 71</td><td>23</td><td>LF8 output: 1 = E4M3 (4-bit exponent), 0 = E5M2.</td></tr>
+<tr><td><code>read_32b</code></td><td>C 18</td><td>0</td><td>1 = read 32-bit FP32/INT32 from Dst.</td></tr>
+<tr><td><code>y_stride</code></td><td>C 12</td><td>31:16</td><td>Dst bytes per row of the packer's Dst ADC.</td></tr>
+<tr><td><code>z_stride</code></td><td>C 13</td><td>15:0</td><td>Dst bytes per face.</td></tr>
+<tr><td><code>w_stride</code></td><td>C 13</td><td>31:16</td><td>Dst bytes per tile.</td></tr>
+<tr><td><code>l1_y_stride</code></td><td>C 14</td><td>31:16</td><td>L1 bytes (multiple of 16) per Y step of the L1 ADC.</td></tr>
+<tr><td><code>l1_z_stride</code></td><td>C 15</td><td>15:0</td><td>L1 bytes (multiple of 16) per Z step of the L1 ADC. See self-advance recipe.</td></tr>
+<tr><td><code>l1_w_stride</code></td><td>C 15</td><td>31:16</td><td>L1 bytes (multiple of 16) per W step of the L1 ADC.</td></tr>
+<tr><td><code>edge_mode</code></td><td>C 24</td><td>16</td><td>Masked datum becomes: 0 = 0.0, 1 = -inf.</td></tr>
+<tr><td><code>row_set_select</code></td><td>C 24</td><td>24:17</td><td>2 bits per PACR context: which <code>row_set_mapping</code> applies.</td></tr>
+<tr><td><code>face_set_select</code></td><td>C 19</td><td>7:0</td><td>2 bits per PACR context: which <code>face_set_mapping</code> applies.</td></tr>
+<tr><td><code>face_set_en</code></td><td>C 19</td><td>8</td><td>1 = choose the row mapping per face; <code>row_set_select</code> ignored.</td></tr>
+<tr><td><code>ctx[c].exp_section_size</code></td><td>C 68 / 96 / 116 / 144</td><td>31:16</td><td>BFP shared-exponent section size in 16-byte words (0 for BF16/FP32).</td></tr>
+<tr><td><code>ctx[c].l1_dest_addr</code></td><td>C 69 / 97 / 117 / 145</td><td>31:0</td><td>L1 destination in 16-byte words, minus 1 (usually written with <a href="wrcfg.html">WRCFG</a>).</td></tr>
+<tr><td><code>ctx[c].disable_zero_compress</code></td><td>C 70 / 98 / 118 / 146</td><td>0</td><td>1 = no zero compression (always 1 for dense tiles).</td></tr>
+<tr><td><code>ctx[c].out_fmt</code></td><td>C 70 / 98 / 118 / 146</td><td>7:4</td><td>L1 output DataFormat.</td></tr>
+<tr><td><code>ctx[c].in_fmt</code></td><td>C 70 / 98 / 118 / 146</td><td>11:8</td><td>Intermediate DataFormat (Dst -&gt; in_fmt -&gt; out_fmt). FP32 Dst packed to BF16: in_fmt=FLOAT32 truncates (what ttrv does); in_fmt=FLOAT16_B rounds to nearest, ties away from zero, at no cost.</td></tr>
+<tr><td><code>ctx[c].l1_acc</code></td><td>C 71 / 99 / 119 / 147</td><td>19</td><td>1 = add each datum to what L1 holds, after format conversion. FP32: bit-exact. BF16: <code>bf16(L1) + bf16(datum)</code>, round to nearest even. Can stay set across packs (three packs gave y + 3x exactly). Not for BFP output: BFP8 with l1_acc gives wrong output at any stride <span class="tag p">probed</span>.</td></tr>
+<tr><td><code>ctx[c].downsample_mask</code></td><td>C 71 / 99 / 119 / 147</td><td>15:0</td><td>Of every 16 datums keep those whose bit is set, written back to back. 0 and 0xFFFF both keep everything.</td></tr>
+<tr><td><code>ctx[c].pack_per_xy_plane</code></td><td>C 28 / 29 / 30 / 31</td><td>7:0</td><td>Datums per XY plane (0 = full 16x16 face).</td></tr>
+<tr><td><code>ctx[c].pack_reads_per_xy_plane</code></td><td>C 28 / 29 / 30 / 31</td><td>15:8</td><td>Dst row reads per XY plane (16 for a full face).</td></tr>
+<tr><td><code>ctx[c].pack_xys_per_tile</code></td><td>C 28 / 29 / 30 / 31</td><td>22:16</td><td>XY faces per tile.</td></tr>
+<tr><td><code>ctx[c].dst_target_offset</code></td><td>C 180 / 181 / 182 / 183</td><td>11:0</td><td>Dst row the packer starts reading at. <code>THREAD.dst_offset</code> and other math-side Dst offsets do not apply to the packer.</td></tr>
+<tr><td><code>edge_mask[s]</code></td><td>C 24 / 25 / 26 / 27</td><td>15:0</td><td>4 x 16-bit keep masks, bit = column (0xFFFF keeps all 16). A masked datum is still written, as 0 or -inf.</td></tr>
+<tr><td><code>row_set_mapping[s]</code></td><td>C 20 / 21 / 22 / 23</td><td>31:0</td><td>4 x 32 bits: 2 bits per row 0..15, naming the <code>edge_mask</code> for that row.</td></tr>
+<tr><td><code>face_set_mapping[s]</code></td><td>C 36 / 37 / 38 / 39</td><td>31:0</td><td>4 x 32 bits: 2 bits per face 0..15, naming the <code>row_set_mapping</code>.</td></tr>
+</table>
+<div class=bad><p><code>l1_acc=1</code> with BFP8 output gives wrong output, at any <code>l1_w_stride</code> <span class="tag p">probed</span>. FP32 with l1_acc is exact. Accumulate in FP32 (or BF16) and convert afterwards.</p></div>
+<div class=warn><p><code>in_fmt</code> must match what Dst holds: telling the packer its input is FLOAT16 while Dst holds 32-bit values turns |x| in [1, 2) into NaN, with ReLU off <span class="tag p">probed</span>.</p></div>
+<div class=warn><p>Packing FP32 to FP16 gives NaN codes, not infinity, for values of 65520 and up <span class="tag p">probed</span>. Clamp first if the range can exceed FP16.</p></div>
+
+<h4>Recipes</h4>
+<p>Self-advancing output (measured): each tile lands after the previous one with no address rewrite. Output is exact (byte-identical to ttrv for BFP8).</p>
+<pre>write ctx[c].l1_dest_addr once
+l1_z_stride = tile size in L1          # 4096 FP32, 2048 BF16, 1088 BFP8
+tile's Last PACR: pack_addr_mod slot with ydst_clear, zdst_incr=1</pre>
+<table>
+<tr><th>per tile from a MOP</th><th class=n>rewrite address</th><th class=n>self-advance</th></tr>
+<tr><td>FP32</td><td class=n>76</td><td class=n>50</td></tr>
+<tr><td>BF16</td><td class=n>68</td><td class=n>37..39</td></tr>
+<tr><td>BFP8</td><td class=n>78</td><td class=n>51</td></tr>
+</table>
+<p>Alternatives that work the same: step Y instead (<code>ydst_cr</code> + <code>ydst_incr=1</code>, <code>l1_y_stride</code> = tile size); or step the same counters from the instruction stream with <a href="incadczw.html">INCADCZW</a> / <a href="incadcxy.html">INCADCXY</a>.</p>
+</div><hr><p class=pn><a href="unpack.html">&larr; UNPACK</a><a href="global.html">GLOBAL &rarr;</a></p>
+</body>
+</html>

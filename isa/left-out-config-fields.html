@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Left-out config fields: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="left-out-config-fields.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="left-out-config-fields.md">md</a><a href="../index.html">instructions</a> / Left out</p><h1 class=mono>Left-out config fields</h1><div class=isa>
+<p>Config fields not in the <a href="config-overview.html">config register</a> tables, grouped by what probing found. Where: <code>T</code> = ThreadConfig, <code>C</code> = Config, <code>word[bits]</code>.</p>
+
+<h4>No effect seen</h4>
+<table>
+<tr><th>field</th><th>where</th><th>finding</th></tr>
+<tr><td><code>disable_implied_srcb</code></td><td><code>T3[0]</code></td><td>the FPU takes its format from SrcA only</td></tr>
+<tr><td><code>srca_bank</code></td><td><code>T5[1:0]</code></td><td>full row map checked (all values, both banks, set during math or during the unpack)</td></tr>
+<tr><td><code>scbd_32b_en</code> (math / pack / unpack)</td><td><code>T8/T9/T10[0]</code></td><td>no change in results or timing</td></tr>
+<tr><td><code>dst_fmt_ovrd</code> (+val)</td><td><code>C0[14:10]</code></td><td class=mute>-</td></tr>
+<tr><td><code>GS_LF</code>, <code>bfp8_hf</code></td><td><code>C1[13], [14]</code></td><td class=mute>-</td></tr>
+<tr><td><code>dst_offset_en</code></td><td><code>C5[0]</code></td><td>the packer's Dst offset applies either way</td></tr>
+<tr><td><code>l1_x_stride</code></td><td><code>C14[15:0]</code></td><td>no role in the packer's output address</td></tr>
+<tr><td><code>blobs_per_xy_plane</code></td><td><code>C64[11:8]</code></td><td>(unpacker, uncompressed data)</td></tr>
+<tr><td><code>add_l1_dest_offset</code></td><td><code>C70[1]</code></td><td>adds a TDMA-RISC offset register that is 0 after reset</td></tr>
+<tr><td><code>downsample_rate</code></td><td><code>C71[18:16]</code></td><td class=mute>-</td></tr>
+<tr><td>packer <code>ZOffset</code></td><td><code>C180[17:12]</code></td><td>no data effect; it offsets the face index used by edge masks</td></tr>
+<tr><td><code>sfpu_scbd_disable</code></td><td><code>C222[0]</code></td><td>no effect <span class="tag p">probed</span>: a packer read racing SFPU stores in another thread reads the same stale rows whether the bit is 0 or 1</td></tr>
+<tr><td><code>disable_contig_dvalid_a/b</code></td><td><code>C221[3:2]</code></td><td>no effect with single_bank=0 <span class="tag p">probed</span>; with single_bank the 128-row view starts at the current bank</td></tr>
+</table>
+
+<h4>Only partly understood</h4>
+<table>
+<tr><th>field</th><th>where</th><th>finding</th></tr>
+<tr><td><code>srcb_bank</code></td><td><code>T6[1:0]</code></td><td>Not a bank select: non-zero values shift math's SrcB reads by 16-row groups, some groups read as zeros, and the effect carries into the next bank's pass. No simple model fits; the full row map for each value 1..3 is measured (cfgprobe FINDINGS2_card0.md:32-58) <span class="tag p">probed</span>. Keep 0; boot zeroes it.</td></tr>
+</table>
+
+<h4>Measured, but nothing a lowering wants</h4>
+<table>
+<tr><th>field</th><th>where</th><th>finding</th></tr>
+<tr><td><code>sfpu_stack_incr</code> + <code>dst_sp_base</code></td><td><code>T36[9:0] + C7[15:0]</code></td><td>an SFPU stack in Dst: <a href="sfpstore.html">SFPSTORE</a> in INT32_ALL mode writes at Sp + base then Sp += incr; <a href="sfpload.html">SFPLOAD</a> in that mode does Sp -= incr then reads. Sp survives reloads. See <a href="sfpuformat.html">SfpuFormat</a>.</td></tr>
+<tr><td><code>fp16a_force_en</code></td><td><code>T55[0]</code></td><td>FP16-style math and FP16 writes into 16-bit Dst rows, even with fp32_dst_acc</td></tr>
+<tr><td><code>addr_mod srca/srcb_hi_incr</code></td><td><code>T(20+slot)[1:0]</code></td><td>+64 on the Src increment, for single_bank only</td></tr>
+<tr><td><code>srca_fmt_ovrd</code> (+val)</td><td><code>C0[4:0]</code></td><td>replaces <code>MATH.srca_fmt</code>, again only when disable_implied_srca=1</td></tr>
+<tr><td><code>srcb_fmt_ovrd</code> (+val)</td><td><code>C0[9:5]</code></td><td>replaces <code>MATH.srcb_fmt</code> for <a href="sfpload.html">SFPLOAD</a> DEFAULT mode, in both directions (FP16 &harr; BF16); <code>sfpu_dst_fmt_en</code> takes priority over both <span class="tag p">probed</span>. MATH.srcb_fmt itself barely matters (the FPU ignores it).</td></tr>
+<tr><td><code>gasket_srnd_en</code></td><td><code>C1[1]</code></td><td>stochastic rounding of the packer's Dst -&gt; BF16 stage (in_fmt=FLOAT16_B)</td></tr>
+<tr><td><code>packer_srnd_en</code></td><td><code>C1[2]</code></td><td>stochastic rounding of BFP output mantissas only</td></tr>
+<tr><td><code>srca/srcb_unsigned</code></td><td><code>C1[16:15]</code></td><td>read by the unpacker, not by math: INT8 bytes unpack as 0..255</td></tr>
+<tr><td><code>int8_math_en</code></td><td><code>C1[31]</code></td><td>exact integer adds: INT8 Src into a sign-magnitude int32 Dst</td></tr>
+<tr><td><code>zero_flag_dis_src</code></td><td><code>C2[0]</code></td><td>zeros in SrcB read as 2^-15 in FP16-style multiplies</td></tr>
+<tr><td><code>zero_flag_dis_dst</code></td><td><code>C2[1]</code></td><td>the FPU reads the old contents of rows <a href="zeroacc.html">ZEROACC</a> just cleared</td></tr>
+<tr><td><code>dst_regw_base</code></td><td><code>C6[15:0]</code></td><td>row offset on FPU Dst writes (aligned to 8) and SFPU accesses; not the packer</td></tr>
+<tr><td><code>read_unsigned</code>, <code>read_int8</code></td><td><code>C18[1], [2]</code></td><td>INT8 output saturation (signed +-127 / unsigned 255); forced truncation</td></tr>
+<tr><td><code>pack_yz_transposed</code></td><td><code>C28[23]</code></td><td>edge masks pick by face instead of by row; no addressing effect</td></tr>
+<tr><td><code>row_start_section_size</code></td><td><code>C68[15:0]</code></td><td>shifts the output by N x 16 bytes, with zero compression on only</td></tr>
+<tr><td><code>throttle_mode</code> + its override</td><td><code>C72[5:4] + C70[3]</code></td><td>ignored without the override; with it an FP32 tile unpacks in 256/128/71/71 cycles for modes 0..3. The default is already 71: nothing to gain.</td></tr>
+<tr><td><code>upsample_rate</code>, <code>upsample_interleave</code></td><td><code>C72[13:12], [15]</code></td><td>insert 2^r - 1 zeros after each datum, or skip those slots</td></tr>
+<tr><td><code>dst_swizzle_32b</code>, <code>dst_remap_addrs</code></td><td><code>C220[0], [1]</code></td><td>remap Dst rows as the ISA docs say; FPU, packer and RISC all agree</td></tr>
+<tr><td><code>srca/srcb_single_bank</code></td><td><code>C221[1:0]</code></td><td>math sees both banks as one 128-row Src. A pass then needs both banks valid and releases both, so a pipeline handing over one tile per pass deadlocks.</td></tr>
+</table>
+
+<h4>Never probed, and nothing here writes them</h4>
+<table>
+<tr><th>field</th><th>where</th><th>finding</th></tr>
+<tr><td>packer Dst <code>x_stride</code></td><td><code>C12[15:0]</code></td><td class=mute>-</td></tr>
+<tr><td><code>round_10b_mant</code></td><td><code>C18[3]</code></td><td>ttrv set it only when packing from FP16 Dst, a format we dropped</td></tr>
+<tr><td>unpacker ADDR_CTRL REG_0 strides</td><td><code>C44..C47</code></td><td>the ISA docs give them no role: the L1 side has no strides</td></tr>
+</table>
+</div><hr><p class=pn><a href="left-out-instructions.html">&larr; Left-out instructions</a><span></span></p>
+</body>
+</html>

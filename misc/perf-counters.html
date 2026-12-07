@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Tensix performance counter groups: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="perf-counters.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="perf-counters.md">md</a><a href="../bench.html">benchmarks</a> / Clocks, links &amp; system</p><h1>Tensix performance counter groups</h1><p class=lede>94 counters per Tensix tile, selected by RISCV_DEBUG_REG_PERF_CNT_MUX_CTRL; each sample gives counter_value and ref_cnt (window cycles).</p><div class=scroll><table class=data><tr><th>Group</th><th class=n>Mux bit</th><th>Control register</th><th class=n>Counters</th><th>Measures</th></tr><tr id=r0 class=ev-doc title="documented"><td>FPU</td><td class=n>0</td><td>PERF_CNT_FPU0</td><td class=n>3</td><td>FPU, SFPU, either busy cycles</td></tr><tr id=r1 class=ev-doc title="documented"><td>PACK</td><td class=n>1</td><td>PERF_CNT_TDMA_PACK0</td><td class=n>3</td><td>packer busy, Dest read available, math available</td></tr><tr id=r2 class=ev-doc title="documented"><td>UNPACK</td><td class=n>2</td><td>PERF_CNT_TDMA_UNPACK0</td><td class=n>11</td><td>unpacker busy per thread, SrcA/B writes, math instr started/available</td></tr><tr id=r3 class=ev-doc title="documented"><td>L1_0</td><td class=n>3</td><td>PERF_CNT_L1_0 (mux bit 4 = 0)</td><td class=n>8</td><td>NoC ring 0 in/out, L1 arbitration grants</td></tr><tr id=r4 class=ev-doc title="documented"><td>L1_1</td><td class=n>4</td><td>PERF_CNT_L1_0 (mux bit 4 = 1)</td><td class=n>8</td><td>NoC ring 1 in/out, TDMA bundle arbitration</td></tr><tr id=r5 class=ev-doc title="documented"><td>INSTRN</td><td class=n>5</td><td>PERF_CNT_INSTRN_THREAD0</td><td class=n>61</td><td>per-thread instr available by type, stalls, 31 wait reasons, instr counts</td></tr><tr id=r6 class=ev-open title="not measured"><td>Calibration of counters vs probe timing</td><td>—</td><td>—</td><td>—</td><td>not done</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>Most counters count cycles; MATH_INSTRN_STARTED, SRCA/SRCB_WRITE and THREAD_INSTRUCTIONS_[0-2] count events.</li><li>Thread suffixes _0/_1/_2 are T0 unpack, T1 math, T2 pack.</li></ul><h2>Sources</h2><ul class=src><li><b>pc</b>: doc <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/legacy/hardware/performance-counters.md">legacy/hardware/performance-counters.md</a> (Blackhole A0, read from TRISC1 via RISCV_DEBUG_REG_PERF_CNT_*)</li></ul><hr><p class=pn><a href="../misc/host-pcie.html">&larr; Tile ↔ pinned host memory over PCIe</a><span></span></p>
+</body>
+</html>

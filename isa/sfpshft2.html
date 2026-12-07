@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPSHFT2: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpshft2.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpshft2.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPSHFT2</h1><div class=isa>
+<p class=meta><span>opcode 0x94</span><span>latency 1, round unit (modes 2..4: +1 issue)</span></p>
+<p>Move values between lanes / registers, or shift bits.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x94</td><td colspan=12><i>23:12</i>imm</td><td colspan=4><i>11:8</i>src</td><td colspan=4><i>7:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>imm</code></td><td>23:12</td><td>VB, or a signed 12-bit shift amount, depending on the mode.</td></tr>
+<tr><td><code>src</code></td><td>11:8</td><td>VC.</td></tr>
+<tr><td><code>dest</code></td><td>7:4</td><td>VD.</td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td>
+  <table>
+  <tr><th class=n>mode</th><th>effect</th></tr>
+  <tr><td class=n>0</td><td>copy L1..L3 down into L0..L2 whole</td></tr>
+  <tr><td class=n>1</td><td>the same as a chained copy</td></tr>
+  <tr><td class=n>2</td><td>rotate and copy</td></tr>
+  <tr><td class=n>3</td><td>rotate right by one lane within each row of 8 (lane 7 wraps to lane 0)</td></tr>
+  <tr><td class=n>4</td><td>shift right by one lane within each row, zero fill</td></tr>
+  <tr><td class=n>5</td><td>shift bits by a register amount</td></tr>
+  <tr><td class=n>6</td><td>shift bits by the immediate</td></tr>
+  </table></td></tr>
+</table>
+<h4>Behaviour</h4>
+<p>Pseudocode after tt-isa-documentation, checked on hardware <span class="tag p">probed</span>: mode 0 sets L3 to 0; mode 1 sets <code>L3[l] = L0[l+8]</code> for lanes below 24, else 0; a negative mode-5 shift is a logical right shift; mode 6 takes VB = <code>imm &amp; 15</code> and the signed shift from the same field.</p>
+<pre><code class=py><span class=c># row = 8 lanes; ror1(v): lane i takes v[i-1] within its row, lane 0 of the row takes lane 7</span>
+<span class=k>if</span> mode <span class=k>in</span> (0, 1, 2):
+  old0 = L0
+  L0, L1, L2 = L1, L2, L3
+  L3 = {0: 0,                                   <span class=c># mode 0</span>
+        1: old0 shifted down 8 lanes, zero fill, <span class=c># mode 1: L3[i] = old0[i+8] for i &lt; 24</span>
+        2: ror1(L[src])}[mode]                  <span class=c># mode 2</span>
+<span class=k>elif</span> mode == 3: L[dest] = ror1(L[src])
+<span class=k>elif</span> mode == 4: L[dest] = shr1(L[src])          <span class=c># zero fill</span>
+<span class=k>elif</span> mode == 5:                                  <span class=c># VB from the imm field</span>
+  s = L[src].i32
+  L[dest] = L[vb] &lt;&lt; (s &amp; 31) <span class=k>if</span> s &gt;= 0 <span class=k>else</span> L[vb] &gt;&gt; (-s &amp; 31)   <span class=c># logical</span>
+<span class=k>elif</span> mode == 6:                                  <span class=c># VB and the shift share the imm field</span>
+  vb, s = imm &amp; 15, sext12(imm)
+  L[dest] = L[vb] &lt;&lt; (s &amp; 31) <span class=k>if</span> s &gt;= 0 <span class=k>else</span> L[vb] &gt;&gt; (-s &amp; 31)   <span class=c># logical</span></code></pre>
+<p>ttrv reduces across lanes with mode 3, <a href="sfpadd.html">SFPADD</a> and <a href="sfptransp.html">SFPTRANSP</a>.</p>
+<h4>Register usage</h4>
+<table>
+<tr><th>mode</th><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>0</td><td>L1..L3, VC</td><td>L0..L3</td><td>= reads</td><td>1, round</td><td>none</td></tr>
+<tr><td>1</td><td>L0..L3, VC</td><td>L0..L3</td><td>= reads</td><td>1, round</td><td>none</td></tr>
+<tr><td>2</td><td>L1..L3, VC</td><td>L0..L3</td><td>none</td><td>1 + 1 issue, round</td><td>VC, L1..L3</td></tr>
+<tr><td>3, 4</td><td>VC</td><td>VD</td><td>none</td><td>1 + 1 issue, round</td><td>VC</td></tr>
+<tr><td>5</td><td>VB, VC</td><td>VD</td><td>VC, VD</td><td>1, round</td><td>VB</td></tr>
+<tr><td>6</td><td>VB</td><td>VD</td><td>VD</td><td>1, round</td><td>VB</td></tr>
+</table>
+<div class=warn><p>After a 2-cycle (MAD-column) producer, put one SFPNOP or unrelated instruction before a mode 2..4 or 5..6 SFPSHFT2 that reads the result. Modes 2, 3 and 4 take 2 cycles: the hardware stalls the next non-SFPNOP SFPU op.</p></div>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r36 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r36"><code>SFPSHFT2</code></a></td><td>0x94</td><td>round</td><td class=n>1</td><td class=n>1 / 0.5</td><td>modes 2,3,4</td><td class=note>issue 0.5 in modes 2-4 <small>[matrix, hazards]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r26 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r26"><code>SFPSHFT2</code></a></td><td>mod1 0</td><td>L1-L3,VC</td><td>L1-L3,VC</td><td>L0-L3</td><td class=note> <small>[matrix]</small></td></tr><tr id=r27 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r27"><code>SFPSHFT2</code></a></td><td>mod1 1</td><td>L0-L3,VC</td><td>L0-L3,VC</td><td>L0-L3</td><td class=note> <small>[matrix]</small></td></tr><tr id=r28 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r28"><code>SFPSHFT2</code></a></td><td>mod1 2 (SUBVEC_SHFLROR1_AND_COPY4)</td><td>L1-L3,VC</td><td>-</td><td>L0-L3</td><td class=note>blocking; reads missed <small>[matrix]</small></td></tr><tr id=r29 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r29"><code>SFPSHFT2</code></a></td><td>mod1 3,4 (SUBVEC_SHFLROR1/SHR1)</td><td>VC</td><td>-</td><td>VD</td><td class=note>blocking; reads missed <small>[matrix, hazards]</small></td></tr><tr id=r30 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r30"><code>SFPSHFT2</code></a></td><td>mod1 5 (SHFT_LREG)</td><td>VB,VC</td><td>VC,VD</td><td>VD</td><td class=note>VB missed <small>[matrix]</small></td></tr><tr id=r31 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r31"><code>SFPSHFT2</code></a></td><td>mod1 6 (SHFT_IMM)</td><td>VB</td><td>VD</td><td>VD</td><td class=note>VB missed <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/undetected.html">SFPU / Undetected hazards (stale reads)</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th>Missed read</th><th class=n>Wrong at gap 0 (of 2-cycle producers)</th><th>Gap 0 result (slot)</th><th>Gap 1 result</th></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r11">SHFT2.m2.vc</a></td><td>0x94000042</td><td>m2: VC, L1-L3</td><td class=n>10 / 10</td><td>old (L3)</td><td>new</td></tr><tr id=r12 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r12">SHFT2.m3.vc</a></td><td>0x94000043</td><td>m3: VC</td><td class=n>10 / 10</td><td>other (L4)</td><td>new</td></tr><tr id=r13 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r13">SHFT2.m4.vc</a></td><td>0x94000044</td><td>m4: VC</td><td class=n>10 / 10</td><td>other (L4)</td><td>new</td></tr><tr id=r14 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r14">SHFT2.m5.vb</a></td><td>0x94000545</td><td>m5: VB</td><td class=n>10 / 10</td><td>other (L4)</td><td>new</td></tr><tr id=r15 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r15">SHFT2.m6.vb</a></td><td>0x94020046</td><td>m6: VB</td><td class=n>10 / 10</td><td>other (L4)</td><td>new</td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r37 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r37">SHFT2.m0</a></td><td>0x94000500</td><td class=n>1</td><td class=n>1.0</td><td class=n>64 / 8 / 0</td><td class=n>0 / 64 / 8</td><td class=n>0</td><td class=n>0</td><td class=n>3</td><td class=note> <small>[matrix]</small></td></tr><tr id=r38 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r38">SHFT2.m2</a></td><td>0x94000102</td><td class=n>1</td><td class=n>2.0</td><td class=n>0 / 65 / 7</td><td class=n>0 / 65 / 7</td><td class=n>0</td><td class=n>0</td><td class=n>3</td><td class=note> <small>[matrix]</small></td></tr><tr id=r39 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r39">SHFT2.m3</a></td><td>0x94000103</td><td class=n>1</td><td class=n>2.0</td><td class=n>0 / 65 / 7</td><td class=n>0 / 65 / 7</td><td class=n>0</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr><tr id=r40 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r40">SHFT2.m4</a></td><td>0x94000104</td><td class=n>1</td><td class=n>2.0</td><td class=n>0 / 65 / 7</td><td class=n>0 / 65 / 7</td><td class=n>0</td><td class=n>0</td><td class=n>5</td><td class=note> <small>[matrix]</small></td></tr><tr id=r41 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r41">SHFT2.m5</a></td><td>0x94001505</td><td class=n>1</td><td class=n>1.0</td><td class=n>62 / 10 / 0</td><td class=n>0 / 62 / 10</td><td class=n>0</td><td class=n>0</td><td class=n>5</td><td class=note> <small>[matrix]</small></td></tr><tr id=r42 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r42">SHFT2.m6</a></td><td>0x94031006</td><td class=n>1</td><td class=n>1.0</td><td class=n>62 / 10 / 0</td><td class=n>0 / 62 / 10</td><td class=n>0</td><td class=n>0</td><td class=n>5</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r55 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r55">SHFT2.m0.impl</a></td><td>0x94000640</td><td class=n>1.0</td><td class=n>2.0</td><td class=n>3.0</td><td>insensitive</td><td class=n>2.0</td><td class=n>2.0</td><td class=n>0</td></tr><tr id=r56 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r56">SHFT2.m1.impl</a></td><td>0x94000641</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr><tr id=r57 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r57">SHFT2.m2.vc</a></td><td>0x94000042</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>4.0</td><td>old</td><td class=n>3.0</td><td class=n>3.0</td><td class=n>10</td></tr><tr id=r58 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r58">SHFT2.m3.vc</a></td><td>0x94000043</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>4.0</td><td>other</td><td class=n>3.0</td><td class=n>3.0</td><td class=n>10</td></tr><tr id=r59 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r59">SHFT2.m4.vc</a></td><td>0x94000044</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>4.0</td><td>other</td><td class=n>3.0</td><td class=n>3.0</td><td class=n>10</td></tr><tr id=r60 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r60">SHFT2.m5.vb</a></td><td>0x94000545</td><td class=n>1.0</td><td class=n>1.999</td><td class=n>3.0</td><td>other</td><td class=n>2.0</td><td class=n>1.999</td><td class=n>10</td></tr><tr id=r61 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r61">SHFT2.m5.vc</a></td><td>0x94006045</td><td class=n>1.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>0</td></tr><tr id=r62 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r62">SHFT2.m6.vb</a></td><td>0x94020046</td><td class=n>1.0</td><td class=n>1.999</td><td class=n>3.0</td><td>other</td><td class=n>2.0</td><td class=n>2.0</td><td class=n>10</td></tr></table><hr><p class=pn><a href="sfploadmacro.html">&larr; SFPLOADMACRO</a><a href="sfplutfp32.html">SFPLUTFP32 &rarr;</a></p>
+</body>
+</html>

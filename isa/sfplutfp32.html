@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPLUTFP32: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfplutfp32.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfplutfp32.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPLUTFP32</h1><div class=isa>
+<p class=meta><span>opcode 0x95</span><span>latency 2, mad unit</span></p>
+<p>Piecewise-linear function of |L3|: VD = slope * |L3| + intercept, the pair chosen by which segment |L3| falls in.</p>
+<p>One instruction replaces a compare / select / multiply-add chain. 2 cycles, timing as <a href="sfpmad.html">SFPMAD</a>. The multiply-add is fused: one rounding, so within 1 ULP of a separately rounded multiply and add.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x95</td><td colspan=20><i>23:4</i>dest</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>dest</code></td><td>23:4</td><td>VD in the low 4 bits (word bits 7:4). Word bits 19:16 must repeat mode: the stall logic reads its copy there. Pass <code>dest = VD | mode &lt;&lt; 12</code>.</td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td>Table layout in the low 2 bits (table below), plus 4 = give the result the sign of L3.</td></tr>
+</table>
+<h4>Table layouts</h4>
+<table>
+<tr><th class=n>mode</th><th>segments</th><th>coefficients</th><th>slopes</th><th>intercepts</th></tr>
+<tr><td class=n>0</td><td>3: [0,1) [1,2) [2,inf)</td><td>FP32</td><td>L0..L2</td><td>L4..L6</td></tr>
+<tr><td class=n>2</td><td>6, split at 0.5, 1, 1.5, 2, 3</td><td>16-bit</td><td>halves of L0..L2</td><td>halves of L4..L6</td></tr>
+<tr><td class=n>3</td><td>6, as 2 with the last split at 4 instead of 3</td><td>16-bit</td><td>halves of L0..L2</td><td>halves of L4..L6</td></tr>
+<tr><td class=n>10</td><td>3</td><td>16-bit</td><td>high half of L0..L2</td><td>low half of L0..L2</td></tr>
+</table>
+<p>In modes 2 / 3 the low half of each register is the lower segment. 16-bit coefficients are FP16-like with a 10-bit mantissa, except that exponent 31 means 0.0 and exponent 0 is an ordinary exponent: encode zero with exponent 31.</p>
+<p>Segment choice and coefficient decoding match this table in every lane for modes 0, 2, 3 and their signed forms 4 and 6 <span class="tag p">probed</span>.</p>
+<div class=bad><p>Erratum, mode 10 <span class="tag p">probed</span>: the result goes to the register named by the low 4 bits of L7, and VD is left unchanged.</p></div>
+<div class=note><p>tt-isa-documentation explains this: mode bit 8 is the indirect-VD flag (as in <a href="sfpmad.html">SFPMAD</a>), and the 16-bit 3-segment layout code 10 overlaps it; that is also why the stall logic watches word bit 19 (= mode bit 8 in the mirror).</p></div>
+<p>Mode 10 writes LReg[L7 &amp; 15], so with the low 4 bits of L7 set to VD in every lane it gives the expected 3-segment result in VD <span class="tag p">probed</span>.</p>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>L0..L6</td><td>VD (stall logic: all LRegs if word bits[19:16] &amp; 8)</td><td>all LRegs if word bits[19:16] &amp; 8, else all but L7</td><td>2, mad</td><td>none</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r37 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r37"><code>SFPLUTFP32</code></a></td><td>0x95</td><td>mad</td><td class=n>2</td><td class=n>1</td><td>-</td><td class=note>reads L0-L6; self-chain 2.0/op <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r5 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r5"><code>SFPLUTFP32</code></a></td><td>mirror bit clear</td><td>L0-L6</td><td>all but L7</td><td>VD</td><td class=note> <small>[matrix]</small></td></tr><tr id=r6 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r6"><code>SFPLUTFP32</code></a></td><td>mirror bit 8 set</td><td>L0-L6</td><td>all LRegs</td><td>VD (stall view: all)</td><td class=note>conservative: next reader of anything stalls <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/conservative.html">SFPU / Conservative (extra) stalls</a></h3><table class=data><tr><th>Case</th><th>Effect</th><th>Evidence</th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../sfpu/conservative.html#r0"><code>SFPLUTFP32</code> with mirror bit 8</a></td><td>treated as writing every LReg</td><td>MOV→LUTFP32.mirror8 gap0 3.0 vs MOV→LUTFP32.impl 2.0</td><td class=note> <small>[matrix]</small></td></tr><tr id=r1 class=ev-hyp title="hypothesis"><td><a href="../sfpu/conservative.html#r1"><code>SFPLUTFP32</code> mirror clear</a></td><td>treated as reading every LReg but L7</td><td>model fit; not separated by a matrix case</td><td class=note> <small>[model]</small></td></tr></table><h3><a href="../sfpu/matrix-producers.html">SFPU / Matrix: each producer × 72 consumers</a></h3><table class=data><tr><th>Producer</th><th>Word</th><th class=n>Latency <small>cyc</small></th><th class=n>Alone <small>cyc/op</small></th><th class=n>Gap 0: 2 / 3 / 4</th><th class=n>Gap 1: 2 / 3 / 4</th><th class=n>Wrong at gap 0</th><th class=n>Wrong at gap 1</th><th class=n>Value-insensitive</th><th>note</th></tr><tr id=r8 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r8">LUTFP32.m0</a></td><td>0x95000000</td><td class=n>2</td><td class=n>2.0</td><td class=n>19 / 41 / 12</td><td class=n>0 / 53 / 19</td><td class=n>17</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr><tr id=r9 class=ev-meas title="measured"><td><a href="../sfpu/matrix-producers.html#r9">LUTFP32.m2</a></td><td>0x95000002</td><td class=n>2</td><td class=n>2.0</td><td class=n>19 / 41 / 12</td><td class=n>0 / 53 / 19</td><td class=n>17</td><td class=n>0</td><td class=n>7</td><td class=note> <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r12 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r12">LUTFP32.impl</a></td><td>0x95000040</td><td class=n>2.0</td><td class=n>3.0</td><td class=n>3.0</td><td>new</td><td class=n>2.0</td><td class=n>4.0</td><td class=n>0</td></tr><tr id=r13 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r13">LUTFP32.mirror8</a></td><td>0x95080040</td><td class=n>2.0</td><td class=n>4.0</td><td class=n>4.0</td><td>new</td><td class=n>3.0</td><td class=n>4.0</td><td class=n>0</td></tr></table><h3><a href="../overlap/fpu-port.html">FPU &amp; SFPU overlap / Two threads: which T0 words take the FPU&#x27;s issue slot</a></h3><table class=data><tr><th>T0 word</th><th class=n>Union <small>cyc/MVMUL</small></th><th class=n>FPU slots per word</th><th>note</th></tr><tr id=r11 class=ev-meas title="measured"><td><a href="../overlap/fpu-port.html#r11"><code>SFPLUTFP32</code>, <code>SFPSWAP</code></a></td><td class=n>2.0</td><td class=n>0</td><td class=note>each issues at 2.0 alone, so the union is the word&#x27;s own rate <small>[epi]</small></td></tr></table><hr><p class=pn><a href="sfpshft2.html">&larr; SFPSHFT2</a><a href="sfple.html">SFPLE &rarr;</a></p>
+</body>
+</html>

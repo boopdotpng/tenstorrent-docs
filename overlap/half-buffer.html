@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Dependent FPU → SFPU pipeline with half buffering (old data): Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="half-buffer.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html">instructions</a> <a href="../bench.html" class=on>benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="half-buffer.md">md</a><a href="../bench.html">benchmarks</a> / FPU &amp; SFPU overlap</p><h1>Dependent FPU → SFPU pipeline with half buffering (old data)</h1><p class=lede>T1 ELWMUL produces tiles 0 and 4 alternately; T0 SFPLOAD/SFPMAD consumes each section; a semaphore counts outstanding sections. Cycles per work item.</p><div class=scroll><table class=data><tr><th class=n>Items per section</th><th class=n>Capacity 1 <small>cyc/item</small></th><th class=n>Capacity 2 (half buffer) <small>cyc/item</small></th></tr><tr id=r0 class=ev-doc title="documented"><td class=n>8</td><td class=n>5.26</td><td class=n>3.26</td></tr><tr id=r1 class=ev-doc title="documented"><td class=n>16</td><td class=n>4.13</td><td class=n>2.62</td></tr><tr id=r2 class=ev-doc title="documented"><td class=n>32</td><td class=n>3.5625</td><td class=n>2.3125</td></tr><tr id=r3 class=ev-doc title="documented"><td class=n>64</td><td class=n>3.28125</td><td class=n>2.15625</td></tr><tr id=r4 class=ev-doc title="documented"><td class=n>128</td><td class=n>3.14062</td><td class=n>2.07812</td></tr></table></div><p class=key><span class=ev-meas>measured</span> <span class=ev-derived>derived</span> <span class=ev-doc>documented</span> <span class=ev-hyp>hypothesis</span> <span class=ev-open>not measured</span></p><ul class=notes><li>Capacity 2 approaches the SFPU&#x27;s 2 instructions per item as sections grow; capacity 1 serializes.</li><li>LLK DstSync::SyncHalf is the same ping-pong idea for math → pack.</li></ul><h2>Sources</h2><ul class=src><li><b>oldpipe</b>: card 0 2026-09-17; doc <a href="https://github.com/boopdotpng/tenstorrent-docs/blob/master/legacy/timing/fpu-sfpu-interleave.md">legacy/timing/fpu-sfpu-interleave.md</a> (half-buffer follow-up): 2026-09-17, card 0, blackhole-py tests/timing/test_dst_half_pipeline.py; raw evidence not in uarch/results</li></ul><hr><p class=pn><a href="../overlap/epilogue-sync.html">&larr; T1 -&gt; T2 Dst handoff for a fused SiLU epilogue (values checked)</a><a href="../overlap/thread-sync-old.html">Thread split and sync overhead, small jobs (old data) &rarr;</a></p>
+</body>
+</html>

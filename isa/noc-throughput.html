@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Throughput and latency: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="noc-throughput.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="noc-throughput.md">md</a><a href="../index.html">instructions</a> / NoC and DRAM / NoC</p><h1 class=mono>Throughput and latency</h1><div class=isa>
+<p class=meta><span>link ~62-64 B/cycle</span><span>issue-bound below ~2 KiB per packet</span></p>
+<p>One stream of 16 KiB packets fills a link at ~62-64 B/cycle (84-86 GB/s), whatever the distance. Small packets are limited by the ~27-cycle command issue.</p>
+
+<h4>One stream, back-to-back packets, by packet size</h4>
+<p>NoC 0 and NoC 1, 1 hop, 128 packets, no wait between packets <span class="tag p">probed</span>:</p>
+<table>
+<tr><th class=n>bytes / packet</th><th class=n>sender B/cycle</th><th class=n>receiver B/cycle</th><th class=n>cycles / packet</th></tr>
+<tr><td class=n>64</td><td class=n>2.37</td><td class=n>2.38..2.48</td><td class=n>27.0</td></tr>
+<tr><td class=n>1024</td><td class=n>37.9</td><td class=n>38.1..39.7</td><td class=n>27.0</td></tr>
+<tr><td class=n>16384</td><td class=n>60.6..61.9</td><td class=n>61.1..62.2</td><td class=n>~265</td></tr>
+</table>
+<p>Rule of thumb: <code>B/cycle &asymp; min(bytes / 27, ~62)</code>. Use packets of 2 KiB or more per command when one RISC has to fill a link.</p>
+
+<h4>Long streams by distance</h4>
+<p>1 MiB per op in 16 KiB packets, one barrier at the end: read 62.8..63.8, write 63.2..64.5 B/cycle at 0..9 hops on both NoCs <span class="tag p">probed</span>. Distance does not change the rate.</p>
+
+<h4>Blocking round trip (one packet, then wait)</h4>
+<p>NoC 0, cycles per iteration <span class="tag p">probed</span>. NoC 1 is within ~7 cycles.</p>
+<table>
+<tr><th class=n>bytes</th><th class=n>X only, read / write</th><th class=n>Y only, read / write</th><th class=n>X and Y, read / write</th></tr>
+<tr><td class=n>4</td><td class=n>235 / 233</td><td class=n>187 / 185</td><td class=n>339 / 337</td></tr>
+<tr><td class=n>16..64</td><td class=n>227 / 225</td><td class=n>187 / 177</td><td class=n>339 / 337</td></tr>
+<tr><td class=n>256</td><td class=n>235 / 225</td><td class=n>187 / 185</td><td class=n>339 / 337</td></tr>
+<tr><td class=n>1024</td><td class=n>243 / 241</td><td class=n>203 / 193</td><td class=n>355 / 345</td></tr>
+<tr><td class=n>4096</td><td class=n>291 / 289</td><td class=n>251 / 241</td><td class=n>403 / 401</td></tr>
+<tr><td class=n>16384</td><td class=n>483 / 481</td><td class=n>443 / 434</td><td class=n>595 / 588</td></tr>
+</table>
+<p>In this loop the round trip depended on route shape (X only, Y only, or both), not on hop count. X 1 hop and X 15 hops were equal, as were Y 1 and Y 9. One-way arrival does grow with distance: multicast receivers along a row see data ~9 cycles per hop later (<a href="noc-multicast.html">Multicast</a>). That matches the 9-cycle router hop in tt-isa-documentation.</p>
+<p>A blocking loop of 16 KiB packets reaches only 34 (X) / 37.7 (Y) B/cycle. Keep several packets in flight (<a href="noc-pacing.html">Pacing</a>).</p>
+
+<h4>Aggregate</h4>
+<table>
+<tr><th>pattern</th><th class=n>aggregate B/cycle</th></tr>
+<tr><td>Adjacent L1 &rarr; L1 pairs on NoC 0: 1 / 2 / 4 / 16 / 50 pairs</td><td class=n>61.2 / 122.1 / 241.8 / 891 / 2765</td></tr>
+<tr><td>Many writers into one L1 target, one NoC, K = 2..11</td><td class=n>61..63.6 (one target ingress)</td></tr>
+<tr><td>Same target, one writer per NoC</td><td class=n>110.0</td></tr>
+</table>
+<p>No global NoC cap was seen: 50 pairs scaled linearly. The limits are per directed link and per target NIU.</p>
+
+<h4>Atomics</h4>
+<table>
+<tr><th>measurement</th><th class=n>value</th></tr>
+<tr><td>Same-target saturation, many initiators</td><td class=n>~12.0..12.5 cycles / op (0.08 op/cycle)</td></tr>
+<tr><td>One initiator, issue-limited</td><td class=n>36.1 cycles / op</td></tr>
+<tr><td>Target first-visibility slope</td><td class=n>9.6..9.8 cycles / hop</td></tr>
+<tr><td>Local atomic increment plus response wait</td><td class=n>99 cycles</td></tr>
+</table>
+<p>A semaphore increment with <code>ret_coord = 0</code> increments the target and produces no response.</p>
+<p class=mute>Source: boop-docs/archive/microbenching/docs/noc/ (noc-vc-command-flags.md "VC static speed", noc-stream-sweep.md, noc-packet-latency.md, noc-scheduler-model.md, noc-arbitration.md, noc-cross-endpoint-interference.md, noc-atomic-calibration.md, noc-mcast-scheduler-calibration.md); boop-docs/timing/evidence/historical/sem-cb-microbench.md. Card p100a, 2026-06.</p>
+</div><hr><p class=pn><a href="noc-issue.html">&larr; Issuing and waiting</a><a href="noc-pacing.html">Pacing, backpressure and arbitration &rarr;</a></p>
+</body>
+</html>

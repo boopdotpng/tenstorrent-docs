@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SEMINIT: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="seminit.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="seminit.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / Control</p><h1 class=mono>SEMINIT</h1><div class=isa>
+<p class=meta><span>opcode 0xA3</span><span>sync unit</span></p>
+<p>Set the value and maximum of selected semaphores.</p>
+
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0xA3</td><td colspan=4><i>23:20</i>max</td><td colspan=4><i>19:16</i>init</td><td colspan=14><i>15:2</i>sems</td><td colspan=2>-</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>max</code></td><td>23:20</td><td>Maximum value (4 bits).</td></tr>
+<tr><td><code>init</code></td><td>19:16</td><td>Initial value (4 bits).</td></tr>
+<tr><td><code>sems</code></td><td>15:2</td><td>Semaphore mask: field bit i (word bit 2 + i) is semaphore i, for i = 0..7. Field bits 8..13 do nothing <span class="tag p">probed</span>.</td></tr>
+</table>
+
+<h4>Behaviour</h4>
+<pre><code class=py><span class=k>for</span> i <span class=k>in</span> <span class=k>range</span>(8):
+  <span class=k>if</span> sems &gt;&gt; i &amp; 1:
+    sem[i].value = init
+    sem[i].max = max                   <span class=c># init &gt; max is accepted as is</span>
+<span class=c># field bits 8..13: ignored</span></code></pre>
+<p><span class="tag p">probed</span> Bit i is semaphore i (single-bit SEMINITs read back). An initial value above max is accepted; see <a href="semwait.html">SEMWAIT</a> for what that does to cond 2.</p>
+</div><h2>Timing</h2><h3><a href="../sync/semaphores.html">Tensix stalls, drains &amp; semaphores / Tensix semaphores (SEMINIT / SEMPOST / SEMGET / SEMWAIT)</a></h3><table class=data><tr><th>What</th><th class=n>Cycles <small>cyc</small></th><th>note</th></tr><tr id=r7 class=ev-doc title="documented"><td><a href="../sync/semaphores.html#r7">ISA: SEM* latency</a></td><td class=n>1</td><td class=note>uncontended; wait time extra <small>[doc-sync]</small></td></tr></table><hr><p class=pn><a href="stallwait.html">&larr; STALLWAIT</a><a href="sempost.html">SEMPOST &rarr;</a></p>
+</body>
+</html>

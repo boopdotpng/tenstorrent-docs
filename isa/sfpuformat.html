@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SfpuFormat: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpuformat.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpuformat.md">md</a><a href="../index.html">instructions</a> / Enums</p><h1 class=mono>SfpuFormat</h1><div class=isa>
+<p class=meta><span>isa.SfpuFormat</span><span>used by <a href="sfpload.html">SFPLOAD</a>, <a href="sfpstore.html">SFPSTORE</a>, <a href="sfploadmacro.html">SFPLOADMACRO</a></span></p>
+<p>How Dst is read into / written from the 32-bit SFPU lanes. Codes 12 and 13 are deprecated on Blackhole and left out.</p>
+<table>
+<tr><th>member</th><th class=n>value</th><th>Dst row</th><th>load</th><th>store</th></tr>
+<tr><td><code>SRCB</code> = <code>DEFAULT</code></td><td class=n>0</td><td colspan=3>resolves to FP32, <code>sfpu_dst_fmt</code>, FP16 or BF16 (below) <span class="tag p">probed</span></td></tr>
+<tr><td><code>FP16</code></td><td class=n>1</td><td>16-bit</td><td>FP16 → FP32</td><td>FP32 → FP16, truncates</td></tr>
+<tr><td><code>BF16</code></td><td class=n>2</td><td>16-bit</td><td>BF16 → FP32</td><td>FP32 → BF16, truncates</td></tr>
+<tr><td><code>FP32</code></td><td class=n>3</td><td>32-bit</td><td class=mute>-</td><td>flushes denormals to zero</td></tr>
+<tr><td><code>INT32</code></td><td class=n>4</td><td>32-bit</td><td>raw bits</td><td>raw bits</td></tr>
+<tr><td><code>INT8</code></td><td class=n>5</td><td>16-bit</td><td colspan=2>sign-magnitude integers</td></tr>
+<tr><td><code>UINT16</code></td><td class=n>6</td><td>16-bit</td><td>zero-extended</td><td>low half</td></tr>
+<tr><td><code>HI16</code></td><td class=n>7</td><td class=mute>-</td><td>16 bits into the high half, low half 0</td><td>whole lane, unchanged, into the 32-bit row <span class="tag p">probed</span></td></tr>
+<tr><td><code>INT16</code></td><td class=n>8</td><td>16-bit</td><td colspan=2>sign-magnitude integers</td></tr>
+<tr><td><code>LO16</code></td><td class=n>9</td><td>16-bit</td><td>zero-extended</td><td>datum rotated by 16: writes <code>(d &lt;&lt; 16) | (d &gt;&gt; 16)</code>; the neighbouring 16-bit datum does not change <span class="tag p">probed</span></td></tr>
+<tr><td><code>INT32_ALL</code></td><td class=n>10</td><td>32-bit</td><td colspan=2>as INT32, but ignores the lane flags and addresses Dst through the SFPU stack pointer (below) <span class="tag p">probed</span></td></tr>
+<tr><td><code>ZERO</code></td><td class=n>11</td><td class=mute>-</td><td>0</td><td>0</td></tr>
+<tr><td><code>LO16_ONLY</code></td><td class=n>14</td><td>16-bit</td><td>into the low half, other half kept</td><td>from the low half</td></tr>
+<tr><td><code>HI16_ONLY</code></td><td class=n>15</td><td>16-bit</td><td>into the high half, other half kept</td><td>from the high half</td></tr>
+</table>
+
+<h4>DEFAULT resolution</h4>
+<pre><code class=py><span class=k>if</span>   cfg.MATH.sfpu_fp32_acc:     fmt = FP32
+<span class=k>elif</span> cfg.THREAD.sfpu_dst_fmt_en: fmt = cfg.THREAD.sfpu_dst_fmt
+<span class=k>else</span>:                            fmt = FP16 <span class=k>or</span> BF16, from cfg.MATH.srcb_fmt
+                                 <span class=c>#   (or from srcb_fmt_ovrd's value when that override is set)</span></code></pre>
+<p><code>srcb_fmt_ovrd</code> replaces <code>MATH.srcb_fmt</code> here in both directions (FP16 &harr; BF16); <code>sfpu_dst_fmt_en</code> takes priority over both <span class="tag p">probed</span>. See <a href="left-out-config-fields.html">Left-out config fields</a>.</p>
+
+<h4>INT32_ALL stack addressing</h4>
+<pre><code class=py><span class=c># Sp: SFPU stack pointer; incr = cfg.THREAD.sfpu_stack_incr; base = cfg dst_sp_base</span>
+store: Dst[Sp + base] = lane; Sp += incr
+load:  Sp -= incr; lane = Dst[Sp + base]</code></pre>
+<p>Sp survives kernel reloads; set it with <a href="setrwc.html">SETRWC</a> mask 16 (on its own, so the RWCs are left alone).</p>
+</div><hr><p class=pn><a href="lreg.html">&larr; LReg</a><a href="loadimm.html">LoadImm &rarr;</a></p>
+</body>
+</html>

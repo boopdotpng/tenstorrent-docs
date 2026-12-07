@@ -1,0 +1,7115 @@
+{
+ "id": "sfpu",
+ "title": "SFPU",
+ "blurb": "Vector unit (SFP* instructions): issue, latency, interlocks, undetected hazards, SFPLOADMACRO, Dst sharing.",
+ "sections": [
+  {
+   "id": "opcodes",
+   "title": "Opcodes: issue, latency, sub-unit",
+   "lede": "One SFPU instruction issues per cycle per thread; latency L means a consumer issued L cycles later reads the new value. Sub-unit is the SFPLOADMACRO column the op belongs to.",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Instruction"
+    },
+    {
+     "key": "opc",
+     "label": "Opcode"
+    },
+    {
+     "key": "unit",
+     "label": "Sub-unit"
+    },
+    {
+     "key": "lat",
+     "label": "Latency",
+     "unit": "cyc"
+    },
+    {
+     "key": "ipc",
+     "label": "Issue",
+     "unit": "/cyc"
+    },
+    {
+     "key": "blk",
+     "label": "Blocks next cycle"
+    }
+   ],
+   "rows": [
+    {
+     "op": "SFPLOAD",
+     "opc": "0x70",
+     "unit": "load",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "Dst → LReg"
+    },
+    {
+     "op": "SFPLOADI",
+     "opc": "0x71",
+     "unit": "load",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ]
+    },
+    {
+     "op": "SFPSTORE",
+     "opc": "0x72",
+     "unit": "store",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "LReg → Dst; reads VD (stall seen)"
+    },
+    {
+     "op": "SFPLUT",
+     "opc": "0x73",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLUT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reads L0-L3 implicitly"
+    },
+    {
+     "op": "SFPMULI",
+     "opc": "0x74",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPMULI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VD *= imm: self-chain 2.0/op"
+    },
+    {
+     "op": "SFPADDI",
+     "opc": "0x75",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPADDI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VD += imm: self-chain 2.0/op"
+    },
+    {
+     "op": "SFPDIVP2",
+     "opc": "0x76",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPDIVP2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPEXEXP",
+     "opc": "0x77",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPEXEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPEXMAN",
+     "opc": "0x78",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPEXMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPIADD",
+     "opc": "0x79",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reg forms: VD read missed"
+    },
+    {
+     "op": "SFPSHFT",
+     "opc": "0x7a",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reg form: VD read missed"
+    },
+    {
+     "op": "SFPSETCC",
+     "opc": "0x7b",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSETCC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "consumer only (flags)"
+    },
+    {
+     "op": "SFPMOV",
+     "opc": "0x7c",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPMOV"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ]
+    },
+    {
+     "op": "SFPABS",
+     "opc": "0x7d",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPABS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPAND",
+     "opc": "0x7e",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPAND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "USE_VB: VB read missed"
+    },
+    {
+     "op": "SFPOR",
+     "opc": "0x7f",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "USE_VB: VB read missed"
+    },
+    {
+     "op": "SFPNOT",
+     "opc": "0x80",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPNOT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPLZ",
+     "opc": "0x81",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLZ"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSETEXP",
+     "opc": "0x82",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSETEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reg form: VD read missed"
+    },
+    {
+     "op": "SFPSETMAN",
+     "opc": "0x83",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSETMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reg form: VD read missed"
+    },
+    {
+     "op": "SFPMAD",
+     "opc": "0x84",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ]
+    },
+    {
+     "op": "SFPADD",
+     "opc": "0x85",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPMUL",
+     "opc": "0x86",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPPUSHC",
+     "opc": "0x87",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPPUSHC"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-vu"
+     ],
+     "_note": "not in current probe set"
+    },
+    {
+     "op": "SFPPOPC",
+     "opc": "0x88",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPPOPC"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-vu"
+     ],
+     "_note": "not in current probe set"
+    },
+    {
+     "op": "SFPSETSGN",
+     "opc": "0x89",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSETSGN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "reg form: VD read missed"
+    },
+    {
+     "op": "SFPENCC",
+     "opc": "0x8a",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPENCC"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-vu"
+     ],
+     "_note": "used in every probe setup; not timed alone"
+    },
+    {
+     "op": "SFPCOMPC",
+     "opc": "0x8b",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPCOMPC"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-vu"
+     ],
+     "_note": "not in current probe set"
+    },
+    {
+     "op": "SFPTRANSP",
+     "opc": "0x8c",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPTRANSP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reads/writes L0-L7"
+    },
+    {
+     "op": "SFPXOR",
+     "opc": "0x8d",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPXOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSTOCHRND",
+     "opc": "0x8e",
+     "unit": "round",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPNOP",
+     "opc": "0x8f",
+     "unit": "load",
+     "lat": "-",
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "costs 0 or 1 cycle, see SFPNOP section"
+    },
+    {
+     "op": "SFPCAST",
+     "opc": "0x90",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPCAST"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPCONFIG",
+     "opc": "0x91",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "L0 read missed; config update ≤ 2 (ISA)"
+    },
+    {
+     "op": "SFPSWAP",
+     "opc": "0x92",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 0.5,
+     "blk": "all modes",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "next non-NOP SFPU op waits 1"
+    },
+    {
+     "op": "SFPLOADMACRO",
+     "opc": "0x93",
+     "unit": "load",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ],
+     "_note": "+ up to 4 scheduled ops, see LOADMACRO"
+    },
+    {
+     "op": "SFPSHFT2",
+     "opc": "0x94",
+     "unit": "round",
+     "lat": 1,
+     "ipc": "1 / 0.5",
+     "blk": "modes 2,3,4",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "issue 0.5 in modes 2-4"
+    },
+    {
+     "op": "SFPLUTFP32",
+     "opc": "0x95",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "reads L0-L6; self-chain 2.0/op"
+    },
+    {
+     "op": "SFPLE",
+     "opc": "0x96",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPLE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPGT",
+     "opc": "0x97",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPGT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPMUL24",
+     "opc": "0x98",
+     "unit": "mad",
+     "lat": 2,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPMUL24"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "both modes"
+    },
+    {
+     "op": "SFPARECIP",
+     "opc": "0x99",
+     "unit": "simple",
+     "lat": 1,
+     "ipc": 1,
+     "blk": "-",
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "COND_RECIP: VB read missed"
+    }
+   ],
+   "notes": [
+    "Latency 2 = the MAD column (MAD, MUL, ADD, ADDI, MULI, MUL24, LUT, LUTFP32); every other op with an LReg result is 1.",
+    "Issue 0.5 = blocking op: the next non-SFPNOP SFPU instruction waits one cycle (SWAP alone 2.0/op, SHFT2 m2-m4 alone 2.0/op).",
+    "Self-dependent single-op loops (ADDI, MULI, LUT, LUTFP32 reading their own result) run at 2.0/op, every independent op at 1.0/op.",
+    "No timing difference was seen across operand values."
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "loadmacro": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k loadmacro",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa-vu": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/VectorUnit.md"
+    }
+   }
+  },
+  {
+   "id": "lreg-sets",
+   "title": "LReg reads/writes: actual vs what the stall logic sees",
+   "lede": "\"Seen\" is the read set the interlock compares against an in-flight 2-cycle write. A read that is actual but not seen gets the old value at gap 0 (see Undetected hazards).",
+   "columns": [
+    {
+     "key": "op",
+     "label": "Instruction"
+    },
+    {
+     "key": "mode",
+     "label": "Mode"
+    },
+    {
+     "key": "reads",
+     "label": "Reads"
+    },
+    {
+     "key": "seen",
+     "label": "Reads seen by stall logic"
+    },
+    {
+     "key": "writes",
+     "label": "Writes"
+    }
+   ],
+   "rows": [
+    {
+     "op": "SFPMAD/MUL/ADD/MUL24",
+     "mode": "default",
+     "reads": "VA,VB,VC",
+     "seen": "VA,VB,VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPMAD",
+      "SFPMUL",
+      "SFPADD",
+      "SFPMUL24"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPMAD/MUL/ADD/MUL24",
+     "mode": "mod1 & 4 (INDIRECT_VA)",
+     "reads": "VA,VB,VC,L7",
+     "seen": "all LRegs",
+     "writes": "VD",
+     "_instr": [
+      "SFPMAD",
+      "SFPMUL",
+      "SFPADD",
+      "SFPMUL24"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ],
+     "_note": "conservative"
+    },
+    {
+     "op": "SFPMAD/MUL/ADD/MUL24",
+     "mode": "mod1 & 8 (INDIRECT_VD)",
+     "reads": "VA,VB,VC,L7",
+     "seen": "VA,VB,VC",
+     "writes": "all LRegs (stall view)",
+     "_instr": [
+      "SFPMAD",
+      "SFPMUL",
+      "SFPADD",
+      "SFPMUL24"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ],
+     "_note": "conservative"
+    },
+    {
+     "op": "SFPADDI/SFPMULI",
+     "mode": "default",
+     "reads": "VD",
+     "seen": "VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPADDI",
+      "SFPMULI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPLUT",
+     "mode": "default",
+     "reads": "L0-L3",
+     "seen": "L0-L3",
+     "writes": "VD",
+     "_instr": [
+      "SFPLUT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPLUTFP32",
+     "mode": "mirror bit clear",
+     "reads": "L0-L6",
+     "seen": "all but L7",
+     "writes": "VD",
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPLUTFP32",
+     "mode": "mirror bit 8 set",
+     "reads": "L0-L6",
+     "seen": "all LRegs",
+     "writes": "VD (stall view: all)",
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "conservative: next reader of anything stalls"
+    },
+    {
+     "op": "SFPMOV/ABS/NOT/LZ/EXEXP/EXMAN/CAST/DIVP2",
+     "mode": "all tested",
+     "reads": "VC",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPMOV",
+      "SFPABS",
+      "SFPNOT",
+      "SFPLZ",
+      "SFPEXEXP",
+      "SFPEXMAN",
+      "SFPCAST",
+      "SFPDIVP2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPIADD",
+     "mode": "imm (mod1 & 1)",
+     "reads": "VC",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPIADD",
+     "mode": "reg (mod1 4, 6)",
+     "reads": "VC,VD",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VD missed"
+    },
+    {
+     "op": "SFPSHFT",
+     "mode": "imm (mod1 1)",
+     "reads": "VD",
+     "seen": "VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "ISA says missed; measured detected"
+    },
+    {
+     "op": "SFPSHFT",
+     "mode": "imm, VC source (mod1 5)",
+     "reads": "VC",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSHFT",
+     "mode": "reg (mod1 0)",
+     "reads": "VC,VD",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VD missed"
+    },
+    {
+     "op": "SFPAND/SFPOR",
+     "mode": "VD form (mod1 0)",
+     "reads": "VC,VD",
+     "seen": "VC,VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPAND",
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPAND/SFPOR",
+     "mode": "USE_VB (mod1 1)",
+     "reads": "VC,VB",
+     "seen": "VC,VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPAND",
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VB missed"
+    },
+    {
+     "op": "SFPXOR",
+     "mode": "default",
+     "reads": "VC,VD",
+     "seen": "VC,VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPXOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSETEXP/MAN/SGN",
+     "mode": "ARG_IMM (mod1 1)",
+     "reads": "VC",
+     "seen": "VC,VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPSETEXP",
+      "SFPSETMAN",
+      "SFPSETSGN"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ],
+     "_note": "VD seen but not read: conservative"
+    },
+    {
+     "op": "SFPSETEXP/MAN/SGN",
+     "mode": "reg (mod1 0)",
+     "reads": "VC,VD",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPSETEXP",
+      "SFPSETMAN",
+      "SFPSETSGN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazard-values"
+     ],
+     "_note": "VD missed"
+    },
+    {
+     "op": "SFPARECIP",
+     "mode": "mod1 0, 2",
+     "reads": "VC",
+     "seen": "VC",
+     "writes": "VD",
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPARECIP",
+     "mode": "COND_RECIP (mod1 1)",
+     "reads": "VC,VB",
+     "seen": "VC,VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VB missed"
+    },
+    {
+     "op": "SFPSTOCHRND",
+     "mode": "mod1 4,5 without imm5",
+     "reads": "VC,VB",
+     "seen": "VC,VB",
+     "writes": "VD",
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSTOCHRND",
+     "mode": "other modes without UseImm5",
+     "reads": "VC",
+     "seen": "VC,VB",
+     "writes": "VD",
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "hyp",
+     "_src": [
+      "model"
+     ],
+     "_note": "model.py: VB seen in every mode"
+    },
+    {
+     "op": "SFPSETCC",
+     "mode": "default",
+     "reads": "VC",
+     "seen": "VC",
+     "writes": "- (flags)",
+     "_instr": [
+      "SFPSETCC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPGT/SFPLE",
+     "mode": "mod1 & 8 (SETVD)",
+     "reads": "VC,VD",
+     "seen": "VC,VD",
+     "writes": "VD + flags",
+     "_instr": [
+      "SFPGT",
+      "SFPLE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSWAP",
+     "mode": "mod1 0 (SWAP)",
+     "reads": "- (2nd cycle only)",
+     "seen": "-",
+     "writes": "VC,VD",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "no hazard, no stall"
+    },
+    {
+     "op": "SFPSWAP",
+     "mode": "mod1 ≠ 0 (min/max)",
+     "reads": "VC,VD (1st cycle)",
+     "seen": "-",
+     "writes": "VC,VD",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazard-values"
+     ],
+     "_note": "compare reads missed"
+    },
+    {
+     "op": "SFPSHFT2",
+     "mode": "mod1 0",
+     "reads": "L1-L3,VC",
+     "seen": "L1-L3,VC",
+     "writes": "L0-L3",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSHFT2",
+     "mode": "mod1 1",
+     "reads": "L0-L3,VC",
+     "seen": "L0-L3,VC",
+     "writes": "L0-L3",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSHFT2",
+     "mode": "mod1 2 (SUBVEC_SHFLROR1_AND_COPY4)",
+     "reads": "L1-L3,VC",
+     "seen": "-",
+     "writes": "L0-L3",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "blocking; reads missed"
+    },
+    {
+     "op": "SFPSHFT2",
+     "mode": "mod1 3,4 (SUBVEC_SHFLROR1/SHR1)",
+     "reads": "VC",
+     "seen": "-",
+     "writes": "VD",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazards"
+     ],
+     "_note": "blocking; reads missed"
+    },
+    {
+     "op": "SFPSHFT2",
+     "mode": "mod1 5 (SHFT_LREG)",
+     "reads": "VB,VC",
+     "seen": "VC,VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VB missed"
+    },
+    {
+     "op": "SFPSHFT2",
+     "mode": "mod1 6 (SHFT_IMM)",
+     "reads": "VB",
+     "seen": "VD",
+     "writes": "VD",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "VB missed"
+    },
+    {
+     "op": "SFPTRANSP",
+     "mode": "default",
+     "reads": "L0-L7",
+     "seen": "L0-L7",
+     "writes": "L0-L7",
+     "_instr": [
+      "SFPTRANSP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPSTORE",
+     "mode": "all",
+     "reads": "VD",
+     "seen": "VD",
+     "writes": "- (Dst)",
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPCONFIG",
+     "mode": "mod1 0 (from L0)",
+     "reads": "L0",
+     "seen": "-",
+     "writes": "L11-L14 or config",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "L0 missed"
+    },
+    {
+     "op": "SFPCONFIG",
+     "mode": "mod1 1 (IMM16_IS_VALUE)",
+     "reads": "-",
+     "seen": "-",
+     "writes": "L11-L14 or config",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ]
+    },
+    {
+     "op": "SFPLOAD",
+     "mode": "mod0 14/15 (LO16_ONLY/HI16_ONLY)",
+     "reads": "VD (kept half)",
+     "seen": "-",
+     "writes": "VD",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "half write: whole LReg corrupted"
+    },
+    {
+     "op": "SFPLOADI",
+     "mode": "mod0 8/10 (UPPER/LOWER)",
+     "reads": "VD (kept half)",
+     "seen": "-",
+     "writes": "VD",
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazard-values"
+     ],
+     "_note": "half write: whole LReg corrupted"
+    },
+    {
+     "op": "SFPLOAD/SFPLOADI",
+     "mode": "full-width modes",
+     "reads": "-",
+     "seen": "-",
+     "writes": "VD",
+     "_instr": [
+      "SFPLOAD",
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "op": "SFPLOADMACRO",
+     "mode": "all",
+     "reads": "-",
+     "seen": "-",
+     "writes": "VD (L0-L3, +4 with bit 0)",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ],
+     "_note": "scheduled ops not interlocked"
+    }
+   ],
+   "notes": [
+    "Sets are probes/model.py sfpu_decode, which reproduces all 6336 matrix slope points (44 × 72 pairs × gap 0/1) exactly.",
+    "Rows marked doc come from the ISA SFPMAD scheduling list and are not separated by a current probe case.",
+    "LUT and the MAD column with mod1 & 8 also read L7 (indirect lane select)."
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazard-values": {
+     "probe": [
+      "probes/k_sfpu_value.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-value",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "loadmacro": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k loadmacro",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "model": {
+     "probe": [
+      "probes/model.py"
+     ],
+     "driver": "probes/test_sfpu_model.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa-mad": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPMAD.md"
+    }
+   }
+  },
+  {
+   "id": "stall-rule",
+   "title": "Producer → consumer stall rule",
+   "lede": "t = producer issue cycle. Stall cycles are cycles the thread waits beyond one issue per instruction.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "stall",
+     "label": "Stall",
+     "unit": "cyc"
+    },
+    {
+     "key": "ex",
+     "label": "Example (loop slope / unit)"
+    }
+   ],
+   "rows": [
+    {
+     "case": "1-cycle producer → any consumer at t+1",
+     "stall": 0,
+     "ex": "MOV×72 consumers: gap0 2.0 unless consumer blocks",
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "case": "2-cycle producer → consumer at t+1, seen read ∩ write ≠ ∅",
+     "stall": 1,
+     "ex": "mad_dep_mov 3.0",
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "matrix"
+     ]
+    },
+    {
+     "case": "2-cycle producer → consumer at t+1, no seen overlap",
+     "stall": 0,
+     "ex": "mad_indep_mov 2.0",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "2-cycle producer → consumer at t+2",
+     "stall": 0,
+     "ex": "mad_nop_dep_mov 3.0 (3 insns)",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "dependent MAD chain",
+     "stall": 1,
+     "ex": "mad_chain 2.0/op",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "independent MADs (4 regs round-robin)",
+     "stall": 0,
+     "ex": "mad_ind4 1.0/op",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "blocking producer (SWAP, SHFT2 m2-4) → next non-NOP SFPU op",
+     "stall": 1,
+     "ex": "swap_mov 3.0, shuf_mov 3.0",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "2-cycle producer → blocking consumer at t+1",
+     "stall": 0,
+     "ex": "mad_swap 3.0, mad_shuf 3.0 (block only)",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "WAW: 2-cycle producer then 1-cycle writer of same reg",
+     "stall": 0,
+     "ex": "MAD→MOV.waw gap0 2.0, final value = later write",
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "case": "2-cycle producer, any non-SFPU Tensix insn between",
+     "stall": 0,
+     "ex": "tt_nop_mad_dep 3.0 (3 insns)",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "LOAD → MAD → STORE on one LReg",
+     "stall": 1,
+     "ex": "load_mad_store 4.0 (3 insns)",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "1-cycle producer (ARECIP) → MAD reading it",
+     "stall": 0,
+     "ex": "arecip_mad 2.0 (2 insns)",
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    }
+   ],
+   "notes": [
+    "The stall is per thread; it only hides the dependency for reads in the stall logic's seen set (LReg sets section).",
+    "One instruction of any kind between producer and consumer (SFPNOP, TTNOP, anything) removes both the stall and every undetected hazard.",
+    "Loop control (addi/bne) is hidden by .ttinsn fusion: a 16× SFPNOP loop runs at 1.000/insn."
+   ],
+   "sources": {
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "hazard-loops",
+   "title": "Hazard loop probes (prefetch on / off)",
+   "lede": "Each unit repeated 16× per loop iteration; slope = cycles per unit between 128 and 256 iterations, medians of 7 launches. Off = prefetch ctrl (cfg reg 208) written 0 by the kernel; clr = also cfg0 bit 18 cleared.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "body",
+     "label": "Unit"
+    },
+    {
+     "key": "n",
+     "label": "Tensix insns"
+    },
+    {
+     "key": "on",
+     "label": "Prefetch on",
+     "unit": "cyc/unit"
+    },
+    {
+     "key": "off",
+     "label": "Prefetch off",
+     "unit": "cyc/unit"
+    },
+    {
+     "key": "clr",
+     "label": "Off + clr 0x40000",
+     "unit": "cyc/unit"
+    },
+    {
+     "key": "stall",
+     "label": "Beyond issue",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "nop",
+     "body": "SFPNOP",
+     "n": 1,
+     "on": 1.0,
+     "off": 1.0,
+     "clr": 1.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_chain",
+     "body": "MAD L0←L0·L10+L9",
+     "n": 1,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_nop_chain",
+     "body": "MAD chain; NOP",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_ind4",
+     "body": "MAD Li←Li·L10+L9, i=0..3",
+     "n": 1,
+     "on": 1.0,
+     "off": 1.0,
+     "clr": 1.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_indep_mov",
+     "body": "MAD→L0; MOV L4←L3",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_dep_mov",
+     "body": "MAD→L0; MOV L4←L0",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_nop_dep_mov",
+     "body": "MAD→L0; NOP; MOV L4←L0",
+     "n": 3,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_nop_indep_mov",
+     "body": "MAD→L0; NOP; MOV L4←L3",
+     "n": 3,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_iadd_vc",
+     "body": "MAD→L0; IADD L4←L0+L4",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_iadd_vd",
+     "body": "MAD→L0; IADD L0←L3+L0",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_setsgn_vd",
+     "body": "MAD→L0; SETSGN L0 (reg)",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_and_vb",
+     "body": "MAD→L0; AND L4 (USE_VB=L0)",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_minmax",
+     "body": "MAD→L0; SWAP m1 L3,L0",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_nop_minmax",
+     "body": "MAD→L0; NOP; SWAP m1",
+     "n": 3,
+     "on": 4.0,
+     "off": 4.0,
+     "clr": 4.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_swap",
+     "body": "MAD→L0; SWAP m0 L3,L0",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_shuf",
+     "body": "MAD→L0; SHFT2 m3 VC=L0",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "mad_loadi_lo",
+     "body": "MAD→L0; LOADI L0 lower",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "swap_mov",
+     "body": "SWAP m1; MOV L6←L5",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "swap_nop_mov",
+     "body": "SWAP m1; NOP; MOV",
+     "n": 3,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "swap_nop2_mov",
+     "body": "SWAP m1; NOP; NOP; MOV",
+     "n": 4,
+     "on": 4.0,
+     "off": 4.0,
+     "clr": 4.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "shuf_mov",
+     "body": "SHFT2 m3; MOV",
+     "n": 2,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "shuf_nop_mov",
+     "body": "SHFT2 m3; NOP; MOV",
+     "n": 3,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "shft2_lreg_mov",
+     "body": "SHFT2 m5; MOV",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "loadi_pair",
+     "body": "LOADI hi; LOADI lo",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "sfpload",
+     "body": "SFPLOAD mod0 3",
+     "n": 1,
+     "on": 1.0,
+     "off": 1.0,
+     "clr": 1.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "sfpstore",
+     "body": "SFPSTORE mod0 3",
+     "n": 1,
+     "on": 1.0,
+     "off": 1.0,
+     "clr": 1.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "load_mad_store",
+     "body": "LOAD L0; MAD L0; STORE L0",
+     "n": 3,
+     "on": 4.0,
+     "off": 4.0,
+     "clr": 4.0,
+     "stall": 1.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "load_mad_nop_store",
+     "body": "LOAD; MAD; NOP; STORE",
+     "n": 4,
+     "on": 4.0,
+     "off": 4.0,
+     "clr": 4.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "arecip_mad",
+     "body": "ARECIP L0←L1; MAD L4←L0·L10+L9",
+     "n": 2,
+     "on": 2.0,
+     "off": 2.0,
+     "clr": 2.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    },
+    {
+     "case": "tt_nop_mad_dep",
+     "body": "MAD→L0; TTNOP; MOV L4←L0",
+     "n": 3,
+     "on": 3.0,
+     "off": 3.0,
+     "clr": 3.0,
+     "stall": 0.0,
+     "_ev": "meas",
+     "_src": [
+      "hazards",
+      "hazards-off"
+     ]
+    }
+   ],
+   "notes": [
+    "All 30 units give identical slopes with prefetch on and off: SFPU-bound loops do not depend on instruction prefetch.",
+    "Clearing cfg0 bit 18 is a no-op on TRISCs (already clear, .ttinsn fusion on); no fusion-off run exists.",
+    "mad_ind4 counts one MAD per unit; every other unit lists all its Tensix instructions.",
+    "The 64→128 slopes agree with these within 0.001."
+   ],
+   "sources": {
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazards-off": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing-prefetchoff",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "sfpnop",
+   "title": "SFPNOP cost",
+   "lede": "An SFPNOP costs 0 cycles if it sits in a cycle the thread would have stalled anyway, else 1.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Sequence"
+    },
+    {
+     "key": "base",
+     "label": "Without",
+     "unit": "cyc"
+    },
+    {
+     "key": "with_",
+     "label": "With",
+     "unit": "cyc"
+    },
+    {
+     "key": "cost",
+     "label": "NOP cost",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "case": "MAD chain, NOP after each MAD",
+     "base": 2.0,
+     "with_": 2.0,
+     "cost": 0.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "mad_nop_chain − mad_chain; fills the dependency stall"
+    },
+    {
+     "case": "MAD→dep MOV, NOP between",
+     "base": 3.0,
+     "with_": 3.0,
+     "cost": 0.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "mad_nop_dep_mov − mad_dep_mov; fills the dependency stall"
+    },
+    {
+     "case": "MAD→indep MOV, NOP between",
+     "base": 2.0,
+     "with_": 3.0,
+     "cost": 1.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "mad_nop_indep_mov − mad_indep_mov; no stall to fill"
+    },
+    {
+     "case": "MAD→SWAP m1, NOP between",
+     "base": 3.0,
+     "with_": 4.0,
+     "cost": 1.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "mad_nop_minmax − mad_minmax; no stall to fill"
+    },
+    {
+     "case": "SWAP→MOV, NOP between",
+     "base": 3.0,
+     "with_": 3.0,
+     "cost": 0.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "swap_nop_mov − swap_mov; fills the blocked cycle"
+    },
+    {
+     "case": "SWAP→MOV, 2 NOPs between",
+     "base": 3.0,
+     "with_": 4.0,
+     "cost": 1.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "swap_nop2_mov − swap_mov; second NOP costs 1"
+    },
+    {
+     "case": "SHFT2 m3→MOV, NOP between",
+     "base": 3.0,
+     "with_": 3.0,
+     "cost": 0.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "shuf_nop_mov − shuf_mov; fills the blocked cycle"
+    },
+    {
+     "case": "LOAD→MAD→STORE, NOP before STORE",
+     "base": 4.0,
+     "with_": 4.0,
+     "cost": 0.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "load_mad_nop_store − load_mad_store; fills the dependency stall"
+    },
+    {
+     "case": "MAD→dep MOV, TTNOP between",
+     "base": 3.0,
+     "with_": 3.0,
+     "cost": 0.0,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "tt_nop_mad_dep − mad_dep_mov; TTNOP behaves the same"
+    },
+    {
+     "case": "1-cycle producer → consumer, 1 NOP between (matrix)",
+     "base": "2.0-3.0",
+     "with_": "+1.0",
+     "cost": 1,
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "every 1-cycle producer: gap1 slope = gap0 + 1"
+    },
+    {
+     "case": "ELWMUL→SFPLOAD same Dst half, per gap insn",
+     "base": 8.0,
+     "with_": "8.5 (SFPNOP) / 8.0 (TTNOP)",
+     "cost": "0.5 / 0",
+     "_instr": [
+      "SFPNOP"
+     ],
+     "_ev": "derived",
+     "_src": [
+      "dst"
+     ],
+     "_note": "gap 0..6 linear: 8.0 + 0.5·g with SFPNOP, 8.0 flat with TTNOP"
+    }
+   ],
+   "notes": [
+    "A RISC-side NOP is not an SFPU gap; a Tensix TTNOP is (tt_nop_mad_dep)."
+   ],
+   "sources": {
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "undetected",
+   "title": "Undetected hazards (stale reads)",
+   "lede": "2-cycle producer writing L0 at t, consumer at t+1 reading L0 in a way the stall logic misses: no stall, wrong value. One instruction of any kind in between fixes every case (gap 1 always new).",
+   "columns": [
+    {
+     "key": "cons",
+     "label": "Consumer"
+    },
+    {
+     "key": "word",
+     "label": "Word"
+    },
+    {
+     "key": "missed",
+     "label": "Missed read"
+    },
+    {
+     "key": "wrong",
+     "label": "Wrong at gap 0 (of 2-cycle producers)"
+    },
+    {
+     "key": "g0",
+     "label": "Gap 0 result (slot)"
+    },
+    {
+     "key": "g1",
+     "label": "Gap 1 result"
+    }
+   ],
+   "rows": [
+    {
+     "cons": "IADD.vd.reg",
+     "word": "0x79000504",
+     "missed": "reg form VD",
+     "wrong": "10 / 10",
+     "g0": "old (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "IADD.vd.sub",
+     "word": "0x79000506",
+     "missed": "reg sub form VD",
+     "wrong": "10 / 10",
+     "g0": "old (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT.vd.reg",
+     "word": "0x7a000500",
+     "missed": "reg form VD",
+     "wrong": "10 / 10",
+     "g0": "old (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "AND.vb",
+     "word": "0x7e000641",
+     "missed": "USE_VB: VB",
+     "wrong": "8 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPAND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "OR.vb",
+     "word": "0x7f000641",
+     "missed": "USE_VB: VB",
+     "wrong": "10 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETEXP.vd",
+     "word": "0x82000600",
+     "missed": "reg form VD",
+     "wrong": "9 / 10",
+     "g0": "old (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPSETEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "SETMAN.vd",
+     "word": "0x83000600",
+     "missed": "reg form VD",
+     "wrong": "9 / 10",
+     "g0": "old (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPSETMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "SETSGN.vd",
+     "word": "0x89000600",
+     "missed": "reg form VD",
+     "wrong": "3 / 10",
+     "g0": "old (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPSETSGN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "ARECIP.cond.vb",
+     "word": "0x99000641",
+     "missed": "COND_RECIP: VB",
+     "wrong": "3 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "SWAP.m1.vd",
+     "word": "0x92000601",
+     "missed": "min/max compare: VD",
+     "wrong": "5 / 10",
+     "g0": "other (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "SWAP.m1.vc",
+     "word": "0x92000061",
+     "missed": "min/max compare: VC",
+     "wrong": "5 / 10",
+     "g0": "other (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "SHFT2.m2.vc",
+     "word": "0x94000042",
+     "missed": "m2: VC, L1-L3",
+     "wrong": "10 / 10",
+     "g0": "old (L3)",
+     "g1": "new",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m3.vc",
+     "word": "0x94000043",
+     "missed": "m3: VC",
+     "wrong": "10 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m4.vc",
+     "word": "0x94000044",
+     "missed": "m4: VC",
+     "wrong": "10 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m5.vb",
+     "word": "0x94000545",
+     "missed": "m5: VB",
+     "wrong": "10 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m6.vb",
+     "word": "0x94020046",
+     "missed": "m6: VB",
+     "wrong": "10 / 10",
+     "g0": "other (L4)",
+     "g1": "new",
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "CONFIG.L12",
+     "word": "0x910000c0",
+     "missed": "mod1 0: L0",
+     "wrong": "10 / 10",
+     "g0": "other (L12)",
+     "g1": "new",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LOADI.lower",
+     "word": "0x710a1234",
+     "missed": "mod0 10: kept upper half",
+     "wrong": "8 / 10",
+     "g0": "other (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "LOADI.upper",
+     "word": "0x71084110",
+     "missed": "mod0 8: kept lower half",
+     "wrong": "7 / 10",
+     "g0": "insensitive/other (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "LOAD.lo16",
+     "word": "0x700e0000",
+     "missed": "mod0 14: kept upper half",
+     "wrong": "8 / 10",
+     "g0": "other (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    },
+    {
+     "cons": "LOAD.hi16",
+     "word": "0x700f0000",
+     "missed": "mod0 15: kept lower half",
+     "wrong": "7 / 10",
+     "g0": "insensitive/other (L0)",
+     "g1": "new",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "other producers left the value unchanged (insensitive)"
+    }
+   ],
+   "notes": [
+    "old = consumer saw the pre-producer value; other = neither old nor new (half writes corrupt the whole LReg).",
+    "No 1-cycle producer (34 of 44) gives a wrong value with any of the 72 consumers at gap 0.",
+    "No pair gives a wrong value at gap 1 (3168 pairs).",
+    "SHFT immediate form and SWAP mode 0 are not in this list: measured detected / harmless, unlike the ISA list.",
+    "probes/model.py flags 38 more pair-gaps as hazards whose test data happened to give the same value."
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "hazard-values",
+   "title": "Hazard value probes",
+   "lede": "MAD writes L0 = new (−5.0, or +5.0 for minmax5) over old 1.0, then the consumer at gap 0 or 1 SFPNOP; the stored word is checked over 4 positions × 4 launches.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "cons",
+     "label": "Consumer"
+    },
+    {
+     "key": "g0",
+     "label": "Gap 0"
+    },
+    {
+     "key": "g1",
+     "label": "Gap 1"
+    },
+    {
+     "key": "off",
+     "label": "Prefetch off, gap 0"
+    }
+   ],
+   "rows": [
+    {
+     "case": "mov_detected",
+     "cons": "MOV L4←L0",
+     "g0": "new 0xc0a00000",
+     "g1": "new 0xc0a00000",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "detected read"
+    },
+    {
+     "case": "iadd_vd",
+     "cons": "IADD L0←L3+L0",
+     "g0": "old 0x3f800001",
+     "g1": "new 0xc0a00001",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "VD missed"
+    },
+    {
+     "case": "iadd_vc_imm",
+     "cons": "IADD L4←L0+1",
+     "g0": "new 0xc0a00001",
+     "g1": "new 0xc0a00001",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "VC detected"
+    },
+    {
+     "case": "and_vb",
+     "cons": "AND L4 USE_VB=L0",
+     "g0": "old 0x3f800000",
+     "g1": "new 0xc0a00000",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "VB missed"
+    },
+    {
+     "case": "setsgn_vd",
+     "cons": "SETSGN L0 reg",
+     "g0": "old 0x40400000",
+     "g1": "new 0xc0400000",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "VD missed"
+    },
+    {
+     "case": "minmax_min",
+     "cons": "SWAP m1 L3,L0 → L0",
+     "g0": "new 0xc0a00000",
+     "g1": "new 0xc0a00000",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "not discriminating"
+    },
+    {
+     "case": "minmax_max",
+     "cons": "SWAP m1 L3,L0 → L3",
+     "g0": "new 0x40400000",
+     "g1": "new 0x40400000",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "old = new"
+    },
+    {
+     "case": "shuffle",
+     "cons": "SHFT2 m3 VC=L0",
+     "g0": "old 0x3f800000",
+     "g1": "new 0xc0a00000",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "VC missed"
+    },
+    {
+     "case": "loadi_lower",
+     "cons": "LOADI L0 lower 0x1234",
+     "g0": "other 0x0",
+     "g1": "new 0xc0a01234",
+     "off": "same",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "half write"
+    },
+    {
+     "case": "minmax5_min",
+     "cons": "SWAP m1, MAD wrote +5 → L0",
+     "g0": "old 0x40a00000",
+     "g1": "new 0x40400000",
+     "off": "-",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "compare stale"
+    },
+    {
+     "case": "minmax5_max",
+     "cons": "SWAP m1, MAD wrote +5 → L3",
+     "g0": "old 0x40400000",
+     "g1": "new 0x40a00000",
+     "off": "-",
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "hazards-off"
+     ],
+     "_note": "compare stale"
+    }
+   ],
+   "notes": [
+    "SWAP min/max at gap 0 compares the stale VD but moves the fresh value (minmax5: 5.0 kept as min(3, 5)).",
+    "Card 0 (2026-11-18 c- run) gives the same verdicts and words for every case it has."
+   ],
+   "sources": {
+    "hazard-values": {
+     "probe": [
+      "probes/k_sfpu_value.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-value",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazards-off": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing-prefetchoff",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "c-card0": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-c-sfpu-hazards-card0.jsonl.gz"
+     ],
+     "cases": "-k hazards",
+     "card": 0,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "conservative",
+   "title": "Conservative (extra) stalls",
+   "lede": "Cases where the stall logic waits although no real dependency exists; they cost cycles, never values.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "eff",
+     "label": "Effect"
+    },
+    {
+     "key": "ev_",
+     "label": "Evidence"
+    }
+   ],
+   "rows": [
+    {
+     "case": "SFPLUTFP32 with mirror bit 8",
+     "eff": "treated as writing every LReg",
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "ev_": "MOV→LUTFP32.mirror8 gap0 3.0 vs MOV→LUTFP32.impl 2.0",
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "case": "SFPLUTFP32 mirror clear",
+     "eff": "treated as reading every LReg but L7",
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "ev_": "model fit; not separated by a matrix case",
+     "_ev": "hyp",
+     "_src": [
+      "model"
+     ]
+    },
+    {
+     "case": "SFPMAD-column INDIRECT_VA",
+     "eff": "treated as reading every LReg",
+     "_instr": [
+      "SFPMAD",
+      "SFPMUL",
+      "SFPADD"
+     ],
+     "ev_": "ISA SFPMAD scheduling",
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ]
+    },
+    {
+     "case": "SFPMAD-column INDIRECT_VD",
+     "eff": "treated as writing every LReg",
+     "_instr": [
+      "SFPMAD",
+      "SFPMUL",
+      "SFPADD"
+     ],
+     "ev_": "ISA SFPMAD scheduling",
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ]
+    },
+    {
+     "case": "SFPSETEXP/MAN/SGN ARG_IMM",
+     "eff": "VD treated as read",
+     "_instr": [
+      "SFPSETEXP",
+      "SFPSETMAN",
+      "SFPSETSGN"
+     ],
+     "ev_": "ISA SFPMAD scheduling (modifier backwards)",
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ]
+    },
+    {
+     "case": "SFPARECIP COND_RECIP",
+     "eff": "VD treated as read (and VB missed)",
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "ev_": "ISA; VB miss measured",
+     "_ev": "doc",
+     "_src": [
+      "isa-mad"
+     ]
+    },
+    {
+     "case": "SFPSTOCHRND without UseImm5, FP modes",
+     "eff": "VB treated as read",
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "ev_": "model.py claim; no current case isolates it",
+     "_ev": "hyp",
+     "_src": [
+      "model"
+     ]
+    }
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "model": {
+     "probe": [
+      "probes/model.py"
+     ],
+     "driver": "probes/test_sfpu_model.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa-mad": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPMAD.md"
+    }
+   }
+  },
+  {
+   "id": "matrix-producers",
+   "title": "Matrix: each producer × 72 consumers",
+   "lede": "Loop of (producer, [SFPNOP], consumer) × 16; slope = cycles per pair, 32 vs 96 iterations. Counts are consumers whose pair slope is 2 / 3 / 4 cycles.",
+   "columns": [
+    {
+     "key": "prod",
+     "label": "Producer"
+    },
+    {
+     "key": "word",
+     "label": "Word"
+    },
+    {
+     "key": "lat",
+     "label": "Latency",
+     "unit": "cyc"
+    },
+    {
+     "key": "alone",
+     "label": "Alone",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "g0",
+     "label": "Gap 0: 2 / 3 / 4"
+    },
+    {
+     "key": "g1",
+     "label": "Gap 1: 2 / 3 / 4"
+    },
+    {
+     "key": "w0",
+     "label": "Wrong at gap 0"
+    },
+    {
+     "key": "w1",
+     "label": "Wrong at gap 1"
+    },
+    {
+     "key": "ins",
+     "label": "Value-insensitive"
+    }
+   ],
+   "rows": [
+    {
+     "prod": "MAD",
+     "word": "0x84012300",
+     "lat": 2,
+     "alone": 1.0,
+     "g0": "19 / 52 / 1",
+     "g1": "0 / 64 / 8",
+     "w0": 21,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "MUL",
+     "word": "0x86012900",
+     "lat": 2,
+     "alone": 1.0,
+     "g0": "19 / 52 / 1",
+     "g1": "0 / 64 / 8",
+     "w0": 20,
+     "w1": 0,
+     "ins": 4,
+     "_instr": [
+      "SFPMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "ADD",
+     "word": "0x850a1200",
+     "lat": 2,
+     "alone": 1.0,
+     "g0": "19 / 52 / 1",
+     "g1": "0 / 64 / 8",
+     "w0": 16,
+     "w1": 0,
+     "ins": 8,
+     "_instr": [
+      "SFPADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "ADDI",
+     "word": "0x75400000",
+     "lat": 2,
+     "alone": 2.0,
+     "g0": "19 / 50 / 3",
+     "g1": "0 / 62 / 10",
+     "w0": 17,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPADDI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "MULI",
+     "word": "0x74c00000",
+     "lat": 2,
+     "alone": 2.0,
+     "g0": "19 / 50 / 3",
+     "g1": "0 / 62 / 10",
+     "w0": 19,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPMULI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "MUL24",
+     "word": "0x98012900",
+     "lat": 2,
+     "alone": 1.0,
+     "g0": "19 / 52 / 1",
+     "g1": "0 / 64 / 8",
+     "w0": 15,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPMUL24"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "MUL24.upper",
+     "word": "0x98012901",
+     "lat": 2,
+     "alone": 1.0,
+     "g0": "19 / 52 / 1",
+     "g1": "0 / 64 / 8",
+     "w0": 15,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPMUL24"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LUT",
+     "word": "0x73000000",
+     "lat": 2,
+     "alone": 2.0,
+     "g0": "19 / 50 / 3",
+     "g1": "0 / 62 / 10",
+     "w0": 15,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPLUT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LUTFP32.m0",
+     "word": "0x95000000",
+     "lat": 2,
+     "alone": 2.0,
+     "g0": "19 / 41 / 12",
+     "g1": "0 / 53 / 19",
+     "w0": 17,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LUTFP32.m2",
+     "word": "0x95000002",
+     "lat": 2,
+     "alone": 2.0,
+     "g0": "19 / 41 / 12",
+     "g1": "0 / 53 / 19",
+     "w0": 17,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "MOV",
+     "word": "0x7c000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPMOV"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "ABS.f",
+     "word": "0x7d000201",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 8,
+     "_instr": [
+      "SFPABS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "IADD.imm",
+     "word": "0x79005105",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "IADD.reg",
+     "word": "0x79000104",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 8,
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT.imm",
+     "word": "0x7a003001",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "AND.vb",
+     "word": "0x7e001201",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPAND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "OR.vb",
+     "word": "0x7f001201",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 4,
+     "_instr": [
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "XOR",
+     "word": "0x8d000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 8,
+     "_instr": [
+      "SFPXOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "NOT",
+     "word": "0x80000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 4,
+     "_instr": [
+      "SFPNOT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LZ",
+     "word": "0x81000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPLZ"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "EXEXP",
+     "word": "0x77000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPEXEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "EXMAN",
+     "word": "0x78000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPEXMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SETEXP.imm",
+     "word": "0x82080101",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPSETEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SETMAN.imm",
+     "word": "0x83123101",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPSETMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SETSGN.imm",
+     "word": "0x89001101",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPSETSGN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "DIVP2",
+     "word": "0x76002101",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPDIVP2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "ARECIP",
+     "word": "0x99000100",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 6,
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "ARECIP.exp",
+     "word": "0x99000202",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "CAST",
+     "word": "0x90000500",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPCAST"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "STOCHRND.f16b",
+     "word": "0x8e000101",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "STOCHRND.u8",
+     "word": "0x8e01050c",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LOADI",
+     "word": "0x71004321",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "65 / 7 / 0",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LOAD",
+     "word": "0x70030000",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "65 / 7 / 0",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "GT.setvd",
+     "word": "0x97000208",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 4,
+     "_instr": [
+      "SFPGT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "LE.setvd",
+     "word": "0x96000208",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPLE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SWAP.m0",
+     "word": "0x92000100",
+     "lat": 1,
+     "alone": 2.0,
+     "g0": "0 / 65 / 7",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SWAP.m1",
+     "word": "0x92000101",
+     "lat": 1,
+     "alone": 2.0,
+     "g0": "0 / 65 / 7",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 72,
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT2.m0",
+     "word": "0x94000500",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "64 / 8 / 0",
+     "g1": "0 / 64 / 8",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT2.m2",
+     "word": "0x94000102",
+     "lat": 1,
+     "alone": 2.0,
+     "g0": "0 / 65 / 7",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 3,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT2.m3",
+     "word": "0x94000103",
+     "lat": 1,
+     "alone": 2.0,
+     "g0": "0 / 65 / 7",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 7,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT2.m4",
+     "word": "0x94000104",
+     "lat": 1,
+     "alone": 2.0,
+     "g0": "0 / 65 / 7",
+     "g1": "0 / 65 / 7",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT2.m5",
+     "word": "0x94001505",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "SHFT2.m6",
+     "word": "0x94031006",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "62 / 10 / 0",
+     "g1": "0 / 62 / 10",
+     "w0": 0,
+     "w1": 0,
+     "ins": 5,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "prod": "TRANSP",
+     "word": "0x8c000000",
+     "lat": 1,
+     "alone": 1.0,
+     "g0": "53 / 19 / 0",
+     "g1": "0 / 53 / 19",
+     "w0": 0,
+     "w1": 0,
+     "ins": 0,
+     "_instr": [
+      "SFPTRANSP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    }
+   ],
+   "notes": [
+    "All 3168 pairs and 116 singles match the earlier (old-firmware) run within 0.02 cycle and value-for-value.",
+    "probes/model.py reproduces all 6336 pair slopes and every wrong-value case (no silent hazard).",
+    "Pair slopes include loop-carried effects (consumer → next producer), so 4 appears when both directions stall or a blocking op is involved.",
+    "Producers all write L0; consumers read L0 through the field named in the consumer id."
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "model": {
+     "probe": [
+      "probes/model.py"
+     ],
+     "driver": "probes/test_sfpu_model.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "c-card1": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-c-sfpu-hazards-card1.jsonl.gz",
+      "results/sfpu/2026-11-18-c-sfpu-matrix-card1.jsonl.gz",
+      "results/sfpu/2026-11-18-c-sfpu-loadmacro-card1.jsonl.gz"
+     ],
+     "cases": "",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "matrix-consumers",
+   "title": "Matrix: each consumer after MAD, MOV, LUTFP32",
+   "lede": "Pair slopes in cycles per (producer, consumer); MAD and LUTFP32 are 2-cycle producers of L0, MOV a 1-cycle one.",
+   "columns": [
+    {
+     "key": "cons",
+     "label": "Consumer"
+    },
+    {
+     "key": "word",
+     "label": "Word"
+    },
+    {
+     "key": "alone",
+     "label": "Alone",
+     "unit": "cyc/op"
+    },
+    {
+     "key": "mad0",
+     "label": "MAD gap 0",
+     "unit": "cyc"
+    },
+    {
+     "key": "mad1",
+     "label": "MAD gap 1",
+     "unit": "cyc"
+    },
+    {
+     "key": "madv",
+     "label": "MAD gap 0 value"
+    },
+    {
+     "key": "mov0",
+     "label": "MOV gap 0",
+     "unit": "cyc"
+    },
+    {
+     "key": "lf0",
+     "label": "LUTFP32 gap 0",
+     "unit": "cyc"
+    },
+    {
+     "key": "wrong",
+     "label": "Producers wrong at gap 0 (of 44)"
+    }
+   ],
+   "rows": [
+    {
+     "cons": "MOV.vc",
+     "word": "0x7c000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMOV"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "ABS.vc",
+     "word": "0x7d000041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPABS"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MAD.va",
+     "word": "0x84005640",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MAD.vb",
+     "word": "0x84060540",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MAD.vc",
+     "word": "0x84065040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.001,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MUL.va",
+     "word": "0x86006940",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMUL"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "ADD.vc",
+     "word": "0x850a6040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "ADDI.vd",
+     "word": "0x753f8000",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPADDI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MULI.vd",
+     "word": "0x74400000",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMULI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MUL24.va",
+     "word": "0x98006940",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMUL24"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MUL24.vb",
+     "word": "0x98060940",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMUL24"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LUT.impl",
+     "word": "0x73400000",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPLUT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LUTFP32.impl",
+     "word": "0x95000040",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LUTFP32.mirror8",
+     "word": "0x95080040",
+     "alone": 2.0,
+     "mad0": 4.0,
+     "mad1": 4.0,
+     "madv": "new",
+     "mov0": 3.0,
+     "lf0": 4.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPLUTFP32"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "IADD.vc.imm",
+     "word": "0x79001045",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "IADD.vc.reg",
+     "word": "0x79000044",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "IADD.vd.reg",
+     "word": "0x79000504",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "old",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 10,
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "IADD.vd.sub",
+     "word": "0x79000506",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "old",
+     "mov0": 2.0,
+     "lf0": 1.999,
+     "wrong": 10,
+     "_instr": [
+      "SFPIADD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT.vd.imm",
+     "word": "0x7a002001",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT.vd.reg",
+     "word": "0x7a000500",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "old",
+     "mov0": 2.001,
+     "lf0": 2.0,
+     "wrong": 10,
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT.vc.reg",
+     "word": "0x7a000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT.vc.immvc",
+     "word": "0x7a002045",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSHFT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "AND.vc",
+     "word": "0x7e006041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.001,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPAND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "AND.vd",
+     "word": "0x7e000600",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPAND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "AND.vb",
+     "word": "0x7e000641",
+     "alone": 1.0,
+     "mad0": 2.001,
+     "mad1": 3.001,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 8,
+     "_instr": [
+      "SFPAND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "OR.vb",
+     "word": "0x7f000641",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 1.999,
+     "wrong": 10,
+     "_instr": [
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "OR.vd",
+     "word": "0x7f000600",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "XOR.vc",
+     "word": "0x8d000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 2.999,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPXOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "XOR.vd",
+     "word": "0x8d000600",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPXOR"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "NOT.vc",
+     "word": "0x80000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPNOT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LZ.vc",
+     "word": "0x81000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPLZ"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "EXEXP.vc",
+     "word": "0x77000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPEXEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "EXMAN.vc",
+     "word": "0x78000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 2.999,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPEXMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETEXP.vc.imm",
+     "word": "0x82081041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSETEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETEXP.vd",
+     "word": "0x82000600",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "old",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 9,
+     "_instr": [
+      "SFPSETEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETEXP.vc.reg",
+     "word": "0x82000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSETEXP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETMAN.vc.imm",
+     "word": "0x83007041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.001,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSETMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETMAN.vd",
+     "word": "0x83000600",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "old",
+     "mov0": 2.001,
+     "lf0": 2.0,
+     "wrong": 9,
+     "_instr": [
+      "SFPSETMAN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETSGN.vc.imm",
+     "word": "0x89001041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSETSGN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETSGN.vd",
+     "word": "0x89000600",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "old",
+     "mov0": 2.0,
+     "lf0": 1.999,
+     "wrong": 3,
+     "_instr": [
+      "SFPSETSGN"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "DIVP2.vc",
+     "word": "0x76001041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPDIVP2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "ARECIP.vc",
+     "word": "0x99000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "ARECIP.cond.vb",
+     "word": "0x99000641",
+     "alone": 1.0,
+     "mad0": 2.001,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 1.999,
+     "lf0": 2.0,
+     "wrong": 3,
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "ARECIP.cond.vc",
+     "word": "0x99002041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPARECIP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "CAST.vc",
+     "word": "0x90000040",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPCAST"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "STOCHRND.vc",
+     "word": "0x8e000041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "STOCHRND.vb",
+     "word": "0x8e000544",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSTOCHRND"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SETCC.vc",
+     "word": "0x7b000000",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSETCC"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "GT.vc",
+     "word": "0x97000041",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPGT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "GT.vd",
+     "word": "0x97000601",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPGT"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LE.vd",
+     "word": "0x96000601",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.001,
+     "madv": "new",
+     "mov0": 1.999,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPLE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SWAP.m0.vd",
+     "word": "0x92000600",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "new",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SWAP.m0.vc",
+     "word": "0x92000060",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "new",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SWAP.m1.vd",
+     "word": "0x92000601",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "other",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 5,
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SWAP.m1.vc",
+     "word": "0x92000061",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "other",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 5,
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m0.impl",
+     "word": "0x94000640",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "insensitive",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m1.impl",
+     "word": "0x94000641",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m2.vc",
+     "word": "0x94000042",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "old",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 10,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m3.vc",
+     "word": "0x94000043",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "other",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 10,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m4.vc",
+     "word": "0x94000044",
+     "alone": 2.0,
+     "mad0": 3.0,
+     "mad1": 4.0,
+     "madv": "other",
+     "mov0": 3.0,
+     "lf0": 3.0,
+     "wrong": 10,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m5.vb",
+     "word": "0x94000545",
+     "alone": 1.0,
+     "mad0": 1.999,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 1.999,
+     "wrong": 10,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m5.vc",
+     "word": "0x94006045",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "SHFT2.m6.vb",
+     "word": "0x94020046",
+     "alone": 1.0,
+     "mad0": 1.999,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 10,
+     "_instr": [
+      "SFPSHFT2"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "TRANSP.impl",
+     "word": "0x8c000000",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPTRANSP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "STORE",
+     "word": "0x72030000",
+     "alone": 1.0,
+     "mad0": 3.0,
+     "mad1": 3.0,
+     "madv": "new",
+     "mov0": 2.0,
+     "lf0": 3.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "CONFIG.L12",
+     "word": "0x910000c0",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 1.999,
+     "wrong": 10,
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LOADI.lower",
+     "word": "0x710a1234",
+     "alone": 1.0,
+     "mad0": 2.001,
+     "mad1": 2.999,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 8,
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LOADI.upper",
+     "word": "0x71084110",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 7,
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LOAD.lo16",
+     "word": "0x700e0000",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 8,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LOAD.hi16",
+     "word": "0x700f0000",
+     "alone": 1.0,
+     "mad0": 1.999,
+     "mad1": 3.0,
+     "madv": "other",
+     "mov0": 1.999,
+     "lf0": 2.0,
+     "wrong": 7,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "LOADI.full",
+     "word": "0x71004110",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "insensitive",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "cons": "MOV.waw",
+     "word": "0x7c000600",
+     "alone": 1.0,
+     "mad0": 2.0,
+     "mad1": 3.0,
+     "madv": "insensitive",
+     "mov0": 2.0,
+     "lf0": 2.0,
+     "wrong": 0,
+     "_instr": [
+      "SFPMOV"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    }
+   ],
+   "notes": [
+    "MAD gap 0 = 2.0 with a wrong value marks an undetected read; 2.0 with new/insensitive means no real dependency.",
+    "LUTFP32 gap 0 = 4.0 where the consumer writes one of L0-L6 (LUTFP32 reads them next iteration).",
+    "LUTFP32.mirror8 after MOV costs 3.0: its every-LReg write view stalls the next MOV."
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "loadmacro-throughput",
+   "title": "SFPLOADMACRO throughput",
+   "lede": "Loop of 16 units, each one SFPLOADMACRO (VD rotating L0-L3) optionally followed by one regular op; cycles per unit.",
+   "columns": [
+    {
+     "key": "cfg",
+     "label": "Config"
+    },
+    {
+     "key": "sched",
+     "label": "Scheduled sub-units, delay"
+    },
+    {
+     "key": "lm",
+     "label": "LM alone",
+     "unit": "cyc"
+    },
+    {
+     "key": "nop",
+     "label": "+ SFPNOP",
+     "unit": "cyc"
+    },
+    {
+     "key": "mov",
+     "label": "+ MOV",
+     "unit": "cyc"
+    },
+    {
+     "key": "mul",
+     "label": "+ MUL",
+     "unit": "cyc"
+    },
+    {
+     "key": "load",
+     "label": "+ LOAD",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "cfg": "none",
+     "sched": "no sub-units",
+     "lm": 0.999,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "simple",
+     "sched": "simple d0",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 1.999,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "mad",
+     "sched": "mad d0",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "round",
+     "sched": "round d0",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "store",
+     "sched": "store d2",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "simple+store",
+     "sched": "simple d0 + store d1",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "simple+mad",
+     "sched": "simple d0 + mad d1",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "cfg": "all4",
+     "sched": "simple d0, mad d1, round d3, store d4",
+     "lm": 1.0,
+     "nop": 2.0,
+     "mov": 2.0,
+     "mul": 2.0,
+     "load": 2.0,
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    }
+   ],
+   "notes": [
+    "One SFPLOADMACRO issues per cycle with 0-4 sub-units scheduled: up to 5 SFPU ops per cycle.",
+    "A regular op between two macros costs its own issue cycle and nothing more.",
+    "blackhole-py test_loadmacro_pipeline (card 0, not a uarch probe): 8192-value ×2 scale, 4-register pipelined macros 306 cyc vs explicit load/mul/nop/store 1054."
+   ],
+   "sources": {
+    "loadmacro": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k loadmacro",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "loadmacro-exec",
+   "title": "SFPLOADMACRO execution cycle and visibility",
+   "lede": "SFPLOADMACRO at t loads Dst (2.0) into L0 and schedules one op on L0 (simple: L0 = −L0; mad: L0 = 0.5·L0); a regular MOV L4←L0 issues at t+k. drop = MOV discarded (collision), stale = MOV read 2.0, new = scheduled result.",
+   "columns": [
+    {
+     "key": "unit",
+     "label": "Sub-unit"
+    },
+    {
+     "key": "d",
+     "label": "Delay"
+    },
+    {
+     "key": "k1",
+     "label": "k=1"
+    },
+    {
+     "key": "k2",
+     "label": "k=2"
+    },
+    {
+     "key": "k3",
+     "label": "k=3"
+    },
+    {
+     "key": "k4",
+     "label": "k=4"
+    },
+    {
+     "key": "k5",
+     "label": "k=5"
+    },
+    {
+     "key": "k6",
+     "label": "k=6"
+    },
+    {
+     "key": "ex",
+     "label": "Executes"
+    },
+    {
+     "key": "vis",
+     "label": "Visible from"
+    }
+   ],
+   "rows": [
+    {
+     "unit": "simple",
+     "d": 0,
+     "k1": "drop",
+     "k2": "new",
+     "k3": "new",
+     "k4": "new",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+1",
+     "vis": "t+2",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "unit": "simple",
+     "d": 1,
+     "k1": "stale",
+     "k2": "drop",
+     "k3": "new",
+     "k4": "new",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+2",
+     "vis": "t+3",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "unit": "simple",
+     "d": 2,
+     "k1": "stale",
+     "k2": "stale",
+     "k3": "drop",
+     "k4": "new",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+3",
+     "vis": "t+4",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "unit": "simple",
+     "d": 3,
+     "k1": "stale",
+     "k2": "stale",
+     "k3": "stale",
+     "k4": "drop",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+4",
+     "vis": "t+5",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "unit": "mad",
+     "d": 0,
+     "k1": "stale",
+     "k2": "stale",
+     "k3": "new",
+     "k4": "new",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+1",
+     "vis": "t+3",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "unit": "mad",
+     "d": 1,
+     "k1": "stale",
+     "k2": "stale",
+     "k3": "stale",
+     "k4": "new",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+2",
+     "vis": "t+4",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "unit": "mad",
+     "d": 2,
+     "k1": "stale",
+     "k2": "stale",
+     "k3": "stale",
+     "k4": "stale",
+     "k5": "new",
+     "k6": "new",
+     "ex": "t+3",
+     "vis": "t+5",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    }
+   ],
+   "notes": [
+    "Scheduled op executes at t + 1 + delay; simple result readable at t + 2 + delay, mad result at t + 3 + delay.",
+    "No automatic stall covers scheduled ops: regular readers before the visible cycle get the old value (ISA agrees).",
+    "Delay counted in cycles here (Misc = 3); Misc.UnitDelayKind = elapsed-instructions mode was not probed."
+   ],
+   "sources": {
+    "loadmacro": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k loadmacro",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "loadmacro-collisions",
+   "title": "SFPLOADMACRO sub-unit collisions",
+   "lede": "Regular op issued at t+1, the cycle the scheduled op (delay 0) executes. L4 starts at 0x12345678; Dst holds 2.0.",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "sched",
+     "label": "Scheduled"
+    },
+    {
+     "key": "reg",
+     "label": "Regular op at t+1"
+    },
+    {
+     "key": "out",
+     "label": "Regular op"
+    },
+    {
+     "key": "got",
+     "label": "Read back"
+    }
+   ],
+   "rows": [
+    {
+     "case": "simple_vs_regular_simple",
+     "sched": "simple d0",
+     "reg": "MOV L4←L6 (simple)",
+     "out": "dropped",
+     "got": "L4 0x12345678",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "case": "simple_vs_regular_mad",
+     "sched": "simple d0",
+     "reg": "MUL L4 (mad)",
+     "out": "executed",
+     "got": "L4 0x3e800000",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "case": "mad_vs_regular_mad",
+     "sched": "mad d0",
+     "reg": "MUL L4 (mad)",
+     "out": "dropped",
+     "got": "L4 0x12345678",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "case": "mad_vs_regular_simple",
+     "sched": "mad d0",
+     "reg": "MOV L4←L6 (simple)",
+     "out": "executed",
+     "got": "L4 0x3f000000",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "case": "store_d0_vs_regular_store",
+     "sched": "store d0",
+     "reg": "SFPSTORE L6 (store)",
+     "out": "dropped",
+     "got": "Dst 0x40000000",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    },
+    {
+     "case": "none_regular_mov",
+     "sched": "none",
+     "reg": "MOV L4←L6",
+     "out": "executed",
+     "got": "L4 0x3f000000",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "loadmacro"
+     ]
+    }
+   ],
+   "notes": [
+    "Same sub-unit, same cycle: the regular instruction is silently discarded, with no stall (ISA agrees).",
+    "Different sub-units in the same cycle both execute."
+   ],
+   "sources": {
+    "loadmacro": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k loadmacro",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "loadmacro-rules",
+   "title": "SFPLOADMACRO rules not probed (ISA)",
+   "columns": [
+    {
+     "key": "rule",
+     "label": "Rule"
+    }
+   ],
+   "rows": [
+    {
+     "rule": "Columns: simple (ABS…XOR, SWAP, TRANSP, CONFIG, flags ops), mad (MAD column), round (SHFT2, STOCHRND), store (SFPSTORE).",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-lm"
+     ]
+    },
+    {
+     "rule": "SWAP in the simple column: mad idle that cycle, simple and round idle (or SFPNOP) the next.",
+     "_instr": [
+      "SFPLOADMACRO",
+      "SFPSWAP"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-lm"
+     ]
+    },
+    {
+     "rule": "Simple and round executing in the same cycle: exactly one of them must have VD = 16.",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-lm"
+     ]
+    },
+    {
+     "rule": "UnitDelayKind = elapsed instructions on any pending sub-unit makes all counters count SFPU issues, not cycles.",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "open",
+     "_note": "not probed; model.py assumes cycles"
+    },
+    {
+     "rule": "≥3 unrelated Tensix insns between an FPU Dst write and SFPLOADMACRO of that region.",
+     "_instr": [
+      "SFPLOADMACRO"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-lm"
+     ],
+     "_note": "SFPLOAD measured interlocked at gap 0, see Dst section"
+    }
+   ],
+   "sources": {
+    "isa-lm": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPLOADMACRO.md"
+    }
+   }
+  },
+  {
+   "id": "sfpconfig",
+   "title": "SFPCONFIG rules",
+   "columns": [
+    {
+     "key": "rule",
+     "label": "Rule"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "rule": "Issue, VD = 12 (write L12 from L0)",
+     "val": "1/cyc",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "matrix-consumer-CONFIG.L12 slope 1.0"
+    },
+    {
+     "rule": "L0 read (mod1 bit 0 clear) after a 2-cycle write of L0",
+     "val": "not interlocked: gap ≥ 1 needed",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "10/10 2-cycle producers wrong at gap 0 (L12), right at gap 1"
+    },
+    {
+     "rule": "Configuration update visible after",
+     "val": "≤ 2 cyc",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-modes"
+     ]
+    },
+    {
+     "rule": "SFPCONFIG of LoadMacro Sequence/Misc/Template → next SFPLOADMACRO",
+     "val": "SFPNOP between",
+     "_instr": [
+      "SFPCONFIG",
+      "SFPLOADMACRO"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-lm"
+     ],
+     "_note": "probes always insert it; violation not probed"
+    },
+    {
+     "rule": "SFPCONFIG of a Template → next VD ≥ 12 backdoor template write",
+     "val": "SFPNOP between",
+     "_instr": [
+      "SFPCONFIG"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-lm"
+     ]
+    },
+    {
+     "rule": "Templates/Sequence/Misc survive across launches",
+     "val": "not reset by firmware",
+     "_instr": [
+      "SFPCONFIG",
+      "SFPLOADMACRO"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "notes"
+     ],
+     "_note": "each probe case rewrites slot 0 and Misc"
+    }
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa-modes": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/VectorUnit.md"
+    },
+    "isa-lm": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPLOADMACRO.md"
+    },
+    "notes": {
+     "doc": "uarch/notes/SFPU.md (Risky cases)"
+    }
+   }
+  },
+  {
+   "id": "load-store",
+   "title": "SFPLOAD / SFPSTORE / SFPLOADI timing",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "case": "SFPLOAD mod0 3 (FP32) back to back",
+     "val": "1.0 cyc/op",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "SFPSTORE mod0 3 back to back",
+     "val": "1.0 cyc/op",
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "SFPLOADI hi + lo pair (32-bit constant)",
+     "val": "2.0 cyc/pair",
+     "_instr": [
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "SFPLOAD result latency",
+     "val": "1 cyc (no stall for any consumer)",
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "case": "SFPSTORE after 2-cycle write of its VD",
+     "val": "interlocked, 1 stall",
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ],
+     "_note": "MAD→STORE gap0 3.0, value new"
+    },
+    {
+     "case": "LOAD → MAD → STORE per vector",
+     "val": "4.0 cyc",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "Half writes (LOAD mod0 14/15, LOADI mod0 8/10) after a 2-cycle write of VD",
+     "val": "gap ≥ 1 needed; whole LReg corrupted",
+     "_instr": [
+      "SFPLOAD",
+      "SFPLOADI"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix",
+      "hazard-values"
+     ],
+     "_note": "loadi_lower gap 0 reads 0x0"
+    },
+    {
+     "case": "Lanes / rows per op",
+     "val": "32 lanes: Dst[R:R+4] even or odd columns",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-modes"
+     ]
+    }
+   ],
+   "notes": [
+    "FPU ↔ SFPU Dst interlocks are in the Dst sections below."
+   ],
+   "sources": {
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazard-values": {
+     "probe": [
+      "probes/k_sfpu_value.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-value",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "isa-modes": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/VectorUnit.md"
+    }
+   }
+  },
+  {
+   "id": "load-store-formats",
+   "title": "SFPLOAD / SFPSTORE mod0 formats (ISA)",
+   "lede": "Only mod0 3, 14 and 15 are exercised by the probes; the rest is the ISA table.",
+   "columns": [
+    {
+     "key": "mod0",
+     "label": "Mod0"
+    },
+    {
+     "key": "name",
+     "label": "MOD0_FMT_"
+    },
+    {
+     "key": "load",
+     "label": "SFPLOAD Dst → LReg"
+    },
+    {
+     "key": "store",
+     "label": "SFPSTORE LReg → Dst"
+    }
+   ],
+   "rows": [
+    {
+     "mod0": 0,
+     "name": "SRCB",
+     "load": "resolves to FP16/BF16/FP32 by SrcB format",
+     "store": "same",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 1,
+     "name": "FP16",
+     "load": "FP16 → FP32",
+     "store": "FP32 → FP16",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 2,
+     "name": "BF16",
+     "load": "BF16 → FP32",
+     "store": "FP32 → BF16",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 3,
+     "name": "FP32",
+     "load": "FP32 / int32 → FP32 / sign-mag",
+     "store": "FP32 → FP32 (denormals flushed)",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 4,
+     "name": "INT32",
+     "load": "as FP32",
+     "store": "raw 32 bits",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 5,
+     "name": "INT8",
+     "load": "int8 (±255) → sign-mag",
+     "store": "sign-mag (±1023) → int8",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 6,
+     "name": "UINT16",
+     "load": "16 bits zero-extended",
+     "store": "low 16 bits",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 7,
+     "name": "HI16",
+     "load": "16 bits → high half, low zeroed",
+     "store": "opaque 32 bits",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 8,
+     "name": "INT16",
+     "load": "int16 → sign-mag",
+     "store": "sign-mag (±32767) → int16",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 9,
+     "name": "LO16",
+     "load": "16 bits zero-extended",
+     "store": "rotated left 16, opaque 32 bits",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 10,
+     "name": "INT32_ALL",
+     "load": "as FP32, all lanes regardless of enable",
+     "store": "same, all lanes",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 11,
+     "name": "ZERO",
+     "load": "writes 0",
+     "store": "-",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 12,
+     "name": "INT32_SM",
+     "load": "deprecated, as FP32",
+     "store": "deprecated",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 13,
+     "name": "INT8_COMP",
+     "load": "deprecated",
+     "store": "deprecated",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 14,
+     "name": "LO16_ONLY",
+     "load": "write low half, keep high",
+     "store": "low 16 bits",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    },
+    {
+     "mod0": 15,
+     "name": "HI16_ONLY",
+     "load": "write high half, keep low",
+     "store": "high 16 bits",
+     "_instr": [
+      "SFPLOAD",
+      "SFPSTORE"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "isa-load",
+      "isa-store"
+     ]
+    }
+   ],
+   "sources": {
+    "isa-load": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPLOAD.md"
+    },
+    "isa-store": {
+     "doc": "tt-isa-documentation/BlackholeA0/TensixTile/TensixCoprocessor/SFPSTORE.md"
+    }
+   }
+  },
+  {
+   "id": "dst-fpu-gap",
+   "title": "FPU write → SFPLOAD of the same Dst rows",
+   "lede": "ELWMUL into FP32 Dst, g gap instructions, SFPLOAD of the same rows; value over 3 launches, loop cycles per pair.",
+   "columns": [
+    {
+     "key": "gap",
+     "label": "Gap insns"
+    },
+    {
+     "key": "tv",
+     "label": "TTNOP gap: value"
+    },
+    {
+     "key": "ts",
+     "label": "TTNOP gap",
+     "unit": "cyc/pair"
+    },
+    {
+     "key": "sv",
+     "label": "SFPNOP gap: value"
+    },
+    {
+     "key": "ss",
+     "label": "SFPNOP gap",
+     "unit": "cyc/pair"
+    }
+   ],
+   "rows": [
+    {
+     "gap": 0,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 8.0,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "gap": 1,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 8.5,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "gap": 2,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 9.0,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "gap": 3,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 9.5,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "gap": 4,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 10.0,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "gap": 5,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 10.5,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "gap": 6,
+     "tv": "new",
+     "ts": 8.0,
+     "sv": "new",
+     "ss": 11.0,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    }
+   ],
+   "notes": [
+    "Hardware interlocks: SFPLOAD right after ELWMUL reads the new value; the ISA asks for 3 unrelated instructions.",
+    "Only ELWMUL, FP32 Dst, one thread were probed."
+   ],
+   "sources": {
+    "dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "dst-halves",
+   "title": "FPU and SFPU on Dst halves",
+   "lede": "Batches of b ELWMUL then b SFPU ops, one thread; cycles per (ELWMUL + SFPU op). FP32 Dst halves: tiles 0-3 | 4-7.",
+   "columns": [
+    {
+     "key": "sfpu",
+     "label": "SFPU op"
+    },
+    {
+     "key": "where",
+     "label": "SFPU rows vs FPU rows"
+    },
+    {
+     "key": "b1",
+     "label": "b=1",
+     "unit": "cyc"
+    },
+    {
+     "key": "b2",
+     "label": "b=2",
+     "unit": "cyc"
+    },
+    {
+     "key": "b4",
+     "label": "b=4",
+     "unit": "cyc"
+    },
+    {
+     "key": "b8",
+     "label": "b=8",
+     "unit": "cyc"
+    },
+    {
+     "key": "b16",
+     "label": "b=16",
+     "unit": "cyc"
+    }
+   ],
+   "rows": [
+    {
+     "sfpu": "SFPLOAD",
+     "where": "same rows",
+     "b1": 8.0,
+     "b2": 8.0,
+     "b4": 5.0,
+     "b8": 3.5,
+     "b16": 2.75,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "sfpu": "SFPLOAD",
+     "where": "same half",
+     "b1": 8.0,
+     "b2": 8.0,
+     "b4": 5.0,
+     "b8": 3.5,
+     "b16": 2.75,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "sfpu": "SFPLOAD",
+     "where": "other half",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "SFPLOAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "sfpu": "SFPSTORE",
+     "where": "same rows",
+     "b1": 8.0,
+     "b2": 8.0,
+     "b4": 5.0,
+     "b8": 3.5,
+     "b16": 2.75,
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "sfpu": "SFPSTORE",
+     "where": "same half",
+     "b1": 8.0,
+     "b2": 8.0,
+     "b4": 5.0,
+     "b8": 3.5,
+     "b16": 2.75,
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "sfpu": "SFPSTORE",
+     "where": "other half",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "SFPSTORE"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    },
+    {
+     "sfpu": "SFPMAD",
+     "where": "no Dst access",
+     "b1": 2.0,
+     "b2": 2.0,
+     "b4": 2.0,
+     "b8": 2.0,
+     "b16": 2.0,
+     "_instr": [
+      "SFPMAD"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "dst"
+     ]
+    }
+   ],
+   "notes": [
+    "Same half: (2b + 12) / b per pair for b ≥ 2, 8 at b = 1 (derived fit, probes/model.py dst_half_pair_cycles).",
+    "Other half or no Dst access: 2 per pair, no penalty; same rows and different rows of the same half are identical.",
+    "Two threads, MVMUL and 16-bit Dst were not probed."
+   ],
+   "sources": {
+    "dst": {
+     "probe": [
+      "probes/k_sfpu_dst.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k dst",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  },
+  {
+   "id": "minmax",
+   "title": "SFPSWAP min/max",
+   "columns": [
+    {
+     "key": "case",
+     "label": "Case"
+    },
+    {
+     "key": "val",
+     "label": "Value"
+    }
+   ],
+   "rows": [
+    {
+     "case": "SWAP m0 / m1 alone",
+     "val": "2.0 / 2.0 cyc/op",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "case": "MAD → SWAP m1 at t+1",
+     "val": "3.0 cyc/pair",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ],
+     "_note": "no stall; 1 cycle is the SWAP block"
+    },
+    {
+     "case": "MAD → NOP → SWAP m1",
+     "val": "4.0 cyc",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "SWAP → MOV / → NOP → MOV / → 2 NOP → MOV",
+     "val": "3.0 / 3.0 / 4.0 cyc",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazards"
+     ]
+    },
+    {
+     "case": "MAD → SWAP m1 at gap 0, compare",
+     "val": "stale (1st-cycle reads missed)",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazard-values",
+      "matrix"
+     ],
+     "_note": "minmax5: min(3, 5) left 5.0 in L0"
+    },
+    {
+     "case": "MAD → SWAP m1 at gap 0, moved values",
+     "val": "fresh (2nd-cycle re-read)",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "hazard-values"
+     ]
+    },
+    {
+     "case": "MAD → SWAP m0 (plain swap) at gap 0",
+     "val": "correct, no stall",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "meas",
+     "_src": [
+      "matrix"
+     ]
+    },
+    {
+     "case": "Equal negative operands",
+     "val": "swapped",
+     "_instr": [
+      "SFPSWAP"
+     ],
+     "_ev": "doc",
+     "_src": [
+      "bhpy-minmax"
+     ],
+     "_note": "breaks first-index ties; argmax maps BF16 to nonnegative integer keys first"
+    }
+   ],
+   "sources": {
+    "matrix": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k matrix",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazards": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazard-values": {
+     "probe": [
+      "probes/k_sfpu_value.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-value",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "bhpy-minmax": {
+     "doc": "blackhole-py/tests/movement/sfpu/test_minmax.py (card 0, not a uarch probe)"
+    }
+   }
+  },
+  {
+   "id": "variants",
+   "title": "Prefetch, L0 cache, firmware and card variants",
+   "lede": "Every variant reproduces the reference (fw3, card 1, prefetch 0x11F, cfg0 0x20000) for SFPU timing and values.",
+   "columns": [
+    {
+     "key": "var",
+     "label": "Variant"
+    },
+    {
+     "key": "cfg",
+     "label": "Config read back"
+    },
+    {
+     "key": "res",
+     "label": "Result"
+    }
+   ],
+   "rows": [
+    {
+     "var": "Prefetch off",
+     "cfg": "cfg reg 208 = 0x0",
+     "res": "30/30 slopes, 18/18 values identical",
+     "_ev": "meas",
+     "_src": [
+      "hazards-off",
+      "hazard-values"
+     ],
+     "_note": "kernel writes 0 at entry; its first fetches still prefetch"
+    },
+    {
+     "var": "Prefetch off + cfg0 bit 18 cleared",
+     "cfg": "cfg0 0x20000 (already clear)",
+     "res": "30/30 slopes identical",
+     "_ev": "meas",
+     "_src": [
+      "hazards-off"
+     ]
+    },
+    {
+     "var": "Old-firmware config (c- run), card 1",
+     "cfg": "cfg0 0x20008 (L0 data cache off)",
+     "res": "3472/3472 records with an expectation match (30 have none)",
+     "_ev": "meas",
+     "_src": [
+      "c-card1"
+     ],
+     "_note": "hazards, matrix, loadmacro"
+    },
+    {
+     "var": "c- run, card 0",
+     "cfg": "DEST_CG 0xffffff01, TDMA_CG 0x0",
+     "res": "82/82 records with a card-0 expectation match",
+     "_ev": "meas",
+     "_src": [
+      "c-card0"
+     ]
+    },
+    {
+     "var": "l0 and l0-quiet runs, card 1",
+     "cfg": "cfg0 0x20000",
+     "res": "3521/3521 match each (30 have no expectation)",
+     "_ev": "meas",
+     "_src": [
+      "l0"
+     ]
+    }
+   ],
+   "sources": {
+    "hazards-off": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-timing-prefetchoff",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "hazard-values": {
+     "probe": [
+      "probes/k_sfpu_value.c",
+      "probes/sfpu.h"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-fw3-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "-k hazards-value",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "c-card0": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-c-sfpu-hazards-card0.jsonl.gz"
+     ],
+     "cases": "-k hazards",
+     "card": 0,
+     "date": "2026-11-18"
+    },
+    "c-card1": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-c-sfpu-hazards-card1.jsonl.gz",
+      "results/sfpu/2026-11-18-c-sfpu-matrix-card1.jsonl.gz",
+      "results/sfpu/2026-11-18-c-sfpu-loadmacro-card1.jsonl.gz"
+     ],
+     "cases": "",
+     "card": 1,
+     "date": "2026-11-18"
+    },
+    "l0": {
+     "probe": [
+      "probes/k_sfpu_loop.c",
+      "probes/sfpu.h",
+      "probes/k_sfpu_value.c",
+      "probes/k_sfpu_dst.c"
+     ],
+     "driver": "probes/sfpu.py",
+     "results": [
+      "results/sfpu/2026-11-18-l0-sfpu-card1.jsonl.gz",
+      "results/sfpu/2026-11-18-l0-quiet-sfpu-card1.jsonl.gz"
+     ],
+     "cases": "",
+     "card": 1,
+     "date": "2026-11-18"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>SFPCONFIG: Blackhole Tensix</title>
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel=stylesheet href="../style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="../site.js" defer></script>
+<link rel=alternate type=text/markdown href="sfpconfig.md">
+</head>
+<body>
+<header><a class=site href="../index.html">Blackhole Tensix</a> <nav><a href="../index.html" class=on>instructions</a> <a href="../bench.html">benchmarks</a> <a href="https://github.com/boopdotpng/tenstorrent-docs">source</a></nav> <button id=theme type=button>dark</button></header>
+<hr>
+<p class=crumbs><a class=md href="sfpconfig.md">md</a><a href="../index.html">instructions</a> / Tensix instructions / SFPU</p><h1 class=mono>SFPCONFIG</h1><div class=isa>
+<p class=meta><span>opcode 0x91</span><span>latency 1, simple unit</span></p>
+<p>Write SFPU configuration: a programmable constant, the lane configuration, or <a href="sfploadmacro.html">SFPLOADMACRO</a> state.</p>
+<h4>Encoding</h4>
+<table class=enc><tr><td colspan=8 class=op><i>31:24</i>0x91</td><td colspan=16><i>23:8</i>imm</td><td colspan=4><i>7:4</i>target</td><td colspan=4><i>3:0</i>mode</td></tr></table>
+<h4>Arguments</h4>
+<table>
+<tr><th>name</th><th>bits</th><th>description</th></tr>
+<tr><td><code>imm</code></td><td>23:8</td><td>Immediate value, with mode bit 0. With mode bit 3 it is a lane mask.</td></tr>
+<tr><td><code>target</code></td><td>7:4</td><td>
+  <table>
+  <tr><th>target</th><th>what is written</th></tr>
+  <tr><td>0..3</td><td>SFPLOADMACRO template 0..3</td></tr>
+  <tr><td>4..7</td><td>SFPLOADMACRO sequence 0..3</td></tr>
+  <tr><td>8</td><td>macro control word</td></tr>
+  <tr><td>9, 10</td><td class=mute>undefined</td></tr>
+  <tr><td>11..14</td><td>constant registers L11..L14</td></tr>
+  <tr><td>15</td><td>lane configuration</td></tr>
+  </table></td></tr>
+<tr><td><code>mode</code></td><td>3:0</td><td>
+  <table>
+  <tr><th>mode</th><th>effect</th></tr>
+  <tr><td>1</td><td>use the immediate (else the value is lanes 0..7 of L0, replicated to all 32 lanes)</td></tr>
+  <tr><td>2 / 4 / 6</td><td>OR / AND / XOR the value into the control word or the lane configuration instead of replacing it</td></tr>
+  <tr><td>8</td><td>the immediate is a lane mask</td></tr>
+  </table></td></tr>
+</table>
+<h4>Rules</h4>
+<table>
+<tr><th>rule</th><th>why</th></tr>
+<tr><td>Load templates from L0, not the immediate.</td><td>A template is a 32-bit word; the immediate reaches only the low 16 bits of a sequence (its simple and MAD bytes).</td></tr>
+<tr><td>Follow a change to SFPLOADMACRO state with an SFPNOP.</td><td class=mute>no reason recorded</td></tr>
+<tr><td>Follow an SFPCONFIG that changes DISABLE_BACKDOOR_LOAD with an SFPNOP.</td><td class=mute>no reason recorded</td></tr>
+<tr><td>Non-immediate form after a 2-cycle (MAD-column) producer of L0: put one SFPNOP or unrelated instruction in between.</td><td>The L0 read is not stalled.</td></tr>
+<tr><td>Re-initialise L12..L14 and LaneConfig.DISABLE_BACKDOOR_LOAD per kernel.</td><td>They carry over across kernel launches; firmware resets only L11/ENCC.</td></tr>
+</table>
+<h4>Register usage</h4>
+<table>
+<tr><th>reads</th><th>writes</th><th>stall logic sees</th><th>latency</th><th>missed hazards</th></tr>
+<tr><td>none if mode &amp; 1, else L0</td><td>VD (target) if 11 &lt;= VD &lt; 15</td><td>none</td><td>1</td><td>L0 read (non-immediate form)</td></tr>
+</table>
+</div><h2>Timing</h2><h3><a href="../sfpu/opcodes.html">SFPU / Opcodes: issue, latency, sub-unit</a></h3><table class=data><tr><th>Instruction</th><th>Opcode</th><th>Sub-unit</th><th class=n>Latency <small>cyc</small></th><th class=n>Issue <small>/cyc</small></th><th>Blocks next cycle</th><th>note</th></tr><tr id=r33 class=ev-meas title="measured"><td><a href="../sfpu/opcodes.html#r33"><code>SFPCONFIG</code></a></td><td>0x91</td><td>simple</td><td class=n>1</td><td class=n>1</td><td>-</td><td class=note>L0 read missed; config update ≤ 2 (ISA) <small>[matrix]</small></td></tr></table><h3><a href="../sfpu/lreg-sets.html">SFPU / LReg reads/writes: actual vs what the stall logic sees</a></h3><table class=data><tr><th>Instruction</th><th>Mode</th><th>Reads</th><th>Reads seen by stall logic</th><th>Writes</th><th>note</th></tr><tr id=r34 class=ev-meas title="measured"><td><a href="../sfpu/lreg-sets.html#r34"><code>SFPCONFIG</code></a></td><td>mod1 0 (from L0)</td><td>L0</td><td>-</td><td>L11-L14 or config</td><td class=note>L0 missed <small>[matrix]</small></td></tr><tr id=r35 class=ev-doc title="documented"><td><a href="../sfpu/lreg-sets.html#r35"><code>SFPCONFIG</code></a></td><td>mod1 1 (IMM16_IS_VALUE)</td><td>-</td><td>-</td><td>L11-L14 or config</td><td class=note> <small>[isa-mad]</small></td></tr></table><h3><a href="../sfpu/undetected.html">SFPU / Undetected hazards (stale reads)</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th>Missed read</th><th class=n>Wrong at gap 0 (of 2-cycle producers)</th><th>Gap 0 result (slot)</th><th>Gap 1 result</th></tr><tr id=r16 class=ev-meas title="measured"><td><a href="../sfpu/undetected.html#r16">CONFIG.L12</a></td><td>0x910000c0</td><td>mod1 0: L0</td><td class=n>10 / 10</td><td>other (L12)</td><td>new</td></tr></table><h3><a href="../sfpu/matrix-consumers.html">SFPU / Matrix: each consumer after MAD, MOV, LUTFP32</a></h3><table class=data><tr><th>Consumer</th><th>Word</th><th class=n>Alone <small>cyc/op</small></th><th class=n>MAD gap 0 <small>cyc</small></th><th class=n>MAD gap 1 <small>cyc</small></th><th>MAD gap 0 value</th><th class=n>MOV gap 0 <small>cyc</small></th><th class=n>LUTFP32 gap 0 <small>cyc</small></th><th class=n>Producers wrong at gap 0 (of 44)</th></tr><tr id=r65 class=ev-meas title="measured"><td><a href="../sfpu/matrix-consumers.html#r65">CONFIG.L12</a></td><td>0x910000c0</td><td class=n>1.0</td><td class=n>2.0</td><td class=n>3.0</td><td>other</td><td class=n>2.0</td><td class=n>1.999</td><td class=n>10</td></tr></table><h3><a href="../sfpu/sfpconfig.html">SFPU / SFPCONFIG rules</a></h3><table class=data><tr><th>Rule</th><th>Value</th><th>note</th></tr><tr id=r0 class=ev-meas title="measured"><td><a href="../sfpu/sfpconfig.html#r0">Issue, VD = 12 (write L12 from L0)</a></td><td>1/cyc</td><td class=note>matrix-consumer-CONFIG.L12 slope 1.0 <small>[matrix]</small></td></tr><tr id=r1 class=ev-meas title="measured"><td><a href="../sfpu/sfpconfig.html#r1">L0 read (mod1 bit 0 clear) after a 2-cycle write of L0</a></td><td>not interlocked: gap ≥ 1 needed</td><td class=note>10/10 2-cycle producers wrong at gap 0 (L12), right at gap 1 <small>[matrix]</small></td></tr><tr id=r2 class=ev-doc title="documented"><td><a href="../sfpu/sfpconfig.html#r2">Configuration update visible after</a></td><td>≤ 2 cyc</td><td class=note> <small>[isa-modes]</small></td></tr><tr id=r3 class=ev-doc title="documented"><td><a href="../sfpu/sfpconfig.html#r3"><code>SFPCONFIG</code> of LoadMacro Sequence/Misc/Template → next <code>SFPLOADMACRO</code></a></td><td>SFPNOP between</td><td class=note>probes always insert it; violation not probed <small>[isa-lm]</small></td></tr><tr id=r4 class=ev-doc title="documented"><td><a href="../sfpu/sfpconfig.html#r4"><code>SFPCONFIG</code> of a Template → next VD ≥ 12 backdoor template write</a></td><td>SFPNOP between</td><td class=note> <small>[isa-lm]</small></td></tr><tr id=r5 class=ev-doc title="documented"><td><a href="../sfpu/sfpconfig.html#r5">Templates/Sequence/Misc survive across launches</a></td><td>not reset by firmware</td><td class=note>each probe case rewrites slot 0 and Misc <small>[notes]</small></td></tr></table><h3><a href="../overlap/thread-state.html">FPU &amp; SFPU overlap / Per-thread vs shared Tensix state (two threads, one SFPU)</a></h3><table class=data><tr><th>State</th><th>Scope</th><th>Evidence</th><th>note</th></tr><tr id=r2 class=ev-meas title="measured"><td><a href="../overlap/thread-state.html#r2"><code>SFPLOADMACRO</code> templates and sequence</a></td><td>shared</td><td>trisc0 rewrites template 0 after trisc2 configured it; trisc2&#x27;s macro then runs trisc0&#x27;s SFPABS</td><td class=note> <small>[episync]</small></td></tr></table><hr><p class=pn><a href="sfpcast.html">&larr; SFPCAST</a><a href="sfpswap.html">SFPSWAP &rarr;</a></p>
+</body>
+</html>
